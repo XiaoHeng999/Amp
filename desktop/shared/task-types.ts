@@ -40,4 +40,5 @@ export interface TaskBridge {
   sendCommand: (workspace: string, command: string, fields: Record<string, string>) => Promise<void>
   listArtifacts: (workspace: string, taskId: string) => Promise<ArtifactView[]>
   getArtifact: (workspace: string, artifactId: string) => Promise<ArtifactDetail | null>
+  openArtifact: (workspace: string, artifactId: string) => Promise<void>
 }

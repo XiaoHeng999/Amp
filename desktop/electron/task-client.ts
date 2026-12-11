@@ -89,3 +89,9 @@ export async function getRemoteArtifact(url: string, workspace: string, token: s
   if (typeof item.id !== 'string' || typeof item.diff !== 'string' || typeof original.kind !== 'string' || typeof original.digest !== 'string' || !(original.base64 === null || typeof original.base64 === 'string') || typeof actual.digest !== 'string' || typeof actual.base64 !== 'string') throw new Error('Invalid artifact detail')
   return item as unknown as ArtifactDetail
 }
+
+export async function getRemoteArtifactFile(url: string, workspace: string, token: string, artifactId: string): Promise<{ name: string; bytes: Buffer }> {
+  const item = object(await requestHost(url, workspace, token, `/artifacts/${encodeURIComponent(artifactId)}/file`))
+  if (typeof item.name !== 'string' || typeof item.base64 !== 'string') throw new Error('Invalid artifact file')
+  return { name: item.name, bytes: Buffer.from(item.base64, 'base64') }
+}

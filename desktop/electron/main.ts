@@ -1,14 +1,14 @@
-import { app, BrowserWindow, dialog, ipcMain } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
 import { realpathSync } from 'node:fs'
 import path from 'node:path'
-import { mkdir } from 'node:fs/promises'
+import { mkdir, writeFile } from 'node:fs/promises'
 import { randomBytes } from 'node:crypto'
 import { hostEntry } from './host-paths'
 import { launchHost, waitForHost, stopHost } from './host-process'
 import type { ChildProcess } from 'node:child_process'
 
 import type { HostStatus } from '../shared/host-status'
-import { createRemoteTask, getRemoteAction, getRemoteActionPreview, getRemoteArtifact, getRemoteEvents, getRemoteQuestions, getRemoteTask, listRemoteArtifacts, listRemoteTasks, sendRemoteCommand } from './task-client'
+import { createRemoteTask, getRemoteAction, getRemoteActionPreview, getRemoteArtifact, getRemoteArtifactFile, getRemoteEvents, getRemoteQuestions, getRemoteTask, listRemoteArtifacts, listRemoteTasks, sendRemoteCommand } from './task-client'
 
 let status: HostStatus = { state: 'starting' }
 ipcMain.handle('amp:host-status', () => status)
@@ -50,6 +50,16 @@ ipcMain.handle('amp:send-command', async (_event, workspace: unknown, command: u
 })
 ipcMain.handle('amp:list-artifacts', async (_event, workspace: string, taskId: string) => listRemoteArtifacts(hostUrl(), workspace, hostToken, taskId))
 ipcMain.handle('amp:get-artifact', async (_event, workspace: string, artifactId: string) => getRemoteArtifact(hostUrl(), workspace, hostToken, artifactId))
+ipcMain.handle('amp:open-artifact', async (_event, workspace: unknown, artifactId: unknown) => {
+  if (typeof workspace !== 'string' || !workspace || typeof artifactId !== 'string' || !/^[0-9a-f-]{36}$/.test(artifactId)) throw new Error('Invalid artifact request')
+  const file = await getRemoteArtifactFile(hostUrl(), workspace, hostToken, artifactId)
+  const dir = path.join(app.getPath('userData'), 'artifacts', artifactId)
+  await mkdir(dir, { recursive: true })
+  const target = path.join(dir, path.basename(file.name))
+  await writeFile(target, file.bytes)
+  const failure = await shell.openPath(target)
+  if (failure) throw new Error(failure)
+})
 
 let host: ChildProcess | undefined
 
