@@ -20,3 +20,17 @@ await test('03.01 starts a run with its reason and active state', async () => {
     db.close()
   } finally { await rm(dir, { recursive: true, force: true }) }
 })
+
+await test('03.02 a step has only one active run', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'amp-lease-'))
+  try {
+    const db = openDatabase(dir)
+    const { taskId } = createTask(db, 'one', 'create-1', 'Write report')
+    const first = startRun(db, 'one', taskId, 'initial')
+    assert.throws(() => startRun(db, 'one', taskId, 'initial'), /TASK_NOT_READY/)
+    assert.throws(() => db.prepare('INSERT INTO runs (id, step_id, reason) VALUES (?, ?, ?)').run('other-run', first.stepId, 'race'), /UNIQUE/)
+    const count = db.prepare("SELECT COUNT(*) AS count FROM runs WHERE step_id = ? AND status = 'running'").get(first.stepId)
+    assert.equal(count?.count, 1)
+    db.close()
+  } finally { await rm(dir, { recursive: true, force: true }) }
+})
