@@ -98,3 +98,11 @@ export function expireAction(db: DatabaseSync, workspace: string, actionId: stri
     return updated
   } catch (error) { db.exec('ROLLBACK'); throw error }
 }
+
+export function authorizeApproval(db: DatabaseSync, workspace: string, actionId: string, actor: string): Action {
+  const action = getAction(db, workspace, actionId)
+  if (!action) throw new Error('ACTION_NOT_FOUND')
+  if (action.status !== 'pending') throw new Error('ACTION_NOT_PENDING')
+  if (!actor || action.approver !== actor) throw new Error('FORBIDDEN_APPROVER')
+  return action
+}

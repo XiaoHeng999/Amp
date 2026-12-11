@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { openDatabase } from '../src/storage/database.js'
 import { createTask } from '../src/tasks/task-service.js'
 import { startRun } from '../src/tasks/resume-service.js'
-import { expireAction, getAction, previewAction, proposeAction, rejectAction } from '../src/tools/actions.js'
+import { authorizeApproval, expireAction, getAction, previewAction, proposeAction, rejectAction } from '../src/tools/actions.js'
 
 await test('04.06 action binds target and exact original and proposed snapshots', () => {
   const dir = mkdtempSync(join(tmpdir(), 'amp-action-'))
@@ -23,6 +23,20 @@ await test('04.06 action binds target and exact original and proposed snapshots'
     assert.equal(found?.original.id, action.original.id)
     assert.equal(found?.proposed.id, action.proposed.id)
     assert.equal(getAction(db, 'other', action.id), null)
+    db.close()
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
+await test('04.11 another actor cannot approve an action', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'amp-actor-'))
+  try {
+    const db = openDatabase(dir)
+    const { taskId } = createTask(db, dir, 'create', 'write file')
+    const run = startRun(db, dir, taskId, 'fixture')
+    const action = proposeAction(db, dir, run.runId, 'source.txt', Buffer.from('new'), 'alice', new Date(Date.now() + 60000).toISOString())
+    assert.throws(() => authorizeApproval(db, dir, action.id, 'bob'), /FORBIDDEN_APPROVER/)
+    assert.equal(getAction(db, dir, action.id)?.status, 'pending')
+    assert.equal(authorizeApproval(db, dir, action.id, 'alice').id, action.id)
     db.close()
   } finally { rmSync(dir, { recursive: true, force: true }) }
 })
