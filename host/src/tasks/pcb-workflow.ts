@@ -42,3 +42,16 @@ export function snapshotPcbProject(project: PcbProject, outputRoot: string, vers
   }
   return { path, version, digest: hash.digest('hex'), files: [...project.files] }
 }
+
+export function renderPcbSvg(boardBytes: Buffer): Buffer {
+  const board = boardBytes.toString('utf8')
+  if (!/^\s*\(kicad_pcb\s/.test(board)) throw new Error('INVALID_KICAD_BOARD')
+  const rectangles = [...board.matchAll(/\(gr_rect\s+\(start\s+(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\)\s+\(end\s+(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\)[^\n]*?\(layer\s+"Edge\.Cuts"\)/g)]
+  if (rectangles.length === 0) throw new Error('BOARD_OUTLINE_NOT_FOUND')
+  const shapes = rectangles.map(match => {
+    const [x1, y1, x2, y2] = match.slice(1, 5).map(Number)
+    if (x1 === undefined || y1 === undefined || x2 === undefined || y2 === undefined) throw new Error('INVALID_BOARD_OUTLINE')
+    return `<rect x="${Math.min(x1, x2)}" y="${Math.min(y1, y2)}" width="${Math.abs(x2 - x1)}" height="${Math.abs(y2 - y1)}" fill="#205c35" stroke="#e3b04b" stroke-width="0.2"/>`
+  })
+  return Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 102 102">${shapes.join('')}</svg>`)
+}
