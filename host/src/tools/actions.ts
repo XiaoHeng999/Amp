@@ -7,7 +7,7 @@ import { appendTaskEvent } from '../storage/task-events.js'
 export interface Action {
   id: string; taskId: string; stepId: string; runId: string; target: string; resolvedPath: string
   original: Snapshot; proposed: Snapshot; approver: string; expiresAt: string
-  status: string; attemptCount: number; taskVersion: number; result: string | null
+  status: string; attemptCount: number; taskVersion: number; executionRunId: string | null; result: string | null
 }
 
 export function previewAction(action: Action): string {
@@ -34,7 +34,8 @@ export function getAction(db: DatabaseSync, workspace: string, actionId: string)
   return {
     id: String(row.id), taskId: String(row.task_id), stepId: String(row.step_id), runId: String(row.run_id),
     target: String(row.target), resolvedPath: String(row.resolved_path), original, proposed, approver: String(row.approver), expiresAt: String(row.expires_at),
-    status: String(row.status), attemptCount: Number(row.attempt_count), taskVersion: Number(row.task_version), result: row.result === null ? null : String(row.result),
+    status: String(row.status), attemptCount: Number(row.attempt_count), taskVersion: Number(row.task_version),
+    executionRunId: row.execution_run_id === null ? null : String(row.execution_run_id), result: row.result === null ? null : String(row.result),
   }
 }
 
@@ -139,4 +140,24 @@ export function preflightAction(db: DatabaseSync, workspace: string, action: Act
     db.exec('COMMIT')
   } catch (error) { db.exec('ROLLBACK'); throw error }
   throw new Error('ACTION_CONFLICT')
+}
+
+export function recordIntent(db: DatabaseSync, workspace: string, action: Action): Action {
+  db.exec('BEGIN IMMEDIATE')
+  try {
+    const current = getAction(db, workspace, action.id)
+    const task = db.prepare('SELECT status, version FROM tasks WHERE id = ?').get(action.taskId)
+    const lock = db.prepare('SELECT action_id FROM target_locks WHERE resolved_path = ?').get(action.resolvedPath)
+    if (!current || current.status !== 'pending' || task?.status !== 'waiting' || task.version !== action.taskVersion || lock?.action_id !== action.id) throw new Error('ACTION_NOT_READY')
+    const executionRunId = randomUUID()
+    db.prepare("INSERT INTO runs (id, step_id, reason, status, started_at) VALUES (?, ?, ?, 'running', ?)").run(executionRunId, action.stepId, `approval:${action.id}`, new Date().toISOString())
+    db.prepare("UPDATE actions SET status = 'intent', attempt_count = attempt_count + 1, execution_run_id = ? WHERE id = ?").run(executionRunId, action.id)
+    db.prepare("UPDATE steps SET status = 'running', checkpoint = 'write_intent' WHERE id = ?").run(action.stepId)
+    db.prepare("UPDATE tasks SET status = 'running', version = version + 1 WHERE id = ?").run(action.taskId)
+    appendTaskEvent(db, action.taskId, 'action.intent', `动作 ${action.id} 已领取写入意图`)
+    db.exec('COMMIT')
+    const updated = getAction(db, workspace, action.id)
+    if (!updated) throw new Error('MISSING_ACTION')
+    return updated
+  } catch (error) { db.exec('ROLLBACK'); throw error }
 }
