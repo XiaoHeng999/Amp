@@ -4,15 +4,29 @@ import { mapTextMessage } from '../src/adapters/channel.js'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { createHmac } from 'node:crypto'
 import { openDatabase } from '../src/storage/database.js'
 import { createTask } from '../src/tasks/task-service.js'
-import { attachChannelFile, getChannelFile, registerChannelRoute, deliverTaskEvent, getNotification, retryNotification, bindVerifiedAccount, resolveAccount } from '../src/adapters/channel.js'
+import { attachChannelFile, getChannelFile, registerChannelRoute, deliverTaskEvent, getNotification, retryNotification, bindVerifiedAccount, resolveAccount, receiveChannelText } from '../src/adapters/channel.js'
 
 await test('07.04 maps platform text with identity, conversation and message ID', () => {
   assert.deepEqual(mapTextMessage({ platform: 'sample-im', accountId: 'user-1', conversationId: 'chat-2', messageId: 'msg-3', text: '生成报告' }, '/work'), {
     workspace: '/work', requestId: 'sample-im:msg-3', goal: '生成报告', source: { platform: 'sample-im', accountId: 'user-1', conversationId: 'chat-2', messageId: 'msg-3' },
   })
   assert.throws(() => mapTextMessage({ platform: '', accountId: 'user-1', conversationId: 'chat-2', messageId: 'msg-3', text: 'x' }, '/work'), /INVALID_PLATFORM_MESSAGE/)
+})
+
+await test('07.09 invalid callback cannot create a command', () => {
+  const root = mkdtempSync(join(tmpdir(), 'amp-channel-callback-'))
+  const db = openDatabase(root)
+  try {
+    bindVerifiedAccount(db, 'im', 'user', 'amp-user', root, true)
+    const body = Buffer.from(JSON.stringify({ platform: 'im', accountId: 'user', conversationId: 'chat', messageId: 'm1', text: 'hello' }))
+    assert.throws(() => receiveChannelText(db, body, 'bad-signature', 'secret'), /INVALID_CALLBACK/)
+    assert.equal(db.prepare('SELECT COUNT(*) AS count FROM tasks').get()?.count, 0)
+    const signature = createHmac('sha256', 'secret').update(body).digest('hex')
+    assert.ok(receiveChannelText(db, body, signature, 'secret').taskId)
+  } finally { db.close(); rmSync(root, { recursive: true, force: true }) }
 })
 
 await test('07.08 verified platform account resolves Amp identity and workspace', () => {

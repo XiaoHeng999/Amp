@@ -23,8 +23,9 @@ export function mapTextMessage(message: PlatformTextMessage, workspace: string):
   }
 }
 import type { DatabaseSync } from 'node:sqlite'
-import { randomUUID } from 'node:crypto'
+import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto'
 import { getSnapshot, saveBytes } from '../storage/snapshots.js'
+import { createTask, type CreateResult } from '../tasks/task-service.js'
 
 
 export interface ChannelFile { platformFileId: string; name: string; digest: string; bytes: Buffer }
@@ -102,4 +103,23 @@ export function bindVerifiedAccount(db: DatabaseSync, platform: string, accountI
 export function resolveAccount(db: DatabaseSync, platform: string, accountId: string): ChannelAccount | null {
   const row = db.prepare('SELECT user_id, workspace FROM channel_accounts WHERE platform = ? AND account_id = ?').get(platform, accountId)
   return row ? { userId: String(row.user_id), workspace: String(row.workspace) } : null
+}
+
+export function verifyChannelCallback(body: Buffer, signature: string, secret: string): boolean {
+  if (!secret || !/^[0-9a-f]{64}$/i.test(signature)) return false
+  const expected = createHmac('sha256', secret).update(body).digest()
+  const actual = Buffer.from(signature, 'hex')
+  return actual.length === expected.length && timingSafeEqual(actual, expected)
+}
+
+export function receiveChannelText(db: DatabaseSync, body: Buffer, signature: string, secret: string): CreateResult {
+  if (!verifyChannelCallback(body, signature, secret)) throw new Error('INVALID_CALLBACK')
+  const value: unknown = JSON.parse(body.toString('utf8'))
+  if (typeof value !== 'object' || value === null || !('platform' in value) || !('accountId' in value) || !('conversationId' in value) || !('messageId' in value) || !('text' in value) || typeof value.platform !== 'string' || typeof value.accountId !== 'string' || typeof value.conversationId !== 'string' || typeof value.messageId !== 'string' || typeof value.text !== 'string') throw new Error('INVALID_PLATFORM_MESSAGE')
+  const account = resolveAccount(db, value.platform, value.accountId)
+  if (!account) throw new Error('ACCOUNT_NOT_BOUND')
+  const request = mapTextMessage({ platform: value.platform, accountId: value.accountId, conversationId: value.conversationId, messageId: value.messageId, text: value.text }, account.workspace)
+  const result = createTask(db, request.workspace, request.requestId, request.goal)
+  if (!db.prepare('SELECT 1 FROM channel_routes WHERE task_id = ?').get(result.taskId)) registerChannelRoute(db, request.workspace, result.taskId, request.source)
+  return result
 }
