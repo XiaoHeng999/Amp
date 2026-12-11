@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type { DatabaseSync } from 'node:sqlite'
-import { resolveWorkspaceTarget } from './file-tools.js'
+import { resolveWorkspaceTarget, writeWorkspaceFile } from './file-tools.js'
 import { captureOriginal, getSnapshot, saveBytes, type Snapshot } from '../storage/snapshots.js'
 import { appendTaskEvent } from '../storage/task-events.js'
 
@@ -160,4 +160,10 @@ export function recordIntent(db: DatabaseSync, workspace: string, action: Action
     if (!updated) throw new Error('MISSING_ACTION')
     return updated
   } catch (error) { db.exec('ROLLBACK'); throw error }
+}
+
+export function writeApprovedAction(workspace: string, action: Action): void {
+  if (action.status !== 'intent' || !action.proposed.bytes) throw new Error('ACTION_NOT_READY')
+  if (resolveWorkspaceTarget(workspace, action.target) !== action.resolvedPath) throw new Error('ACTION_CONFLICT')
+  writeWorkspaceFile(workspace, action.target, action.proposed.bytes, action.original.kind === 'missing')
 }

@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { openDatabase } from '../src/storage/database.js'
 import { createTask } from '../src/tasks/task-service.js'
 import { startRun } from '../src/tasks/resume-service.js'
-import { authorizeApproval, claimTarget, expireAction, getAction, preflightAction, previewAction, proposeAction, recordIntent, rejectAction, releaseTarget } from '../src/tools/actions.js'
+import { authorizeApproval, claimTarget, expireAction, getAction, preflightAction, previewAction, proposeAction, recordIntent, rejectAction, releaseTarget, writeApprovedAction } from '../src/tools/actions.js'
 
 await test('04.06 action binds target and exact original and proposed snapshots', () => {
   const dir = mkdtempSync(join(tmpdir(), 'amp-action-'))
@@ -23,6 +23,22 @@ await test('04.06 action binds target and exact original and proposed snapshots'
     assert.equal(found?.original.id, action.original.id)
     assert.equal(found?.proposed.id, action.proposed.id)
     assert.equal(getAction(db, 'other', action.id), null)
+    db.close()
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
+await test('04.15 execution writes exactly the approved snapshot bytes', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'amp-write-'))
+  try {
+    const db = openDatabase(dir)
+    const { taskId } = createTask(db, dir, 'create', 'write file')
+    const run = startRun(db, dir, taskId, 'fixture')
+    const bytes = Buffer.from('批准内容\n')
+    const action = proposeAction(db, dir, run.runId, 'source.txt', bytes, 'alice', new Date(Date.now() + 60000).toISOString())
+    claimTarget(db, action)
+    preflightAction(db, dir, action)
+    writeApprovedAction(dir, recordIntent(db, dir, action))
+    assert.deepEqual(readFileSync(join(dir, 'source.txt')), bytes)
     db.close()
   } finally { rmSync(dir, { recursive: true, force: true }) }
 })
