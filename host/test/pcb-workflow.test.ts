@@ -3,8 +3,7 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, rmSync, writeFileSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { readPcbProject, snapshotPcbProject } from '../src/tasks/pcb-workflow.js'
-import { renderPcbSvg } from '../src/tasks/pcb-workflow.js'
+import { checkPcbRules, readPcbProject, snapshotPcbProject, renderPcbSvg } from '../src/tasks/pcb-workflow.js'
 import { openDatabase } from '../src/storage/database.js'
 import { createTask } from '../src/tasks/task-service.js'
 import { createPreviewJob, getPreviewJob, runPreviewJob } from '../src/tasks/preview-jobs.js'
@@ -15,6 +14,16 @@ await test('08.25 KiCad reader lists board and project files needed for the samp
     writeFileSync(join(dir, 'sample.kicad_pcb'), '(kicad_pcb (version 20211014) (generator pcbnew) (gr_rect (start 0 0) (end 10 10) (layer "Edge.Cuts")))')
     writeFileSync(join(dir, 'sample.kicad_pro'), '{}')
     assert.deepEqual(readPcbProject(dir, 'sample').files, ['sample.kicad_pcb', 'sample.kicad_pro'])
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
+await test('08.28 known missing-outline board reports the expected rule violation', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'amp-pcb-'))
+  try {
+    writeFileSync(join(dir, 'sample.kicad_pro'), '{}')
+    writeFileSync(join(dir, 'sample.kicad_pcb'), '(kicad_pcb (version 20211014) (generator pcbnew))')
+    const snapshot = snapshotPcbProject(readPcbProject(dir, 'sample'), join(dir, 'versions'), 1)
+    assert.deepEqual(checkPcbRules(snapshot), [{ code: 'MISSING_BOARD_OUTLINE', detail: 'No Edge.Cuts rectangle found' }])
   } finally { rmSync(dir, { recursive: true, force: true }) }
 })
 

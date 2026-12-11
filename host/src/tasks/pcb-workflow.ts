@@ -55,3 +55,14 @@ export function renderPcbSvg(boardBytes: Buffer): Buffer {
   })
   return Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 102 102">${shapes.join('')}</svg>`)
 }
+
+export interface PcbRuleIssue { code: string; detail: string }
+
+export function checkPcbRules(snapshot: PcbSnapshot): PcbRuleIssue[] {
+  const board = readFileSync(join(snapshot.path, snapshot.files.find(file => file.endsWith('.kicad_pcb')) ?? ''))
+  if (!/^\s*\(kicad_pcb\s/.test(board.toString('utf8'))) throw new Error('INVALID_KICAD_BOARD')
+  const text = board.toString('utf8')
+  const issues: PcbRuleIssue[] = []
+  if (!/\(gr_rect\s+\(start\s+[-\d.]+\s+[-\d.]+\)\s+\(end\s+[-\d.]+\s+[-\d.]+\)[^\n]*?\(layer\s+"Edge\.Cuts"\)/.test(text)) issues.push({ code: 'MISSING_BOARD_OUTLINE', detail: 'No Edge.Cuts rectangle found' })
+  return issues
+}
