@@ -1,0 +1,24 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { createServer } from 'node:http'
+import { chromium } from 'playwright-core'
+import { BrowserSessions } from '../src/tasks/browser-workflow.js'
+
+await test('08.08 two tasks have isolated browser storage', async () => {
+  const server = createServer((_request, response) => { response.end('<html><body>fixture</body></html>') })
+  await new Promise<void>(resolve => { server.listen(0, '127.0.0.1', resolve) })
+  const address = server.address()
+  if (!address || typeof address === 'string') throw new Error('Missing address')
+  const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', headless: true, args: ['--no-sandbox'] })
+  try {
+    const sessions = new BrowserSessions(browser)
+    const first = await sessions.create('task-a')
+    const second = await sessions.create('task-b')
+    const url = `http://127.0.0.1:${address.port}`
+    await first.goto(url)
+    await second.goto(url)
+    await first.evaluate(() => { localStorage.setItem('sample', 'from-a') })
+    assert.equal(await second.evaluate(() => localStorage.getItem('sample')), null)
+    await sessions.close()
+  } finally { await browser.close(); await new Promise<void>(resolve => { server.close(() => resolve()) }) }
+})
