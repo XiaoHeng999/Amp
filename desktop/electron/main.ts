@@ -8,7 +8,7 @@ import { launchHost, waitForHost, stopHost } from './host-process'
 import type { ChildProcess } from 'node:child_process'
 
 import type { HostStatus } from '../shared/host-status'
-import { createRemoteTask, getRemoteAction, getRemoteActionPreview, getRemoteArtifact, getRemoteArtifactFile, getRemoteEvents, getRemoteQuestions, getRemoteTask, listRemoteArtifacts, listRemoteBrowserResults, listRemotePreviews, listRemoteTestReports, listRemoteTasks, sendRemoteCommand } from './task-client'
+import { createRemoteTask, getRemoteAction, getRemoteActionPreview, getRemoteArtifact, getRemoteArtifactFile, getRemoteEvents, getRemotePreviewProject, getRemoteQuestions, getRemoteTask, listRemoteArtifacts, listRemoteBrowserResults, listRemotePreviews, listRemoteTestReports, listRemoteTasks, sendRemoteCommand } from './task-client'
 
 let status: HostStatus = { state: 'starting' }
 ipcMain.handle('amp:host-status', () => status)
@@ -50,6 +50,16 @@ ipcMain.handle('amp:send-command', async (_event, workspace: unknown, command: u
 })
 ipcMain.handle('amp:list-artifacts', async (_event, workspace: string, taskId: string) => listRemoteArtifacts(hostUrl(), workspace, hostToken, taskId))
 ipcMain.handle('amp:list-previews', async (_event, workspace: string, taskId: string) => listRemotePreviews(hostUrl(), workspace, hostToken, taskId))
+ipcMain.handle('amp:open-preview-project', async (_event, workspace: unknown, jobId: unknown) => {
+  if (typeof workspace !== 'string' || !workspace || typeof jobId !== 'string' || !/^[0-9a-f-]{36}$/.test(jobId)) throw new Error('Invalid preview project request')
+  const project = await getRemotePreviewProject(hostUrl(), workspace, hostToken, jobId)
+  const dir = path.join(app.getPath('userData'), 'previews', jobId)
+  await mkdir(dir, { recursive: true })
+  const target = path.join(dir, `scene-v${project.projectVersion}.blend`)
+  await writeFile(target, project.bytes)
+  const failure = await shell.openPath(target)
+  if (failure) throw new Error(failure)
+})
 ipcMain.handle('amp:list-test-reports', async (_event, workspace: string, taskId: string) => listRemoteTestReports(hostUrl(), workspace, hostToken, taskId))
 ipcMain.handle('amp:list-browser-results', async (_event, workspace: string, taskId: string) => listRemoteBrowserResults(hostUrl(), workspace, hostToken, taskId))
 ipcMain.handle('amp:get-artifact', async (_event, workspace: string, artifactId: string) => getRemoteArtifact(hostUrl(), workspace, hostToken, artifactId))

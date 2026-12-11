@@ -12,7 +12,7 @@ import type { ModelConfig } from './config.js'
 import { selectModel } from './tasks/model-routing.js'
 import { artifactBytes, getArtifact, listArtifacts } from './storage/artifacts.js'
 import { getSnapshot } from './storage/snapshots.js'
-import { listPreviewJobs } from './tasks/preview-jobs.js'
+import { getPreviewJob, listPreviewJobs } from './tasks/preview-jobs.js'
 import { listCodingTestReports } from './tasks/coding-change-sets.js'
 import { listBrowserResults } from './tasks/browser-results.js'
 
@@ -60,10 +60,18 @@ function workspaceAllowed(workspace: string, root: string | undefined): boolean 
 
 export async function handleTaskApi(db: DatabaseSync, request: IncomingMessage, response: ServerResponse, token?: string, workspaceRoot?: string, modelConfig?: ModelConfig, modelCandidates: ModelConfig[] = []): Promise<boolean> {
   const url = new URL(request.url ?? '/', 'http://127.0.0.1')
-  if (url.pathname !== '/commands' && url.pathname !== '/tasks' && !url.pathname.startsWith('/tasks/') && !url.pathname.startsWith('/actions/') && !url.pathname.startsWith('/artifacts/')) return false
+  if (url.pathname !== '/commands' && url.pathname !== '/tasks' && !url.pathname.startsWith('/tasks/') && !url.pathname.startsWith('/actions/') && !url.pathname.startsWith('/artifacts/') && !url.pathname.startsWith('/preview-jobs/')) return false
   if (token && request.headers.authorization !== `Bearer ${token}`) { send(response, 401, { code: 'UNAUTHORIZED' }); return true }
   const workspace = workspaceOf(request)
   if (!workspace) { send(response, 400, { code: 'INVALID_WORKSPACE' }); return true }
+  const previewProjectMatch = /^\/preview-jobs\/([0-9a-f-]{36})\/project$/.exec(url.pathname)
+  if (previewProjectMatch) {
+    if (request.method !== 'GET') { send(response, 405, { code: 'METHOD_NOT_ALLOWED' }); return true }
+    const job = getPreviewJob(db, previewProjectMatch[1] ?? '')
+    if (!job || !getTask(db, workspace, job.taskId)) send(response, 404, { code: 'NOT_FOUND' })
+    else send(response, 200, { jobId: job.id, projectVersion: job.projectVersion, inputId: job.inputId, base64: job.input.toString('base64') })
+    return true
+  }
   const artifactMatch = /^\/artifacts\/([0-9a-f-]{36})(\/file)?$/.exec(url.pathname)
   if (artifactMatch) {
     if (request.method !== 'GET') { send(response, 405, { code: 'METHOD_NOT_ALLOWED' }); return true }

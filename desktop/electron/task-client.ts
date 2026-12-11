@@ -90,6 +90,12 @@ export async function listRemotePreviews(url: string, workspace: string, token: 
   })
 }
 
+export async function getRemotePreviewProject(url: string, workspace: string, token: string, jobId: string): Promise<{ projectVersion: number; bytes: Buffer }> {
+  const item = object(await requestHost(url, workspace, token, `/preview-jobs/${encodeURIComponent(jobId)}/project`))
+  if (typeof item.projectVersion !== 'number' || typeof item.base64 !== 'string') throw new Error('Invalid preview project')
+  return { projectVersion: item.projectVersion, bytes: Buffer.from(item.base64, 'base64') }
+}
+
 export async function listRemoteTestReports(url: string, workspace: string, token: string, taskId: string): Promise<CodingTestReportView[]> {
   const body = object(await requestHost(url, workspace, token, `/tasks/${encodeURIComponent(taskId)}/test-reports`))
   if (!Array.isArray(body.reports)) throw new Error('Invalid test reports')

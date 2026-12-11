@@ -42,6 +42,23 @@ await test('08.03 Host lists preview results by project version for Desktop', as
   } finally { await host.close(); rmSync(dir, { recursive: true, force: true }) }
 })
 
+await test('08.24 an old render opens its own input project', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'amp-preview-'))
+  const db = openDatabase(dir)
+  const { taskId } = createTask(db, dir, 'preview-project', 'open old version')
+  const oldJob = createPreviewJob(db, taskId, 1, Buffer.from('old scene'), {})
+  createPreviewJob(db, taskId, 2, Buffer.from('new scene'), {})
+  db.close()
+  const host = await startHost({ dataDir: dir, port: 0, workspaceRoot: dir })
+  try {
+    const response = await fetch(`${host.url}/preview-jobs/${oldJob.id}/project`, { headers: { 'x-amp-workspace': dir } })
+    assert.equal(response.status, 200)
+    const body: unknown = await response.json()
+    assert.ok(body && typeof body === 'object' && 'base64' in body && typeof body.base64 === 'string')
+    assert.equal(Buffer.from(body.base64, 'base64').toString(), 'old scene')
+  } finally { await host.close(); rmSync(dir, { recursive: true, force: true }) }
+})
+
 await test('08.02 rendering runs asynchronously and saves a result reference', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'amp-preview-'))
   const db = openDatabase(dir)
