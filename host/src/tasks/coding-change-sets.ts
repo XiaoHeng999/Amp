@@ -4,17 +4,19 @@ import type { DatabaseSync } from 'node:sqlite'
 import { captureOriginal, getSnapshot, saveBytes, type Snapshot } from '../storage/snapshots.js'
 import { resolveWorkspaceTarget, writeWorkspaceFile } from '../tools/file-tools.js'
 import { previewAction } from '../tools/actions.js'
+import { getPageRequirement, type PageRequirement } from './page-requirements.js'
 
 export interface CodingFile { target: string; original: Snapshot; proposed: Snapshot; status: string; actual: Snapshot | null }
 export interface CodingChangeSet { id: string; taskId: string; runId: string; status: string; approvedBy: string | null; files: CodingFile[] }
 
-export function createCodingChangeSet(db: DatabaseSync, workspace: string, runId: string, files: { target: string; proposed: Buffer }[]): CodingChangeSet {
+export function createCodingChangeSet(db: DatabaseSync, workspace: string, runId: string, files: { target: string; proposed: Buffer }[], sourcePageId?: string): CodingChangeSet {
   if (files.length === 0 || new Set(files.map(file => file.target)).size !== files.length) throw new Error('INVALID_CHANGE_SET')
   for (const file of files) resolveWorkspaceTarget(workspace, file.target)
   db.exec('BEGIN IMMEDIATE')
   try {
     const run = db.prepare(`SELECT r.status, s.task_id FROM runs r JOIN steps s ON s.id = r.step_id JOIN tasks t ON t.id = s.task_id WHERE r.id = ? AND t.workspace = ?`).get(runId, workspace)
     if (!run || run.status !== 'running') throw new Error('RUN_NOT_ACTIVE')
+    if (sourcePageId && getPageRequirement(db, sourcePageId)?.taskId !== String(run.task_id)) throw new Error('SOURCE_PAGE_TASK_MISMATCH')
     const id = randomUUID()
     db.prepare("INSERT INTO coding_change_sets (id, task_id, run_id, status, created_at) VALUES (?, ?, ?, 'proposed', ?)").run(id, String(run.task_id), runId, new Date().toISOString())
     files.forEach((file, ordinal) => {
@@ -22,11 +24,19 @@ export function createCodingChangeSet(db: DatabaseSync, workspace: string, runId
       const proposed = saveBytes(db, file.proposed)
       db.prepare("INSERT INTO coding_change_files (change_set_id, ordinal, target, original_id, proposed_id, status) VALUES (?, ?, ?, ?, ?, 'pending')").run(id, ordinal, file.target, original.id, proposed.id)
     })
+    if (sourcePageId) db.prepare('INSERT INTO coding_change_sources (change_set_id, page_id) VALUES (?, ?)').run(id, sourcePageId)
     db.exec('COMMIT')
     const set = getCodingChangeSet(db, workspace, id)
     if (!set) throw new Error('CHANGE_SET_NOT_FOUND')
     return set
   } catch (error) { db.exec('ROLLBACK'); throw error }
+}
+
+export function traceCodingFileSource(db: DatabaseSync, workspace: string, changeSetId: string, target: string): PageRequirement | null {
+  const set = getCodingChangeSet(db, workspace, changeSetId)
+  if (!set || !set.files.some(file => file.target === target && file.status === 'completed' && file.actual?.bytes)) return null
+  const row = db.prepare('SELECT page_id FROM coding_change_sources WHERE change_set_id = ?').get(changeSetId)
+  return row ? getPageRequirement(db, String(row.page_id)) : null
 }
 
 export function getCodingChangeSet(db: DatabaseSync, workspace: string, id: string): CodingChangeSet | null {

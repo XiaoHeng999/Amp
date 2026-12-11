@@ -476,5 +476,18 @@ export function openDatabase(dataDir: string): DatabaseSync {
     )`)
     db.exec('INSERT INTO schema_migrations (version) VALUES (37)')
   }
+  if (!db.prepare('SELECT 1 FROM schema_migrations WHERE version = 38').get()) {
+    db.exec(`CREATE TABLE page_requirements (
+      id TEXT PRIMARY KEY,
+      task_id TEXT NOT NULL REFERENCES tasks(id),
+      source_url TEXT NOT NULL,
+      text_id TEXT NOT NULL REFERENCES snapshots(id)
+    )`)
+    db.exec(`CREATE TABLE coding_change_sources (
+      change_set_id TEXT PRIMARY KEY REFERENCES coding_change_sets(id),
+      page_id TEXT NOT NULL REFERENCES page_requirements(id)
+    )`)
+    db.exec('INSERT INTO schema_migrations (version) VALUES (38)')
+  }
   return db
 }
