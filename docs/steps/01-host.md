@@ -10,7 +10,7 @@
 
 ### 开发启动
 
-- [ ] **01.01 独立 Host**（host/ 入口）。建立最小 TS 启动脚本。
+- [x] **01.01 独立 Host**（host/ 入口）。建立最小 TS 启动脚本。
   - 前置　现有仓库
   - 验收　从仓库运行该脚本，输出 Host PID。
 - [ ] **01.02 Pi 包加载**（Host 依赖）。锁定并导入 Pi Agent Core。
@@ -54,3 +54,7 @@ A 从仓库按实际命令启动，能读到 Amp Host 与锁定的 Pi 版本。B
 ## 下单接手所需记录
 
 分别交接两个启动命令、Windows 版本、日志与结果。A 通过即可开始 02。根据 A、B 的实测记录确定 Host 与 Python 后端分工。
+
+## 本次实施记录
+
+- 01.01：先运行入口进程测试，因缺少入口失败；实现后 `cd host && npm ci && npm run check && npm start` 通过。Node 22.15.0 / Linux，输出 JSON 含 Host PID。

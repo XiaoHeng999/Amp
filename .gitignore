@@ -8,3 +8,7 @@ desktop/dist/
 desktop/dist-electron/
 .mypy_cache/
 .ruff_cache/
+host/node_modules/
+host/dist/
+host/.amp/
+desktop/release/
