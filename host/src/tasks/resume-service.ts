@@ -39,3 +39,12 @@ export function waitForQuestion(db: DatabaseSync, workspace: string, runId: stri
     return { questionId, version: Number(row.version) + 1 }
   } catch (error) { db.exec('ROLLBACK'); throw error }
 }
+
+export interface WaitingQuestion { id: string; stepId: string; runId: string; text: string }
+
+export function getWaitingQuestions(db: DatabaseSync, workspace: string, taskId: string): WaitingQuestion[] {
+  const rows = db.prepare(`SELECT q.id, q.step_id, q.run_id, q.text FROM questions q
+    JOIN steps s ON s.id = q.step_id JOIN tasks t ON t.id = s.task_id
+    WHERE t.id = ? AND t.workspace = ? AND q.status = 'open' ORDER BY q.rowid`).all(taskId, workspace)
+  return rows.map(row => ({ id: String(row.id), stepId: String(row.step_id), runId: String(row.run_id), text: String(row.text) }))
+}
