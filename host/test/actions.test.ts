@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { openDatabase } from '../src/storage/database.js'
 import { createTask } from '../src/tasks/task-service.js'
 import { startRun } from '../src/tasks/resume-service.js'
-import { authorizeApproval, expireAction, getAction, previewAction, proposeAction, rejectAction } from '../src/tools/actions.js'
+import { authorizeApproval, claimTarget, expireAction, getAction, previewAction, proposeAction, rejectAction, releaseTarget } from '../src/tools/actions.js'
 
 await test('04.06 action binds target and exact original and proposed snapshots', () => {
   const dir = mkdtempSync(join(tmpdir(), 'amp-action-'))
@@ -23,6 +23,26 @@ await test('04.06 action binds target and exact original and proposed snapshots'
     assert.equal(found?.original.id, action.original.id)
     assert.equal(found?.proposed.id, action.proposed.id)
     assert.equal(getAction(db, 'other', action.id), null)
+    db.close()
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
+await test('04.12 two actions targeting the same file cannot hold the execution lock together', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'amp-lock-'))
+  try {
+    const db = openDatabase(dir)
+    const create = (request: string): ReturnType<typeof proposeAction> => {
+      const { taskId } = createTask(db, dir, request, 'write file')
+      const run = startRun(db, dir, taskId, 'fixture')
+      return proposeAction(db, dir, run.runId, 'same.txt', Buffer.from(request), 'alice', new Date(Date.now() + 60000).toISOString())
+    }
+    const first = create('one')
+    const second = create('two')
+    claimTarget(db, first)
+    assert.throws(() => claimTarget(db, second), /TARGET_BUSY/)
+    releaseTarget(db, first)
+    claimTarget(db, second)
+    releaseTarget(db, second)
     db.close()
   } finally { rmSync(dir, { recursive: true, force: true }) }
 })

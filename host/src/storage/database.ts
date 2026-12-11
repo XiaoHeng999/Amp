@@ -134,5 +134,17 @@ export function openDatabase(dataDir: string): DatabaseSync {
       db.exec('COMMIT')
     } catch (error) { db.exec('ROLLBACK'); throw error }
   }
+  if (!db.prepare('SELECT 1 FROM schema_migrations WHERE version = 13').get()) {
+    db.exec('BEGIN IMMEDIATE')
+    try {
+      db.exec('ALTER TABLE actions ADD COLUMN resolved_path TEXT')
+      db.exec(`CREATE TABLE target_locks (
+        resolved_path TEXT PRIMARY KEY,
+        action_id TEXT NOT NULL UNIQUE REFERENCES actions(id)
+      )`)
+      db.exec('INSERT INTO schema_migrations (version) VALUES (13)')
+      db.exec('COMMIT')
+    } catch (error) { db.exec('ROLLBACK'); throw error }
+  }
   return db
 }

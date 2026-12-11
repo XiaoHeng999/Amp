@@ -5,7 +5,7 @@ import { captureOriginal, getSnapshot, saveBytes, type Snapshot } from '../stora
 import { appendTaskEvent } from '../storage/task-events.js'
 
 export interface Action {
-  id: string; taskId: string; stepId: string; runId: string; target: string
+  id: string; taskId: string; stepId: string; runId: string; target: string; resolvedPath: string
   original: Snapshot; proposed: Snapshot; approver: string; expiresAt: string
   status: string; attemptCount: number; result: string | null
 }
@@ -33,14 +33,14 @@ export function getAction(db: DatabaseSync, workspace: string, actionId: string)
   if (!original || !proposed) throw new Error('MISSING_SNAPSHOT')
   return {
     id: String(row.id), taskId: String(row.task_id), stepId: String(row.step_id), runId: String(row.run_id),
-    target: String(row.target), original, proposed, approver: String(row.approver), expiresAt: String(row.expires_at),
+    target: String(row.target), resolvedPath: String(row.resolved_path), original, proposed, approver: String(row.approver), expiresAt: String(row.expires_at),
     status: String(row.status), attemptCount: Number(row.attempt_count), result: row.result === null ? null : String(row.result),
   }
 }
 
 export function proposeAction(db: DatabaseSync, workspace: string, runId: string, target: string, proposedBytes: Buffer, approver: string, expiresAt: string): Action {
   if (!approver || !Number.isFinite(Date.parse(expiresAt)) || Date.parse(expiresAt) <= Date.now()) throw new Error('INVALID_REQUEST')
-  resolveWorkspaceTarget(workspace, target)
+  const resolvedPath = resolveWorkspaceTarget(workspace, target)
   db.exec('BEGIN IMMEDIATE')
   try {
     const row = db.prepare(`SELECT r.step_id, r.status AS run_status, s.task_id, t.status AS task_status FROM runs r
@@ -50,8 +50,8 @@ export function proposeAction(db: DatabaseSync, workspace: string, runId: string
     const proposed = saveBytes(db, proposedBytes)
     const id = randomUUID()
     const taskId = String(row.task_id)
-    db.prepare(`INSERT INTO actions (id, task_id, step_id, run_id, target, original_id, proposed_id, approver, expires_at, status)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')`).run(id, taskId, String(row.step_id), runId, target, original.id, proposed.id, approver, expiresAt)
+    db.prepare(`INSERT INTO actions (id, task_id, step_id, run_id, target, resolved_path, original_id, proposed_id, approver, expires_at, status)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')`).run(id, taskId, String(row.step_id), runId, target, resolvedPath, original.id, proposed.id, approver, expiresAt)
     db.prepare("UPDATE runs SET status = 'waiting', ended_at = ?, result = 'approval' WHERE id = ?").run(new Date().toISOString(), runId)
     db.prepare("UPDATE steps SET status = 'waiting', checkpoint = 'awaiting_approval' WHERE id = ?").run(String(row.step_id))
     db.prepare("UPDATE tasks SET status = 'waiting', version = version + 1 WHERE id = ?").run(taskId)
@@ -105,4 +105,18 @@ export function authorizeApproval(db: DatabaseSync, workspace: string, actionId:
   if (action.status !== 'pending') throw new Error('ACTION_NOT_PENDING')
   if (!actor || action.approver !== actor) throw new Error('FORBIDDEN_APPROVER')
   return action
+}
+
+export function claimTarget(db: DatabaseSync, action: Action): void {
+  db.exec('BEGIN IMMEDIATE')
+  try {
+    const existing = db.prepare('SELECT action_id FROM target_locks WHERE resolved_path = ?').get(action.resolvedPath)
+    if (existing && existing.action_id !== action.id) throw new Error('TARGET_BUSY')
+    db.prepare('INSERT OR IGNORE INTO target_locks (resolved_path, action_id) VALUES (?, ?)').run(action.resolvedPath, action.id)
+    db.exec('COMMIT')
+  } catch (error) { db.exec('ROLLBACK'); throw error }
+}
+
+export function releaseTarget(db: DatabaseSync, action: Action): void {
+  db.prepare('DELETE FROM target_locks WHERE resolved_path = ? AND action_id = ?').run(action.resolvedPath, action.id)
 }
