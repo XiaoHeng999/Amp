@@ -1,4 +1,4 @@
-import { realpathSync } from 'node:fs'
+import { lstatSync, readFileSync, realpathSync } from 'node:fs'
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 
 function within(root: string, path: string): boolean {
@@ -24,5 +24,11 @@ export function resolveWorkspaceTarget(workspace: string, target: string): strin
   }
   if (path === root || dirname(path) === path) throw new Error('INVALID_TARGET')
   return cursor
+}
+
+export function readWorkspaceFile(workspace: string, target: string): Buffer {
+  const path = resolveWorkspaceTarget(workspace, target)
+  if (!lstatSync(path).isFile()) throw new Error('INVALID_TARGET')
+  return readFileSync(path)
 }
 
