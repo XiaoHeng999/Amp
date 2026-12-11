@@ -5,6 +5,8 @@ import { fixedQuestion } from './tasks/fixed-executor.js'
 import { cancelTask, failRun, finishRun, getTaskRuns, getWaitingQuestions, replyToQuestion, startRun, waitForQuestion } from './tasks/resume-service.js'
 import { approveAction, getAction, previewAction, proposeAction, rejectAction, type Action } from './tools/actions.js'
 import { armWriteFault, consumeWriteFault } from './tools/faults.js'
+import { realpathSync } from 'node:fs'
+import { isAbsolute, relative, sep } from 'node:path'
 
 function send(response: ServerResponse, status: number, data: unknown): void {
   response.writeHead(status).end(JSON.stringify(data))
@@ -38,7 +40,17 @@ async function readJson(request: IncomingMessage): Promise<unknown> {
   return JSON.parse(body) as unknown
 }
 
-export async function handleTaskApi(db: DatabaseSync, request: IncomingMessage, response: ServerResponse, token?: string): Promise<boolean> {
+function workspaceAllowed(workspace: string, root: string | undefined): boolean {
+  if (!root) return false
+  try {
+    const base = realpathSync(root)
+    const path = realpathSync(workspace)
+    const part = relative(base, path)
+    return part === '' || (part !== '..' && !part.startsWith(`..${sep}`) && !isAbsolute(part))
+  } catch { return false }
+}
+
+export async function handleTaskApi(db: DatabaseSync, request: IncomingMessage, response: ServerResponse, token?: string, workspaceRoot?: string): Promise<boolean> {
   const url = new URL(request.url ?? '/', 'http://127.0.0.1')
   if (url.pathname !== '/commands' && !url.pathname.startsWith('/tasks/') && !url.pathname.startsWith('/actions/')) return false
   if (token && request.headers.authorization !== `Bearer ${token}`) { send(response, 401, { code: 'UNAUTHORIZED' }); return true }
@@ -60,6 +72,7 @@ export async function handleTaskApi(db: DatabaseSync, request: IncomingMessage, 
         try {
           const fixture = /^fixture:write:([^:]+):([A-Za-z0-9+/]*={0,2})$/.exec(task.goal)
           if (fixture) {
+            if (!workspaceAllowed(workspace, workspaceRoot)) throw new Error('WORKSPACE_NOT_ALLOWED')
             const target = fixture[1]
             const encoded = fixture[2]
             const actor = actorOf(request)
@@ -82,16 +95,19 @@ export async function handleTaskApi(db: DatabaseSync, request: IncomingMessage, 
       } else if (input.command === 'task.cancel' && 'taskId' in input && typeof input.taskId === 'string') {
         send(response, 200, cancelTask(db, workspace, input.taskId))
       } else if (input.command === 'action.approve' && 'actionId' in input && typeof input.actionId === 'string') {
+        if (!workspaceAllowed(workspace, workspaceRoot)) { send(response, 403, { code: 'WORKSPACE_NOT_ALLOWED' }); return true }
         const actor = actorOf(request)
         if (!actor) { send(response, 400, { code: 'INVALID_ACTOR' }); return true }
         const actionId = input.actionId
         const action = approveAction(db, workspace, actionId, actor, () => { if (consumeWriteFault(db, actionId)) process.exit(87) })
         send(response, 200, actionPayload(action))
       } else if (input.command === 'action.reject' && 'actionId' in input && typeof input.actionId === 'string') {
+        if (!workspaceAllowed(workspace, workspaceRoot)) { send(response, 403, { code: 'WORKSPACE_NOT_ALLOWED' }); return true }
         const actor = actorOf(request)
         if (!actor) { send(response, 400, { code: 'INVALID_ACTOR' }); return true }
         send(response, 200, actionPayload(rejectAction(db, workspace, input.actionId, actor)))
       } else if (input.command === 'action.armFault' && 'actionId' in input && typeof input.actionId === 'string') {
+        if (!workspaceAllowed(workspace, workspaceRoot)) { send(response, 403, { code: 'WORKSPACE_NOT_ALLOWED' }); return true }
         armWriteFault(db, workspace, input.actionId)
         send(response, 200, { armed: true })
       } else send(response, 400, { code: 'INVALID_REQUEST' })
@@ -101,6 +117,7 @@ export async function handleTaskApi(db: DatabaseSync, request: IncomingMessage, 
       else if (error instanceof Error && ['ACTION_NOT_PENDING', 'FORBIDDEN_APPROVER', 'TARGET_BUSY', 'ACTION_CONFLICT'].includes(error.message)) send(response, 409, { code: error.message })
       else if (error instanceof Error && ['ACTION_NOT_FOUND'].includes(error.message)) send(response, 404, { code: error.message })
       else if (error instanceof Error && ['TEST_FAULTS_DISABLED'].includes(error.message)) send(response, 403, { code: error.message })
+      else if (error instanceof Error && ['WORKSPACE_NOT_ALLOWED'].includes(error.message)) send(response, 403, { code: error.message })
       else if (error instanceof Error && error.message === 'TASK_NOT_FOUND') send(response, 404, { code: error.message })
       else throw error
     }
@@ -108,6 +125,7 @@ export async function handleTaskApi(db: DatabaseSync, request: IncomingMessage, 
   }
   const actionMatch = /^\/actions\/([0-9a-f-]{36})(\/preview)?$/.exec(url.pathname)
   if (actionMatch) {
+    if (!workspaceAllowed(workspace, workspaceRoot)) { send(response, 403, { code: 'WORKSPACE_NOT_ALLOWED' }); return true }
     if (request.method !== 'GET') { send(response, 405, { code: 'METHOD_NOT_ALLOWED' }); return true }
     const actionId = actionMatch[1]
     const action = actionId ? getAction(db, workspace, actionId) : null

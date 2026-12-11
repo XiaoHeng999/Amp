@@ -190,6 +190,20 @@ await test('04.10 expired approval is terminal and cannot be executed', () => {
   } finally { rmSync(dir, { recursive: true, force: true }) }
 })
 
+await test('04.10 approving after expiry returns expired state', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'amp-expired-approve-'))
+  try {
+    const db = openDatabase(dir)
+    const { taskId } = createTask(db, dir, 'create', 'write file')
+    const run = startRun(db, dir, taskId, 'fixture')
+    const action = proposeAction(db, dir, run.runId, 'source.txt', Buffer.from('new'), 'alice', new Date(Date.now() + 60000).toISOString())
+    db.prepare('UPDATE actions SET expires_at = ? WHERE id = ?').run(new Date(Date.now() - 1000).toISOString(), action.id)
+    assert.equal(approveAction(db, dir, action.id, 'alice').status, 'expired')
+    assert.equal(getAction(db, dir, action.id)?.attemptCount, 0)
+    db.close()
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
 await test('04.09 rejection records a terminal action and preserves target bytes', () => {
   const dir = mkdtempSync(join(tmpdir(), 'amp-reject-'))
   try {

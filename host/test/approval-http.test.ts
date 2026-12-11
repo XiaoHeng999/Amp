@@ -12,7 +12,7 @@ import { openDatabase } from '../src/storage/database.js'
 import { startHost } from '../src/server.js'
 
 async function startChild(dir: string): Promise<{ child: ChildProcess; url: string; exited: Promise<unknown[]> }> {
-  const child = spawn(process.execPath, [fileURLToPath(new URL('../src/main.js', import.meta.url)), '--data-dir', dir], {
+  const child = spawn(process.execPath, [fileURLToPath(new URL('../src/main.js', import.meta.url)), '--data-dir', dir, '--workspace-root', dir], {
     stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, AMP_ENABLE_TEST_FAULTS: '1' },
   })
   const exited: Promise<unknown[]> = once(child, 'exit')
@@ -62,13 +62,44 @@ await test('04.17 fault exits after write and before success commit', { timeout:
     assert.equal(db.prepare('SELECT attempt_count FROM actions WHERE id = ?').get(actionId)?.attempt_count, 1)
     assert.equal(db.prepare("SELECT COUNT(*) AS count FROM task_events WHERE kind = 'action.completed'").get()?.count, 0)
     db.close()
+    const resumed = await startHost({ dataDir: dir, port: 0, workspaceRoot: dir })
+    try {
+      const response = await fetch(`${resumed.url}/actions/${actionId}`, { headers: { 'x-amp-workspace': dir } })
+      assert.equal(response.status, 200)
+      const recovered: unknown = await response.json()
+      assert.equal(field(recovered, 'status'), 'completed')
+      const verifyDb = openDatabase(dir)
+      assert.equal(verifyDb.prepare('SELECT attempt_count FROM actions WHERE id = ?').get(actionId)?.attempt_count, 1)
+      assert.equal(verifyDb.prepare("SELECT COUNT(*) AS count FROM task_events WHERE kind = 'action.completed'").get()?.count, 1)
+      verifyDb.close()
+    } finally { await resumed.close() }
   } finally { child?.kill(); rmSync(dir, { recursive: true, force: true }) }
+})
+
+await test('B: HTTP approval reports conflict and preserves a manual edit', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'amp-http-conflict-'))
+  const host = await startHost({ dataDir: dir, port: 0, workspaceRoot: dir })
+  try {
+    writeFileSync(join(dir, 'source.txt'), 'old')
+    const goal = `fixture:write:source.txt:${Buffer.from('approved').toString('base64')}`
+    const created = await command(host.url, dir, { command: 'task.create', goal })
+    const started = await command(host.url, dir, { command: 'task.start', taskId: field(created, 'taskId') })
+    const actionId = field(started, 'actionId')
+    writeFileSync(join(dir, 'source.txt'), 'manual')
+    const response = await fetch(`${host.url}/commands`, {
+      method: 'POST', headers: { 'content-type': 'application/json', 'x-amp-workspace': dir, 'x-amp-user': 'alice' },
+      body: JSON.stringify({ version: 1, requestId: randomUUID(), command: 'action.approve', actionId }),
+    })
+    assert.equal(response.status, 409)
+    assert.deepEqual(await response.json(), { code: 'ACTION_CONFLICT' })
+    assert.equal(readFileSync(join(dir, 'source.txt'), 'utf8'), 'manual')
+  } finally { await host.close(); rmSync(dir, { recursive: true, force: true }) }
 })
 
 await test('04.20 pending approvals survive restart for missing, empty and existing targets', async () => {
   for (const initial of [null, '', 'original\n']) {
     const dir = mkdtempSync(join(tmpdir(), 'amp-pending-restart-'))
-    let host = await startHost({ dataDir: dir, port: 0 })
+    let host = await startHost({ dataDir: dir, port: 0, workspaceRoot: dir })
     try {
       if (initial !== null) writeFileSync(join(dir, 'source.txt'), initial)
       const expected = Buffer.from('approved\n')
@@ -88,7 +119,7 @@ await test('04.20 pending approvals survive restart for missing, empty and exist
       if (initial === null) assert.equal(existsSync(join(dir, 'source.txt')), false)
       else assert.equal(readFileSync(join(dir, 'source.txt'), 'utf8'), initial)
       await host.close()
-      host = await startHost({ dataDir: dir, port: 0 })
+      host = await startHost({ dataDir: dir, port: 0, workspaceRoot: dir })
       assert.deepEqual(await query(`/actions/${actionId}`), before)
       assert.deepEqual(await query(`/actions/${actionId}/preview`), preview)
       const approved = await command(host.url, dir, { command: 'action.approve', actionId })
