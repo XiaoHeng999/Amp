@@ -11,3 +11,10 @@ await test('07.32 domain manifest resolves tools, previewer, validator and optio
   assert.deepEqual(domains.resolve('diagram'), { name: 'diagram', tools: ['diagram.render'], previewers: ['svg'], validators: ['syntax'], skills: ['diagram-guide'], requires: ['graphviz'] })
   assert.throws(() => domains.register({ name: 'missing', tools: ['not.registered'], previewers: [], validators: [], skills: [], requires: [] }), /DOMAIN_TOOL_NOT_FOUND/)
 })
+
+await test('07.33 environment probe reports exact missing software', () => {
+  const domains = new DomainCatalog(new ToolCatalog())
+  domains.register({ name: 'render', tools: [], previewers: [], validators: [], skills: [], requires: ['blender', 'ffmpeg'] })
+  assert.deepEqual(domains.inspectEnvironment('render', software => software === 'ffmpeg'), { available: false, missing: ['blender'] })
+  assert.deepEqual(domains.inspectEnvironment('render', () => true), { available: true, missing: [] })
+})

@@ -1,4 +1,5 @@
 import type { ToolCatalog } from '../tools/catalog.js'
+import { spawnSync } from 'node:child_process'
 
 export interface DomainManifest {
   name: string
@@ -21,4 +22,11 @@ export class DomainCatalog {
   }
 
   resolve(name: string): DomainManifest | null { return this.manifests.get(name) ?? null }
+
+  inspectEnvironment(name: string, probe: (software: string) => boolean = software => spawnSync(process.platform === 'win32' ? 'where' : 'which', [software], { stdio: 'ignore' }).status === 0): { available: boolean; missing: string[] } {
+    const manifest = this.resolve(name)
+    if (!manifest) throw new Error('DOMAIN_NOT_FOUND')
+    const missing = manifest.requires.filter(software => !probe(software))
+    return { available: missing.length === 0, missing }
+  }
 }
