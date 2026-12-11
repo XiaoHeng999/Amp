@@ -9,3 +9,23 @@ dependencies = [
     "pydantic-settings>=2,<3",
     "openai>=2,<3",
 ]
+
+[dependency-groups]
+dev = [
+    "mypy>=1.14,<2",
+    "ruff>=0.11,<1",
+]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "UP", "B", "ASYNC", "RUF100"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+disallow_any_explicit = true
+disallow_any_unimported = true
+show_error_codes = true
