@@ -1,4 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite'
+import { listMemories } from './memory.js'
 
 export function buildModelContext(db: DatabaseSync, workspace: string, runId: string): string {
   const row = db.prepare(`SELECT s.goal, s.checkpoint, s.output, t.goal AS task_goal FROM runs r
@@ -20,5 +21,7 @@ export function buildModelContext(db: DatabaseSync, workspace: string, runId: st
     ...results.map(result => `- ${String(result.goal)}：${String(result.output)}`),
     '已确认成果：',
     ...artifacts.map(artifact => `- 成果版本 ${String(artifact.version)}：${String(artifact.id)}；路径 ${String(artifact.target)}；内容摘要 ${String(artifact.actual_id)}`),
+    '工作区记忆：',
+    ...listMemories(db, workspace).map(memory => `- ${memory.id}（来源 Task ${memory.sourceTaskId}）：${memory.content}`),
   ].join('\n')
 }

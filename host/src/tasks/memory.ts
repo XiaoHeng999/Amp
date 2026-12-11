@@ -15,3 +15,9 @@ export function getMemory(db: DatabaseSync, workspace: string, id: string): Memo
   const row = db.prepare('SELECT * FROM memories WHERE id = ? AND workspace = ? AND deleted_at IS NULL').get(id, workspace)
   return row ? { id, workspace, sourceTaskId: String(row.source_task_id), content: String(row.content), createdAt: String(row.created_at) } : null
 }
+
+export function listMemories(db: DatabaseSync, workspace: string): Memory[] {
+  return db.prepare('SELECT id, source_task_id, content, created_at FROM memories WHERE workspace = ? AND deleted_at IS NULL ORDER BY created_at, rowid').all(workspace).map(row => ({
+    id: String(row.id), workspace, sourceTaskId: String(row.source_task_id), content: String(row.content), createdAt: String(row.created_at),
+  }))
+}
