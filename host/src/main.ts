@@ -10,11 +10,12 @@ async function main(): Promise<void> {
   const stop = (): void => {
     if (closing) return
     closing = true
+    if (process.connected) process.disconnect?.()
     host.close().catch((error: unknown) => { console.error(error); process.exitCode = 1 })
   }
   process.once('SIGTERM', stop)
   process.once('SIGINT', stop)
-  process.on('message', (message: unknown) => { if (message === 'shutdown') { stop(); process.disconnect?.() } })
+  process.on('message', (message: unknown) => { if (message === 'shutdown') { stop() } })
   process.once('disconnect', stop)
 }
 main().catch((error: unknown) => { console.error(error); process.exitCode = 1 })

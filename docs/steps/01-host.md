@@ -63,3 +63,4 @@ A 从仓库按实际命令启动，能读到 Amp Host 与锁定的 Pi 版本。B
 - 01.04：健康测试先因缺少服务模块失败。实现后通过真实 HTTP/子进程测试：回环随机端口、服务与 Pi 版本、PID 一致、404/405、端口冲突和 IPC 退出。`npm run check` 全通过。日志首行包含 dataDir 与健康 URL；无模型请求或凭据要求。
 - 01.05：先写独立 PID 测试（缺少启动器失败），随后接入 Electron 主进程启动器；两实例子进程 PID 不同，使用 Electron Node 模式与 IPC。Desktop check/test/build/syntax 通过。开发命令 `cd desktop && npm run electron:dev`。
 - 01.06：延迟启动与提前退出测试先失败，实现健康 PID 校验、超时与窄 IPC/preload 后通过。页面订阅前先设等待，获取快照避免事件遗漏，并清理订阅。Desktop check/test/build/syntax 通过。
+- 01.06：延迟启动与提前退出测试先失败，实现健康 PID 校验、超时与窄 IPC/preload 后通过。测试发现 SIGTERM 后 IPC 保持进程存活，已修复为关闭 IPC。页面显示等待/已连接/失败，快照和事件配合避免遗漏。Host 与 Desktop 全部检查通过。
