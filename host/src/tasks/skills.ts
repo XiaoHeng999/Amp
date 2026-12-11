@@ -83,3 +83,24 @@ export function getSkillDraft(db: DatabaseSync, workspace: string, id: string): 
   if (!row) return null
   return { id, skillId: String(row.skill_id), version: String(row.version), body: String(row.body), status: row.status === 'published' ? 'published' : row.status === 'reviewed' ? 'reviewed' : 'draft' }
 }
+
+export function reviewSkillDraft(db: DatabaseSync, workspace: string, id: string): void {
+  const draft = getSkillDraft(db, workspace, id)
+  if (!draft || draft.status !== 'draft') throw new Error('SKILL_DRAFT_NOT_REVIEWABLE')
+  db.prepare("UPDATE skill_drafts SET status = 'reviewed' WHERE id = ? AND status = 'draft'").run(id)
+}
+
+export function publishSkillDraft(db: DatabaseSync, workspace: string, id: string): SkillInfo {
+  db.exec('BEGIN IMMEDIATE')
+  try {
+    const draft = getSkillDraft(db, workspace, id)
+    if (!draft || draft.status !== 'reviewed') throw new Error('SKILL_DRAFT_NOT_REVIEWED')
+    db.prepare('INSERT OR IGNORE INTO skill_versions (skill_id, version, body) VALUES (?, ?, ?)').run(draft.skillId, draft.version, draft.body)
+    db.prepare('UPDATE skills SET active_version = ? WHERE id = ? AND workspace = ?').run(draft.version, draft.skillId, workspace)
+    db.prepare("UPDATE skill_drafts SET status = 'published' WHERE id = ?").run(id)
+    const skill = getSkill(db, workspace, draft.skillId)
+    if (!skill) throw new Error('SKILL_NOT_FOUND')
+    db.exec('COMMIT')
+    return skill
+  } catch (error) { db.exec('ROLLBACK'); throw error }
+}

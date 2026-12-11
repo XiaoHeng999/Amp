@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { openDatabase } from '../src/storage/database.js'
-import { discoverSkill, getSkill, setSkillRegistration, listSkillsForRun, loadSkillForRun, listSkillReferences, saveSkillDraft, getSkillDraft } from '../src/tasks/skills.js'
+import { discoverSkill, getSkill, setSkillRegistration, listSkillsForRun, loadSkillForRun, listSkillReferences, saveSkillDraft, getSkillDraft, reviewSkillDraft, publishSkillDraft } from '../src/tasks/skills.js'
 import { createTask } from '../src/tasks/task-service.js'
 import { startRun } from '../src/tasks/resume-service.js'
 
@@ -19,6 +19,28 @@ await test('07.27 indexes SKILL.md name, source and immutable version', () => {
     assert.equal(skill.source, 'project')
     assert.match(skill.activeVersion, /^[0-9a-f]{64}$/)
     assert.deepEqual(getSkill(db, root, skill.id), skill)
+  } finally { db.close(); rmSync(root, { recursive: true, force: true }) }
+})
+
+await test('07.31 reviewed draft becomes new version while old Run stays pinned', () => {
+  const root = mkdtempSync(join(tmpdir(), 'amp-skill-publish-'))
+  const db = openDatabase(root)
+  try {
+    const path = join(root, 'SKILL.md')
+    writeFileSync(path, '# Writer\n\nOriginal.\n')
+    const skill = discoverSkill(db, root, 'project', path)
+    const oldTask = createTask(db, root, 'old-task', '旧任务')
+    const oldRun = startRun(db, root, oldTask.taskId, 'old')
+    assert.match(loadSkillForRun(db, root, oldRun.runId, skill.id).body, /Original/)
+    const draft = saveSkillDraft(db, root, skill.id, '# Writer\n\nNew instructions.\n')
+    assert.throws(() => publishSkillDraft(db, root, draft.id), /SKILL_DRAFT_NOT_REVIEWED/)
+    reviewSkillDraft(db, root, draft.id)
+    publishSkillDraft(db, root, draft.id)
+    const newTask = createTask(db, root, 'new-task', '新任务')
+    const newRun = startRun(db, root, newTask.taskId, 'new')
+    assert.match(loadSkillForRun(db, root, newRun.runId, skill.id).body, /New instructions/)
+    assert.match(loadSkillForRun(db, root, oldRun.runId, skill.id).body, /Original/)
+    assert.equal(getSkill(db, root, skill.id)?.activeVersion, draft.version)
   } finally { db.close(); rmSync(root, { recursive: true, force: true }) }
 })
 
