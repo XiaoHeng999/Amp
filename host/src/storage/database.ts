@@ -185,5 +185,26 @@ export function openDatabase(dataDir: string): DatabaseSync {
       db.exec('COMMIT')
     } catch (error) { db.exec('ROLLBACK'); throw error }
   }
+  if (!db.prepare('SELECT 1 FROM schema_migrations WHERE version = 18').get()) {
+    db.exec('BEGIN IMMEDIATE')
+    try {
+      db.exec(`CREATE TABLE artifacts (
+        id TEXT PRIMARY KEY,
+        task_id TEXT NOT NULL REFERENCES tasks(id),
+        step_id TEXT NOT NULL REFERENCES steps(id),
+        run_id TEXT NOT NULL REFERENCES runs(id),
+        action_id TEXT NOT NULL UNIQUE REFERENCES actions(id),
+        target TEXT NOT NULL,
+        original_id TEXT NOT NULL REFERENCES snapshots(id),
+        actual_id TEXT NOT NULL REFERENCES snapshots(id),
+        version INTEGER NOT NULL,
+        created_at TEXT NOT NULL,
+        UNIQUE (task_id, version)
+      )`)
+      db.exec('CREATE INDEX artifacts_by_task ON artifacts(task_id, version)')
+      db.exec('INSERT INTO schema_migrations (version) VALUES (18)')
+      db.exec('COMMIT')
+    } catch (error) { db.exec('ROLLBACK'); throw error }
+  }
   return db
 }

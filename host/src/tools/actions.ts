@@ -3,6 +3,7 @@ import type { DatabaseSync } from 'node:sqlite'
 import { readWorkspaceFile, resolveWorkspaceTarget, writeWorkspaceFile } from './file-tools.js'
 import { captureOriginal, getSnapshot, saveBytes, type Snapshot } from '../storage/snapshots.js'
 import { appendTaskEvent } from '../storage/task-events.js'
+import { registerArtifact } from '../storage/artifacts.js'
 
 export interface Action {
   id: string; taskId: string; stepId: string; runId: string; target: string; resolvedPath: string
@@ -174,14 +175,17 @@ export function completeAction(db: DatabaseSync, workspace: string, actionId: st
   if (action.status === 'completed') return action
   if (action.status !== 'intent' || !action.proposed.bytes || !action.executionRunId) throw new Error('ACTION_NOT_READY')
   if (resolveWorkspaceTarget(workspace, action.target) !== action.resolvedPath) throw new Error('ACTION_RESULT_MISMATCH')
-  if (!readWorkspaceFile(workspace, action.target).equals(action.proposed.bytes)) throw new Error('ACTION_RESULT_MISMATCH')
+  const actualBytes = readWorkspaceFile(workspace, action.target)
+  if (!actualBytes.equals(action.proposed.bytes)) throw new Error('ACTION_RESULT_MISMATCH')
   db.exec('BEGIN IMMEDIATE')
   try {
     db.prepare("UPDATE actions SET status = 'completed', result = ? WHERE id = ? AND status = 'intent'").run(recovered ? 'verified_recovery' : 'verified_write', actionId)
     db.prepare("UPDATE runs SET status = 'completed', ended_at = ?, result = ? WHERE id = ? AND status = 'running'").run(new Date().toISOString(), recovered ? 'verified_recovery' : 'verified_write', action.executionRunId)
     db.prepare("UPDATE steps SET status = 'completed', checkpoint = 'completed' WHERE id = ?").run(action.stepId)
     db.prepare("UPDATE tasks SET status = 'completed', version = version + 1 WHERE id = ?").run(action.taskId)
+    const artifact = registerArtifact(db, action, actualBytes)
     appendTaskEvent(db, action.taskId, 'action.completed', `动作 ${actionId} 已核实完成`)
+    appendTaskEvent(db, action.taskId, 'artifact.created', `成果 ${artifact.id} 版本 ${artifact.version}`)
     releaseTarget(db, action)
     db.exec('COMMIT')
     const updated = getAction(db, workspace, actionId)
