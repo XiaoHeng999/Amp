@@ -206,5 +206,19 @@ export function openDatabase(dataDir: string): DatabaseSync {
       db.exec('COMMIT')
     } catch (error) { db.exec('ROLLBACK'); throw error }
   }
+  if (!db.prepare('SELECT 1 FROM schema_migrations WHERE version = 19').get()) {
+    db.exec('BEGIN IMMEDIATE')
+    try {
+      db.exec(`CREATE TABLE channel_files (
+        task_id TEXT NOT NULL REFERENCES tasks(id),
+        platform_file_id TEXT NOT NULL,
+        name TEXT NOT NULL,
+        snapshot_id TEXT NOT NULL REFERENCES snapshots(id),
+        PRIMARY KEY (task_id, platform_file_id)
+      )`)
+      db.exec('INSERT INTO schema_migrations (version) VALUES (19)')
+      db.exec('COMMIT')
+    } catch (error) { db.exec('ROLLBACK'); throw error }
+  }
   return db
 }
