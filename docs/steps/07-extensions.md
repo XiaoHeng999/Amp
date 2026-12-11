@@ -126,8 +126,17 @@
 - [x] **07.33 环境探测**（领域包加载器）。判断本机是否满足所需环境。
   - 前置　07.32
   - 验收　软件缺失时显示具体缺项。
-- [ ] **07.34 任务组合**（Host 编排）。在通用 Task 中启用多个获准的包。
+- [x] **07.34 任务组合**（Host 编排）。在通用 Task 中启用多个获准的包。
   - 前置　07.32、07.20
   - 验收　同一 Task 可使用两个包各自的工具。
 
 交接时保存平台输入、工具调用和成果引用的实际样例，供 08 从同一 Task 串联领域步骤。
+
+## 实现与交接记录（2026-12-12）
+
+- Host 入口：`host/src/config.ts`、`host/src/tasks/model-routing.ts`、`host/src/pi-runner.ts`；模型切换沿用 Pi 的已确认工具记录。
+- 平台输入样例：`host/test/channel-adapter.test.ts` 中 `07.09` 和 `07.10` 的签名消息，包含平台账号、会话和消息 ID；`07.05` 的附件从 Task 关联的快照取回。
+- 工具调用样例：`host/test/mcp.test.ts` 中 `07.24` 的 `mcp.server.read` 和 `mcp.server.write`，分别记录只读事件和待审批动作；`07.25` 的超时动作进入 `verify`。
+- 成果引用样例：`host/test/model-context.test.ts` 中 `07.15` 的真实审批写入、新进程重开数据库、成果版本 ID 与内容摘要断言。协议形状还可参见 `contracts/examples/workbench-artifact-flow.json`。
+- 复现：在 `host/` 使用仓库的 Node 22 执行 `npm run check`，依次完成 TypeScript 静态检查、ESLint、Node 单元/集成测试及生成 JavaScript 语法检查。本次结果为 100 项测试、99 通过、1 项需真实模型凭据而跳过，零失败。
+- IM、MCP、Skill 和领域包通过 Host 适配器与用例 API 提供；具体平台的公网回调接入、服务器凭据配置、Desktop 管理界面及真实领域软件联调需要在使用对应平台或领域包时接线验证。
