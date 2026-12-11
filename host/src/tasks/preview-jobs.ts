@@ -35,3 +35,20 @@ export function getPreviewJob(db: DatabaseSync, id: string): PreviewJob | null {
   if (!parameters || typeof parameters !== 'object' || Array.isArray(parameters)) throw new Error('INVALID_PREVIEW_PARAMETERS')
   return { id, taskId: String(row.task_id), projectVersion: Number(row.project_version), inputId, input, parameters: parameters as PreviewJob['parameters'], status: row.status as PreviewJob['status'], resultId: row.result_id === null ? null : String(row.result_id), error: row.error === null ? null : String(row.error) }
 }
+
+export async function runPreviewJob(db: DatabaseSync, id: string, render: (input: Buffer, parameters: PreviewJob['parameters']) => Promise<Buffer>): Promise<PreviewJob> {
+  const job = getPreviewJob(db, id)
+  if (!job) throw new Error('PREVIEW_JOB_NOT_FOUND')
+  if (job.status !== 'pending') throw new Error('PREVIEW_JOB_ALREADY_STARTED')
+  db.prepare("UPDATE preview_jobs SET status = 'running' WHERE id = ?").run(id)
+  try {
+    const bytes = await render(job.input, job.parameters)
+    const result = saveBytes(db, bytes)
+    db.prepare("UPDATE preview_jobs SET status = 'completed', result_id = ? WHERE id = ?").run(result.id, id)
+  } catch (error) {
+    db.prepare("UPDATE preview_jobs SET status = 'failed', error = ? WHERE id = ?").run(error instanceof Error ? error.message : String(error), id)
+  }
+  const finished = getPreviewJob(db, id)
+  if (!finished) throw new Error('PREVIEW_JOB_NOT_FOUND')
+  return finished
+}
