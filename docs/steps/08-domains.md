@@ -117,3 +117,11 @@
   - 验收　从最终文件可沿同一 Task 的引用找到原页面。
 
 各领域交接样例工程、运行环境、复现操作和成果 ID。
+
+## 本地验收记录
+
+- 运行环境：Node 22.24.0；浏览器样例使用 `/usr/bin/google-chrome`；Blender 样例使用本机 4.5.3；CUA 样例使用 Xvfb 和 `.tools/cua` 中的 `xdotool`。测试在临时目录生成工程、页面及窗口，结束后清理；作业、成果和版本 ID 在运行时生成。
+- 复现：在 `host/` 运行 `npm run check`，在 `desktop/` 运行 `npm run check && npm test && npm run syntax`。若系统默认 Node 不是 22.x，先将仓库 `.tools/node/node_modules/node/bin` 加入 `PATH`。
+- 样例入口：`host/test/preview-jobs.test.ts`、`coding-change-sets.test.ts`、`browser-workflow.test.ts`、`cua-workflow.test.ts`、`blender-workflow.test.ts`、`pcb-workflow.test.ts`、`cross-domain.test.ts`；Desktop 乱序样例见 `desktop/test/preview-selection.test.ts`。
+- PCB 当前以 KiCad 工程文件为输入，板图预览覆盖 `Edge.Cuts` 矩形，规则报告覆盖缺失矩形样例。本机未安装 KiCad CLI，因此未运行 KiCad 原生 DRC，也未在 KiCad GUI 中打开快照。Desktop 的“打开此版本工程”需要系统安装并关联 KiCad。
+- Host 测试中唯一跳过的是原有的真实模型测试，需要 `AMP_REAL_MODEL_PROVIDER`、`AMP_REAL_MODEL_ID` 与对应 API key；其余 08 样例在上述环境执行。
