@@ -5,6 +5,7 @@ export interface CuaConfig { display: string; xdotool: string; libraryPath?: str
 
 export class CuaWindow {
   private binding: WindowBinding | null = null
+  private paused = false
   constructor(private readonly config: CuaConfig) {}
 
   private command(args: string[]): string {
@@ -30,13 +31,16 @@ export class CuaWindow {
   focusBoundWindow(): void {
     const binding = this.getBinding()
     this.command(['windowfocus', '--sync', binding.id])
+    this.paused = false
   }
+
+  isPaused(): boolean { return this.paused }
 
   typeText(value: string, authorized: boolean): void {
     if (!authorized) throw new Error('CUA_INPUT_NOT_AUTHORIZED')
     if (!value) throw new Error('INVALID_CUA_INPUT')
     const binding = this.getBinding()
-    if (this.command(['getwindowname', binding.id]) !== binding.title || this.command(['getwindowfocus']) !== binding.id) throw new Error('CUA_WINDOW_LOST_FOCUS')
+    if (this.command(['getwindowname', binding.id]) !== binding.title || this.command(['getwindowfocus']) !== binding.id) { this.paused = true; throw new Error('CUA_WINDOW_LOST_FOCUS') }
     this.command(['type', '--clearmodifiers', '--delay', '20', value])
   }
 

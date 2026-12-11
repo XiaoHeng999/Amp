@@ -19,11 +19,30 @@ async function fixture(outputPath?: string): Promise<{ display: string; desktop:
   const display = `:${100 + process.pid % 500}`
   const desktop = spawn('Xvfb', [display, '-screen', '0', '800x600x24', '-nolisten', 'tcp'], { stdio: 'ignore' })
   await pause(200)
-  const script = "import tkinter as tk, sys; from pathlib import Path; root=tk.Tk(); root.title('Amp CUA Fixture'); entry=tk.Entry(root); entry.pack(); entry.bind('<KeyRelease>', lambda e: Path(sys.argv[1]).write_text(entry.get()) if sys.argv[1] != '-' else None); root.after(100, entry.focus_set); root.mainloop()"
-  const window = spawn('python3', ['-u', '-c', script, outputPath ?? '-'], { env: { ...process.env, DISPLAY: display }, stdio: 'ignore' })
+  const script = "import tkinter as tk, sys; from pathlib import Path; root=tk.Tk(); root.title(sys.argv[2]); entry=tk.Entry(root); entry.pack(); entry.bind('<KeyRelease>', lambda e: Path(sys.argv[1]).write_text(entry.get()) if sys.argv[1] != '-' else None); root.after(100, entry.focus_set); root.mainloop()"
+  const window = spawn('python3', ['-u', '-c', script, outputPath ?? '-', 'Amp CUA Fixture'], { env: { ...process.env, DISPLAY: display }, stdio: 'ignore' })
   await pause(300)
   return { display, desktop, window, close: () => { window.kill(); desktop.kill() } }
 }
+
+await test('08.17 focus change pauses input before the new window receives text', { skip: !existsSync(xdotool) }, async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'amp-cua-focus-'))
+  const otherOutput = join(dir, 'other.txt')
+  const sample = await fixture()
+  const otherScript = "import tkinter as tk, sys; from pathlib import Path; root=tk.Tk(); root.title('Other Window'); entry=tk.Entry(root); entry.pack(); entry.bind('<KeyRelease>', lambda e: Path(sys.argv[1]).write_text(entry.get())); root.after(100, entry.focus_set); root.mainloop()"
+  const other = spawn('python3', ['-u', '-c', otherScript, otherOutput], { env: { ...process.env, DISPLAY: sample.display }, stdio: 'ignore' })
+  try {
+    await pause(300)
+    const cua = new CuaWindow({ display: sample.display, xdotool, libraryPath })
+    cua.bind('Amp CUA Fixture')
+    cua.focusBoundWindow()
+    const otherId = spawnSync(xdotool, ['search', '--name', 'Other Window'], { encoding: 'utf8', env: { ...process.env, DISPLAY: sample.display, LD_LIBRARY_PATH: libraryPath } }).stdout.trim()
+    spawnSync(xdotool, ['windowfocus', '--sync', otherId], { env: { ...process.env, DISPLAY: sample.display, LD_LIBRARY_PATH: libraryPath } })
+    assert.throws(() => cua.typeText('blocked', true), /CUA_WINDOW_LOST_FOCUS/)
+    assert.equal(cua.isPaused(), true)
+    assert.equal(existsSync(otherOutput), false)
+  } finally { other.kill(); sample.close(); rmSync(dir, { recursive: true, force: true }) }
+})
 
 await test('08.14 binds the user selected test window', { skip: !existsSync(xdotool) }, async () => {
   const sample = await fixture()
