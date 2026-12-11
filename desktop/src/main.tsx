@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import type { HostStatus } from '../shared/host-status'
+import type { TaskEvent } from '../shared/task-types'
 
 
 function App(): React.JSX.Element {
@@ -8,6 +9,15 @@ function App(): React.JSX.Element {
   const [taskId, setTaskId] = useState('')
   const [message, setMessage] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const [latestEvent, setLatestEvent] = useState<TaskEvent | null>(null)
+  useEffect(() => {
+    if (status.state !== 'ready' || !taskId) return
+    let active = true
+    window.amp.getEvents(taskId, 0).then(events => {
+      if (active) setLatestEvent(events.at(-1) ?? null)
+    }).catch((error: unknown) => { if (active) setMessage(String(error)) })
+    return () => { active = false }
+  }, [status.state, taskId])
   const create = async (event: React.FormEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault()
     if (!goal.trim() || submitting) return
@@ -36,6 +46,7 @@ function App(): React.JSX.Element {
       <button type="submit" disabled={status.state !== 'ready' || submitting || !goal.trim()}>创建任务</button>
     </form>
     {taskId && <p>Task ID: <code>{taskId}</code></p>}
+    {latestEvent && <p>最新事件 #{latestEvent.seq}：{latestEvent.text}</p>}
     {message && <p role="alert">{message}</p>}
   </main>
 }
