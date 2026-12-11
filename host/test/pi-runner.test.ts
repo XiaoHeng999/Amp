@@ -1,0 +1,52 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { mkdtempSync, rmSync, writeFileSync, readFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { createAssistantMessageEventStream } from '@earendil-works/pi-ai'
+import type { StreamFn } from '@earendil-works/pi-agent-core'
+import { openDatabase } from '../src/storage/database.js'
+import { createTask, getEvents } from '../src/tasks/task-service.js'
+import { startRun } from '../src/tasks/resume-service.js'
+import { runPi } from '../src/pi-runner.js'
+import { approveAction, getAction } from '../src/tools/actions.js'
+
+const usage = { input: 10, output: 5, cacheRead: 0, cacheWrite: 0, totalTokens: 15, cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 } }
+
+await test('05.06 Pi releases Run after durable proposal and approval works after reopen', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'amp-pi-run-'))
+  const previous = process.env.OPENAI_API_KEY
+  process.env.OPENAI_API_KEY = 'test-key'
+  let db = openDatabase(dir)
+  try {
+    writeFileSync(join(dir, 'source.txt'), '原内容\n')
+    const task = createTask(db, dir, 'pi-run-1', '读取 source.txt 然后提出写入 notes.txt')
+    const run = startRun(db, dir, task.taskId, 'model')
+    let calls = 0
+    const fake: StreamFn = (model) => {
+      calls += 1
+      const stream = createAssistantMessageEventStream()
+      const message = { role: 'assistant' as const, content: [calls === 1
+        ? { type: 'toolCall' as const, id: 'read-1', name: 'read_file', arguments: { path: 'source.txt' } }
+        : { type: 'toolCall' as const, id: 'write-1', name: 'propose_file', arguments: { path: 'notes.txt', content: '说明：原内容\n' } }],
+      api: model.api, provider: model.provider, model: model.id, usage, stopReason: 'toolUse' as const, timestamp: Date.now() }
+      queueMicrotask(() => { stream.push({ type: 'done', reason: 'toolUse', message }) })
+      return stream
+    }
+    const result = await runPi(db, dir, task.taskId, run.runId, 'owner', { provider: 'openai', model: 'gpt-4.1-mini', credentialRef: 'OPENAI_API_KEY', maxTurns: 3 }, fake)
+    assert.equal(result.status, 'waiting')
+    assert.equal(calls, 2)
+    assert.equal(readFileSync(join(dir, 'source.txt'), 'utf8'), '原内容\n')
+    assert.equal(getEvents(db, dir, task.taskId, 0)?.some(event => event.kind === 'tool.read'), true)
+    db.close()
+    db = openDatabase(dir)
+    assert.equal(getAction(db, dir, result.actionId ?? '')?.status, 'pending')
+    approveAction(db, dir, result.actionId ?? '', 'owner')
+    assert.equal(readFileSync(join(dir, 'notes.txt'), 'utf8'), '说明：原内容\n')
+  } finally {
+    db.close()
+    if (previous === undefined) delete process.env.OPENAI_API_KEY
+    else process.env.OPENAI_API_KEY = previous
+    rmSync(dir, { recursive: true, force: true })
+  }
+})

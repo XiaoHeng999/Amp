@@ -7,6 +7,8 @@ import { approveAction, getAction, previewAction, proposeAction, rejectAction, t
 import { armWriteFault, consumeWriteFault } from './tools/faults.js'
 import { realpathSync } from 'node:fs'
 import { isAbsolute, relative, sep } from 'node:path'
+import { runPi } from './pi-runner.js'
+import type { ModelConfig } from './config.js'
 
 function send(response: ServerResponse, status: number, data: unknown): void {
   response.writeHead(status).end(JSON.stringify(data))
@@ -50,7 +52,7 @@ function workspaceAllowed(workspace: string, root: string | undefined): boolean 
   } catch { return false }
 }
 
-export async function handleTaskApi(db: DatabaseSync, request: IncomingMessage, response: ServerResponse, token?: string, workspaceRoot?: string): Promise<boolean> {
+export async function handleTaskApi(db: DatabaseSync, request: IncomingMessage, response: ServerResponse, token?: string, workspaceRoot?: string, modelConfig?: ModelConfig): Promise<boolean> {
   const url = new URL(request.url ?? '/', 'http://127.0.0.1')
   if (url.pathname !== '/commands' && !url.pathname.startsWith('/tasks/') && !url.pathname.startsWith('/actions/')) return false
   if (token && request.headers.authorization !== `Bearer ${token}`) { send(response, 401, { code: 'UNAUTHORIZED' }); return true }
@@ -79,6 +81,13 @@ export async function handleTaskApi(db: DatabaseSync, request: IncomingMessage, 
             if (!target || encoded === undefined || !actor || Buffer.from(encoded, 'base64').toString('base64') !== encoded) throw new Error('INVALID_FIXTURE')
             const action = proposeAction(db, workspace, run.runId, target, Buffer.from(encoded, 'base64'), actor, new Date(Date.now() + 3600000).toISOString())
             send(response, 200, { ...run, actionId: action.id, status: 'waiting' })
+            return true
+          }
+          if (modelConfig) {
+            if (!workspaceAllowed(workspace, workspaceRoot)) throw new Error('WORKSPACE_NOT_ALLOWED')
+            const actor = actorOf(request)
+            if (!actor) throw new Error('INVALID_ACTOR')
+            send(response, 200, { ...run, ...await runPi(db, workspace, run.taskId, run.runId, actor, modelConfig) })
             return true
           }
           const waiting = waitForQuestion(db, workspace, run.runId, fixedQuestion(task.goal))

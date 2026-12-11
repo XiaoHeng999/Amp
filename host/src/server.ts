@@ -19,7 +19,7 @@ export async function startHost(config: HostConfig): Promise<{ url: string; clos
     response.setHeader('Content-Type', 'application/json')
     response.setHeader('Cache-Control', 'no-store')
     if (request.url !== '/health') {
-      handleTaskApi(db, request, response, config.token, config.workspaceRoot).then(handled => { if (!handled) response.writeHead(404).end('{}') }).catch((error: unknown) => {
+      handleTaskApi(db, request, response, config.token, config.workspaceRoot, config.model).then(handled => { if (!handled) response.writeHead(404).end('{}') }).catch((error: unknown) => {
         console.error('Task API error', error)
         if (!response.headersSent) response.writeHead(500).end(JSON.stringify({ code: 'INTERNAL_ERROR' }))
       })
