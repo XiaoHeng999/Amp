@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { openDatabase } from '../src/storage/database.js'
 import { createTask } from '../src/tasks/task-service.js'
 import { startRun } from '../src/tasks/resume-service.js'
-import { getAction, previewAction, proposeAction } from '../src/tools/actions.js'
+import { getAction, previewAction, proposeAction, rejectAction } from '../src/tools/actions.js'
 
 await test('04.06 action binds target and exact original and proposed snapshots', () => {
   const dir = mkdtempSync(join(tmpdir(), 'amp-action-'))
@@ -23,6 +23,21 @@ await test('04.06 action binds target and exact original and proposed snapshots'
     assert.equal(found?.original.id, action.original.id)
     assert.equal(found?.proposed.id, action.proposed.id)
     assert.equal(getAction(db, 'other', action.id), null)
+    db.close()
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
+await test('04.09 rejection records a terminal action and preserves target bytes', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'amp-reject-'))
+  try {
+    const db = openDatabase(dir)
+    writeFileSync(join(dir, 'source.txt'), 'old')
+    const { taskId } = createTask(db, dir, 'create', 'write file')
+    const run = startRun(db, dir, taskId, 'fixture')
+    const action = proposeAction(db, dir, run.runId, 'source.txt', Buffer.from('new'), 'alice', new Date(Date.now() + 60000).toISOString())
+    assert.equal(rejectAction(db, dir, action.id, 'alice').status, 'rejected')
+    assert.equal(readFileSync(join(dir, 'source.txt'), 'utf8'), 'old')
+    assert.throws(() => rejectAction(db, dir, action.id, 'alice'), /ACTION_NOT_PENDING/)
     db.close()
   } finally { rmSync(dir, { recursive: true, force: true }) }
 })

@@ -62,3 +62,21 @@ export function proposeAction(db: DatabaseSync, workspace: string, runId: string
     return action
   } catch (error) { db.exec('ROLLBACK'); throw error }
 }
+
+export function rejectAction(db: DatabaseSync, workspace: string, actionId: string, actor: string): Action {
+  db.exec('BEGIN IMMEDIATE')
+  try {
+    const action = getAction(db, workspace, actionId)
+    if (!action) throw new Error('ACTION_NOT_FOUND')
+    if (action.status !== 'pending') throw new Error('ACTION_NOT_PENDING')
+    if (action.approver !== actor) throw new Error('FORBIDDEN_APPROVER')
+    db.prepare("UPDATE actions SET status = 'rejected', result = 'user_rejected' WHERE id = ?").run(actionId)
+    db.prepare("UPDATE steps SET status = 'failed', checkpoint = 'approval_rejected' WHERE id = ?").run(action.stepId)
+    db.prepare("UPDATE tasks SET status = 'failed', version = version + 1 WHERE id = ?").run(action.taskId)
+    appendTaskEvent(db, action.taskId, 'action.rejected', `动作 ${actionId} 已拒绝`)
+    db.exec('COMMIT')
+    const updated = getAction(db, workspace, actionId)
+    if (!updated) throw new Error('MISSING_ACTION')
+    return updated
+  } catch (error) { db.exec('ROLLBACK'); throw error }
+}
