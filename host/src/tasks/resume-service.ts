@@ -48,3 +48,33 @@ export function getWaitingQuestions(db: DatabaseSync, workspace: string, taskId:
     WHERE t.id = ? AND t.workspace = ? AND q.status = 'open' ORDER BY q.rowid`).all(taskId, workspace)
   return rows.map(row => ({ id: String(row.id), stepId: String(row.step_id), runId: String(row.run_id), text: String(row.text) }))
 }
+
+export function replyToQuestion(db: DatabaseSync, workspace: string, requestId: string, questionId: string, answer: string): RunResult {
+  db.exec('BEGIN IMMEDIATE')
+  try {
+    const receipt = db.prepare('SELECT question_id, answer, task_id, run_id, version FROM reply_receipts WHERE workspace = ? AND request_id = ?').get(workspace, requestId)
+    if (receipt) {
+      if (receipt.question_id !== questionId || receipt.answer !== answer) throw new Error('REQUEST_CONFLICT')
+      const run = db.prepare('SELECT step_id FROM runs WHERE id = ?').get(String(receipt.run_id))
+      if (!run) throw new Error('MISSING_RUN')
+      db.exec('COMMIT')
+      return { taskId: String(receipt.task_id), stepId: String(run.step_id), runId: String(receipt.run_id), version: Number(receipt.version) }
+    }
+    const row = db.prepare(`SELECT q.status AS question_status, q.step_id, s.task_id, t.version, t.status AS task_status
+      FROM questions q JOIN steps s ON s.id = q.step_id JOIN tasks t ON t.id = s.task_id
+      WHERE q.id = ? AND t.workspace = ?`).get(questionId, workspace)
+    if (!row || row.question_status !== 'open' || row.task_status !== 'waiting') throw new Error('QUESTION_NOT_OPEN')
+    const taskId = String(row.task_id)
+    const stepId = String(row.step_id)
+    const runId = randomUUID()
+    const version = Number(row.version) + 1
+    db.prepare("UPDATE questions SET status = 'consumed', answer = ? WHERE id = ?").run(answer, questionId)
+    db.prepare('INSERT INTO runs (id, step_id, reason, status, started_at) VALUES (?, ?, ?, ?, ?)').run(runId, stepId, `reply:${questionId}`, 'running', new Date().toISOString())
+    db.prepare("UPDATE steps SET status = 'running', checkpoint = 'reply_received' WHERE id = ?").run(stepId)
+    db.prepare("UPDATE tasks SET status = 'running', version = ? WHERE id = ?").run(version, taskId)
+    appendTaskEvent(db, taskId, 'task.resumed', `问题 ${questionId} 已回复，Run ${runId} 已启动`)
+    db.prepare('INSERT INTO reply_receipts (workspace, request_id, question_id, answer, task_id, run_id, version) VALUES (?, ?, ?, ?, ?, ?, ?)').run(workspace, requestId, questionId, answer, taskId, runId, version)
+    db.exec('COMMIT')
+    return { taskId, stepId, runId, version }
+  } catch (error) { db.exec('ROLLBACK'); throw error }
+}

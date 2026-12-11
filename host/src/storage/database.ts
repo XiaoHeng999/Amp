@@ -73,5 +73,18 @@ export function openDatabase(dataDir: string): DatabaseSync {
       db.exec('COMMIT')
     } catch (error) { db.exec('ROLLBACK'); throw error }
   }
+  if (!db.prepare('SELECT 1 FROM schema_migrations WHERE version = 9').get()) {
+    db.exec(`CREATE TABLE reply_receipts (
+      workspace TEXT NOT NULL,
+      request_id TEXT NOT NULL,
+      question_id TEXT NOT NULL REFERENCES questions(id),
+      answer TEXT NOT NULL,
+      task_id TEXT NOT NULL REFERENCES tasks(id),
+      run_id TEXT NOT NULL REFERENCES runs(id),
+      version INTEGER NOT NULL,
+      PRIMARY KEY (workspace, request_id)
+    )`)
+    db.exec('INSERT INTO schema_migrations (version) VALUES (9)')
+  }
   return db
 }

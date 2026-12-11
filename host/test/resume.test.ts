@@ -5,8 +5,9 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { openDatabase } from '../src/storage/database.js'
 import { createTask } from '../src/tasks/task-service.js'
-import { getWaitingQuestions, startRun, waitForQuestion } from '../src/tasks/resume-service.js'
+import { getWaitingQuestions, replyToQuestion, startRun, waitForQuestion } from '../src/tasks/resume-service.js'
 import { fixedQuestion } from '../src/tasks/fixed-executor.js'
+import { startHost } from '../src/server.js'
 
 await test('03.01 starts a run with its reason and active state', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'amp-resume-'))
@@ -70,4 +71,36 @@ await test('03.05 restart finds the same waiting question without a new run', as
     assert.equal(db.prepare('SELECT COUNT(*) AS count FROM runs').get()?.count, 1)
     db.close()
   } finally { await rm(dir, { recursive: true, force: true }) }
+})
+
+await test('03.06 a reply consumes the question and starts a second run on the same task', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'amp-reply-'))
+  try {
+    const db = openDatabase(dir)
+    const { taskId } = createTask(db, 'one', 'create-1', 'Write report')
+    const first = startRun(db, 'one', taskId, 'initial')
+    const { questionId } = waitForQuestion(db, 'one', first.runId, fixedQuestion('Write report'))
+    const second = replyToQuestion(db, 'one', 'reply-1', questionId, '交付内容：正文')
+    assert.equal(second.taskId, taskId)
+    assert.notEqual(second.runId, first.runId)
+    assert.equal(db.prepare('SELECT status FROM questions WHERE id = ?').get(questionId)?.status, 'consumed')
+    assert.equal(db.prepare('SELECT COUNT(*) AS count FROM runs WHERE step_id = ?').get(first.stepId)?.count, 2)
+    db.close()
+  } finally { await rm(dir, { recursive: true, force: true }) }
+})
+
+await test('03.06 command API starts, queries and replies to a waiting task', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'amp-reply-api-'))
+  const host = await startHost({ dataDir: dir, port: 0 })
+  const command = async (body: object): Promise<Response> => fetch(`${host.url}/commands`, { method: 'POST', headers: { 'x-amp-workspace': 'one', 'content-type': 'application/json' }, body: JSON.stringify({ version: 1, ...body }) })
+  try {
+    const created: unknown = await (await command({ command: 'task.create', requestId: 'create', goal: 'Write report' })).json()
+    assert.ok(typeof created === 'object' && created !== null && 'taskId' in created && typeof created.taskId === 'string')
+    const started: unknown = await (await command({ command: 'task.start', requestId: 'start', taskId: created.taskId })).json()
+    assert.ok(typeof started === 'object' && started !== null && 'questionId' in started && typeof started.questionId === 'string')
+    const query = await fetch(`${host.url}/tasks/${created.taskId}/questions`, { headers: { 'x-amp-workspace': 'one' } })
+    assert.equal(query.status, 200)
+    const replied = await command({ command: 'task.reply', requestId: 'reply', questionId: started.questionId, answer: '交付内容：正文' })
+    assert.equal(replied.status, 200)
+  } finally { await host.close(); await rm(dir, { recursive: true, force: true }) }
 })

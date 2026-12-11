@@ -1,6 +1,8 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { DatabaseSync } from 'node:sqlite'
 import { createTask, getEvents, getTask, TaskConflictError } from './tasks/task-service.js'
+import { fixedQuestion } from './tasks/fixed-executor.js'
+import { getWaitingQuestions, replyToQuestion, startRun, waitForQuestion } from './tasks/resume-service.js'
 
 function send(response: ServerResponse, status: number, data: unknown): void {
   response.writeHead(status).end(JSON.stringify(data))
@@ -31,16 +33,34 @@ export async function handleTaskApi(db: DatabaseSync, request: IncomingMessage, 
     let input: unknown
     try { input = await readJson(request) } catch { send(response, 400, { code: 'INVALID_REQUEST' }); return true }
     if (typeof input !== 'object' || input === null || !('version' in input) || input.version !== 1) { send(response, 400, { code: 'UNSUPPORTED_VERSION' }); return true }
-    if (!('command' in input) || input.command !== 'task.create' || !('requestId' in input) || typeof input.requestId !== 'string' || !input.requestId.trim() || input.requestId.length > 200 || !('goal' in input) || typeof input.goal !== 'string' || !input.goal.trim() || input.goal.length > 10000) { send(response, 400, { code: 'INVALID_REQUEST' }); return true }
-    try { send(response, 200, createTask(db, workspace, input.requestId, input.goal)) }
-    catch (error) { if (error instanceof TaskConflictError) send(response, 409, { code: error.code }); else throw error }
+    if (!('command' in input) || !('requestId' in input) || typeof input.requestId !== 'string' || !input.requestId.trim() || input.requestId.length > 200) { send(response, 400, { code: 'INVALID_REQUEST' }); return true }
+    try {
+      if (input.command === 'task.create' && 'goal' in input && typeof input.goal === 'string' && input.goal.trim() && input.goal.length <= 10000) {
+        send(response, 200, createTask(db, workspace, input.requestId, input.goal))
+      } else if (input.command === 'task.start' && 'taskId' in input && typeof input.taskId === 'string') {
+        const task = getTask(db, workspace, input.taskId)
+        if (!task) { send(response, 404, { code: 'NOT_FOUND' }); return true }
+        const run = startRun(db, workspace, input.taskId, 'user_start')
+        const waiting = waitForQuestion(db, workspace, run.runId, fixedQuestion(task.goal))
+        send(response, 200, { ...run, questionId: waiting.questionId })
+      } else if (input.command === 'task.reply' && 'questionId' in input && typeof input.questionId === 'string' && 'answer' in input && typeof input.answer === 'string' && input.answer.length <= 10000) {
+        send(response, 200, replyToQuestion(db, workspace, input.requestId, input.questionId, input.answer))
+      } else send(response, 400, { code: 'INVALID_REQUEST' })
+    } catch (error) {
+      if (error instanceof TaskConflictError) send(response, 409, { code: error.code })
+      else if (error instanceof Error && ['REQUEST_CONFLICT', 'QUESTION_NOT_OPEN', 'TASK_NOT_READY'].includes(error.message)) send(response, 409, { code: error.message })
+      else throw error
+    }
     return true
   }
-  const match = /^\/tasks\/([0-9a-f-]{36})(\/events)?$/.exec(url.pathname)
+  const match = /^\/tasks\/([0-9a-f-]{36})(\/events|\/questions)?$/.exec(url.pathname)
   if (!match || request.method !== 'GET') { send(response, 404, { code: 'NOT_FOUND' }); return true }
   const taskId = match[1]
   if (!taskId) { send(response, 404, { code: 'NOT_FOUND' }); return true }
-  if (match[2]) {
+  if (match[2] === '/questions') {
+    if (!getTask(db, workspace, taskId)) send(response, 404, { code: 'NOT_FOUND' })
+    else send(response, 200, { questions: getWaitingQuestions(db, workspace, taskId) })
+  } else if (match[2]) {
     const after = url.searchParams.get('after') ?? '0'
     if (!/^\d+$/.test(after) || !Number.isSafeInteger(Number(after))) { send(response, 400, { code: 'INVALID_CURSOR' }); return true }
     const events = getEvents(db, workspace, taskId, Number(after))
