@@ -33,5 +33,13 @@ export function openDatabase(dataDir: string): DatabaseSync {
     PRIMARY KEY (task_id, seq)
   )`)
   db.exec('INSERT OR IGNORE INTO schema_migrations (version) VALUES (5)')
+  db.exec(`CREATE TABLE IF NOT EXISTS command_receipts (
+    workspace TEXT NOT NULL,
+    request_id TEXT NOT NULL,
+    task_id TEXT NOT NULL REFERENCES tasks(id),
+    goal TEXT NOT NULL,
+    PRIMARY KEY (workspace, request_id)
+  )`)
+  db.exec('INSERT OR IGNORE INTO schema_migrations (version) VALUES (6)')
   return db
 }

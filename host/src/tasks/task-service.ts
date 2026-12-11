@@ -1,0 +1,22 @@
+import { randomUUID } from 'node:crypto'
+import type { DatabaseSync } from 'node:sqlite'
+
+export interface TaskSnapshot { id: string; workspace: string; goal: string; version: number }
+export interface TaskEvent { taskId: string; seq: number; kind: string; text: string }
+export interface CreateResult { taskId: string; version: number }
+
+export function createTask(db: DatabaseSync, workspace: string, requestId: string, goal: string, beforeCommit?: () => void): CreateResult {
+  const taskId = randomUUID()
+  db.exec('BEGIN IMMEDIATE')
+  try {
+    db.prepare('INSERT INTO tasks (id, workspace, goal, version) VALUES (?, ?, ?, 1)').run(taskId, workspace, goal)
+    db.prepare('INSERT INTO task_events (task_id, seq, kind, text) VALUES (?, 1, ?, ?)').run(taskId, 'task.created', `任务已创建：${goal}`)
+    db.prepare('INSERT INTO command_receipts (workspace, request_id, task_id, goal) VALUES (?, ?, ?, ?)').run(workspace, requestId, taskId, goal)
+    beforeCommit?.()
+    db.exec('COMMIT')
+    return { taskId, version: 1 }
+  } catch (error) {
+    db.exec('ROLLBACK')
+    throw error
+  }
+}
