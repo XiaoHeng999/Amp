@@ -20,4 +20,12 @@ export class ToolCatalog {
   listVisible(permissions: ReadonlySet<string>, environment: string): CatalogTool[] {
     return [...this.tools.values()].filter(tool => (!tool.permission || permissions.has(tool.permission)) && (!tool.environment || tool.environment === environment))
   }
+
+  async execute(id: string, input: Record<string, unknown>, currentPermissions: () => ReadonlySet<string>, environment: string): Promise<unknown> {
+    const tool = this.resolve(id)
+    if (!tool) throw new Error('TOOL_NOT_FOUND')
+    if ((tool.permission && !currentPermissions().has(tool.permission)) || (tool.environment && tool.environment !== environment)) throw new Error('TOOL_FORBIDDEN')
+    if (Object.keys(input).some(key => !(key in tool.parameters)) || Object.entries(tool.parameters).some(([key, type]) => typeof input[key] !== type)) throw new Error('INVALID_TOOL_ARGUMENT')
+    return await tool.execute(input)
+  }
 }

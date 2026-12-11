@@ -11,6 +11,17 @@ await test('07.19 stable tool ID resolves to exactly one controlled adapter and 
   assert.throws(() => catalog.register({ id: 'file.read', parameters: {}, execute: adapter }), /DUPLICATE_TOOL_ID/)
 })
 
+await test('07.21 revoked permission blocks execution after tool list generation', async () => {
+  const catalog = new ToolCatalog()
+  let calls = 0
+  catalog.register({ id: 'file.write', parameters: { path: 'string' }, permission: 'write', environment: 'local', execute: () => { calls += 1; return Promise.resolve('done') } })
+  let permissions = new Set(['write'])
+  assert.deepEqual(catalog.listVisible(permissions, 'local').map(tool => tool.id), ['file.write'])
+  permissions = new Set()
+  await assert.rejects(catalog.execute('file.write', { path: 'out.txt' }, () => permissions, 'local'), /TOOL_FORBIDDEN/)
+  assert.equal(calls, 0)
+})
+
 await test('07.20 visible tools vary by Run permissions and environment', () => {
   const catalog = new ToolCatalog()
   const execute = (): Promise<unknown> => Promise.resolve('ok')
