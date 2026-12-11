@@ -19,6 +19,14 @@ function App(): React.JSX.Element {
   const [questions, setQuestions] = useState<WaitingQuestion[]>([])
   const [action, setAction] = useState<ActionView | null>(null)
   const [preview, setPreview] = useState('')
+  const [busy, setBusy] = useState(false)
+  const command = async (name: string, fields: Record<string, string>): Promise<void> => {
+    if (busy || !workspace) return
+    setBusy(true)
+    try { await window.amp.sendCommand(workspace, name, fields); setMessage('命令已提交') }
+    catch (error) { setMessage(String(error)) }
+    finally { setBusy(false) }
+  }
   useEffect(() => {
     if (status.state !== 'ready' || !workspace) { setTasks([]); return }
     let active = true
@@ -102,6 +110,8 @@ function App(): React.JSX.Element {
       <button type="submit" disabled={status.state !== 'ready' || submitting || !goal.trim() || !workspace}>创建任务</button>
     </form>
     {taskId && <p>Task ID: <code>{taskId}</code></p>}
+    {selectedTask?.status === 'ready' && <button disabled={busy} onClick={() => { command('task.start', { taskId }).catch((error: unknown) => { setMessage(String(error)) }) }}>开始任务</button>}
+    {selectedTask && ['ready', 'running', 'waiting'].includes(selectedTask.status) && <button disabled={busy} onClick={() => { command('task.cancel', { taskId }).catch((error: unknown) => { setMessage(String(error)) }) }}>取消任务</button>}
     {selectedTask?.status === 'waiting' && <section><h2>等待处理</h2>{questions.map(question => <p key={question.id}>{question.text}</p>)}{action?.status === 'pending' && <p>等待审批：{action.target}</p>}</section>}
     {action && <section><h2>动作 {action.actionId}</h2><p>{action.target} · {action.status}</p><pre>{preview}</pre></section>}
     {latestEvent && <p>最新事件 #{latestEvent.seq}：{latestEvent.text}</p>}

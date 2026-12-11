@@ -65,5 +65,6 @@ const bridge: AmpBridge = {
   getQuestions: async (workspace, taskId) => ipcRenderer.invoke('amp:get-questions', workspace, taskId) as Promise<{ id: string; text: string }[]>,
   getAction: async (workspace, actionId) => ipcRenderer.invoke('amp:get-action', workspace, actionId) as Promise<import('../shared/task-types').ActionView | null>,
   getActionPreview: async (workspace, actionId) => ipcRenderer.invoke('amp:get-action-preview', workspace, actionId) as Promise<string>,
+  sendCommand: async (workspace, command, fields) => { await ipcRenderer.invoke('amp:send-command', workspace, command, fields) },
 }
 contextBridge.exposeInMainWorld('amp', bridge)

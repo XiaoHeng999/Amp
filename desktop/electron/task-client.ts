@@ -15,6 +15,10 @@ export async function createRemoteTask(url: string, workspace: string, token: st
   return parseCreateResult(await requestHost(url, workspace, token, '/commands', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ version: 1, command: 'task.create', requestId, goal }) }))
 }
 
+export async function sendRemoteCommand(url: string, workspace: string, token: string, command: string, fields: Record<string, string>): Promise<unknown> {
+  return requestHost(url, workspace, token, '/commands', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-amp-user': 'desktop-user' }, body: JSON.stringify({ version: 1, command, requestId: crypto.randomUUID(), ...fields }) })
+}
+
 export async function getRemoteTask(url: string, workspace: string, token: string, taskId: string): Promise<TaskSnapshot | null> {
   const body = await requestHost(url, workspace, token, `/tasks/${encodeURIComponent(taskId)}`)
   if (body === null) return null

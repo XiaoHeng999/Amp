@@ -8,7 +8,7 @@ import { launchHost, waitForHost, stopHost } from './host-process'
 import type { ChildProcess } from 'node:child_process'
 
 import type { HostStatus } from '../shared/host-status'
-import { createRemoteTask, getRemoteAction, getRemoteActionPreview, getRemoteEvents, getRemoteQuestions, getRemoteTask, listRemoteTasks } from './task-client'
+import { createRemoteTask, getRemoteAction, getRemoteActionPreview, getRemoteEvents, getRemoteQuestions, getRemoteTask, listRemoteTasks, sendRemoteCommand } from './task-client'
 
 let status: HostStatus = { state: 'starting' }
 ipcMain.handle('amp:host-status', () => status)
@@ -44,6 +44,10 @@ ipcMain.handle('amp:get-events', async (_event, workspace: unknown, taskId: unkn
 ipcMain.handle('amp:get-questions', async (_event, workspace: string, taskId: string) => getRemoteQuestions(hostUrl(), workspace, hostToken, taskId))
 ipcMain.handle('amp:get-action', async (_event, workspace: string, actionId: string) => getRemoteAction(hostUrl(), workspace, hostToken, actionId))
 ipcMain.handle('amp:get-action-preview', async (_event, workspace: string, actionId: string) => getRemoteActionPreview(hostUrl(), workspace, hostToken, actionId))
+ipcMain.handle('amp:send-command', async (_event, workspace: unknown, command: unknown, fields: unknown) => {
+  if (typeof workspace !== 'string' || !workspace || typeof command !== 'string' || !['task.start', 'task.cancel', 'task.reply', 'action.approve', 'action.reject'].includes(command) || typeof fields !== 'object' || fields === null || Array.isArray(fields) || !Object.values(fields).every(value => typeof value === 'string')) throw new Error('Invalid command')
+  return sendRemoteCommand(hostUrl(), workspace, hostToken, command, fields as Record<string, string>)
+})
 
 let host: ChildProcess | undefined
 

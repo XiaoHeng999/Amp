@@ -35,4 +35,5 @@ export interface TaskBridge {
   getQuestions: (workspace: string, taskId: string) => Promise<WaitingQuestion[]>
   getAction: (workspace: string, actionId: string) => Promise<ActionView | null>
   getActionPreview: (workspace: string, actionId: string) => Promise<string>
+  sendCommand: (workspace: string, command: string, fields: Record<string, string>) => Promise<void>
 }
