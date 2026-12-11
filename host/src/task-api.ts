@@ -9,6 +9,7 @@ import { realpathSync } from 'node:fs'
 import { isAbsolute, relative, sep } from 'node:path'
 import { runPi } from './pi-runner.js'
 import type { ModelConfig } from './config.js'
+import { selectModel } from './tasks/model-routing.js'
 import { artifactBytes, getArtifact, listArtifacts } from './storage/artifacts.js'
 import { getSnapshot } from './storage/snapshots.js'
 
@@ -54,7 +55,7 @@ function workspaceAllowed(workspace: string, root: string | undefined): boolean 
   } catch { return false }
 }
 
-export async function handleTaskApi(db: DatabaseSync, request: IncomingMessage, response: ServerResponse, token?: string, workspaceRoot?: string, modelConfig?: ModelConfig): Promise<boolean> {
+export async function handleTaskApi(db: DatabaseSync, request: IncomingMessage, response: ServerResponse, token?: string, workspaceRoot?: string, modelConfig?: ModelConfig, modelCandidates: ModelConfig[] = []): Promise<boolean> {
   const url = new URL(request.url ?? '/', 'http://127.0.0.1')
   if (url.pathname !== '/commands' && url.pathname !== '/tasks' && !url.pathname.startsWith('/tasks/') && !url.pathname.startsWith('/actions/') && !url.pathname.startsWith('/artifacts/')) return false
   if (token && request.headers.authorization !== `Bearer ${token}`) { send(response, 401, { code: 'UNAUTHORIZED' }); return true }
@@ -102,11 +103,16 @@ export async function handleTaskApi(db: DatabaseSync, request: IncomingMessage, 
             send(response, 200, { ...run, actionId: action.id, status: 'waiting' })
             return true
           }
-          if (modelConfig) {
+          if (modelConfig || modelCandidates.length > 0 || 'requiredInputs' in input) {
             if (!workspaceAllowed(workspace, workspaceRoot)) throw new Error('WORKSPACE_NOT_ALLOWED')
             const actor = actorOf(request)
             if (!actor) throw new Error('INVALID_ACTOR')
-            send(response, 200, { ...run, ...await runPi(db, workspace, run.taskId, run.runId, actor, modelConfig) })
+            const requiredInputs = 'requiredInputs' in input ? input.requiredInputs : ['text']
+            const requiredTurns = 'requiredTurns' in input ? input.requiredTurns : 1
+            if (!Array.isArray(requiredInputs) || requiredInputs.length === 0 || requiredInputs.some(value => value !== 'text' && value !== 'image') || typeof requiredTurns !== 'number' || !Number.isSafeInteger(requiredTurns) || requiredTurns < 1) throw new Error('INVALID_MODEL_REQUIREMENTS')
+            const selection = selectModel([...(modelConfig ? [modelConfig] : []), ...modelCandidates], { inputs: requiredInputs as ('text' | 'image')[], tools: true, turns: requiredTurns })
+            if (!selection.model) throw new Error(selection.reason)
+            send(response, 200, { ...run, ...await runPi(db, workspace, run.taskId, run.runId, actor, selection.model) })
             return true
           }
           const waiting = waitForQuestion(db, workspace, run.runId, fixedQuestion(task.goal))
