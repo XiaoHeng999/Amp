@@ -3,12 +3,13 @@ import assert from 'node:assert/strict'
 import { spawn, type ChildProcess } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { once } from 'node:events'
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
 import { openDatabase } from '../src/storage/database.js'
+import { startHost } from '../src/server.js'
 
 async function startChild(dir: string): Promise<{ child: ChildProcess; url: string; exited: Promise<unknown[]> }> {
   const child = spawn(process.execPath, [fileURLToPath(new URL('../src/main.js', import.meta.url)), '--data-dir', dir], {
@@ -62,4 +63,37 @@ await test('04.17 fault exits after write and before success commit', { timeout:
     assert.equal(db.prepare("SELECT COUNT(*) AS count FROM task_events WHERE kind = 'action.completed'").get()?.count, 0)
     db.close()
   } finally { child?.kill(); rmSync(dir, { recursive: true, force: true }) }
+})
+
+await test('04.20 pending approvals survive restart for missing, empty and existing targets', async () => {
+  for (const initial of [null, '', 'original\n']) {
+    const dir = mkdtempSync(join(tmpdir(), 'amp-pending-restart-'))
+    let host = await startHost({ dataDir: dir, port: 0 })
+    try {
+      if (initial !== null) writeFileSync(join(dir, 'source.txt'), initial)
+      const expected = Buffer.from('approved\n')
+      const goal = `fixture:write:source.txt:${expected.toString('base64')}`
+      const created = await command(host.url, dir, { command: 'task.create', goal })
+      const started = await command(host.url, dir, { command: 'task.start', taskId: field(created, 'taskId') })
+      const actionId = field(started, 'actionId')
+      const query = async (path: string): Promise<unknown> => {
+        const response = await fetch(`${host.url}${path}`, { headers: { 'x-amp-workspace': dir } })
+        assert.equal(response.status, 200)
+        return response.json() as Promise<unknown>
+      }
+      const before = await query(`/actions/${actionId}`)
+      const preview = await query(`/actions/${actionId}/preview`)
+      assert.equal(field(before, 'actionId'), actionId)
+      assert.equal(field(before, 'status'), 'pending')
+      if (initial === null) assert.equal(existsSync(join(dir, 'source.txt')), false)
+      else assert.equal(readFileSync(join(dir, 'source.txt'), 'utf8'), initial)
+      await host.close()
+      host = await startHost({ dataDir: dir, port: 0 })
+      assert.deepEqual(await query(`/actions/${actionId}`), before)
+      assert.deepEqual(await query(`/actions/${actionId}/preview`), preview)
+      const approved = await command(host.url, dir, { command: 'action.approve', actionId })
+      assert.equal(field(approved, 'status'), 'completed')
+      assert.deepEqual(readFileSync(join(dir, 'source.txt')), expected)
+    } finally { await host.close(); rmSync(dir, { recursive: true, force: true }) }
+  }
 })
