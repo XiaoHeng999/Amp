@@ -104,3 +104,18 @@ await test('03.06 command API starts, queries and replies to a waiting task', as
     assert.equal(replied.status, 200)
   } finally { await host.close(); await rm(dir, { recursive: true, force: true }) }
 })
+
+await test('03.07 duplicate reply returns the same receipt and creates one followup run', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'amp-reply-dup-'))
+  try {
+    const db = openDatabase(dir)
+    const { taskId } = createTask(db, 'one', 'create-1', 'Write report')
+    const first = startRun(db, 'one', taskId, 'initial')
+    const { questionId } = waitForQuestion(db, 'one', first.runId, fixedQuestion('Write report'))
+    const answer = '交付内容：正文'
+    const reply = replyToQuestion(db, 'one', 'reply-1', questionId, answer)
+    assert.deepEqual(replyToQuestion(db, 'one', 'reply-1', questionId, answer), reply)
+    assert.equal(db.prepare('SELECT COUNT(*) AS count FROM runs WHERE step_id = ?').get(first.stepId)?.count, 2)
+    db.close()
+  } finally { await rm(dir, { recursive: true, force: true }) }
+})
