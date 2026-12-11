@@ -303,5 +303,23 @@ export function openDatabase(dataDir: string): DatabaseSync {
       db.exec('COMMIT')
     } catch (error) { db.exec('ROLLBACK'); throw error }
   }
+  if (!db.prepare('SELECT 1 FROM schema_migrations WHERE version = 26').get()) {
+    db.exec('BEGIN IMMEDIATE')
+    try {
+      db.exec(`CREATE TABLE mcp_actions (
+        id TEXT PRIMARY KEY,
+        task_id TEXT NOT NULL REFERENCES tasks(id),
+        run_id TEXT NOT NULL REFERENCES runs(id),
+        tool_id TEXT NOT NULL,
+        input_json TEXT NOT NULL,
+        schema_json TEXT NOT NULL,
+        approver TEXT NOT NULL,
+        status TEXT NOT NULL CHECK (status IN ('pending', 'intent', 'completed', 'verify')),
+        result_json TEXT
+      )`)
+      db.exec('INSERT INTO schema_migrations (version) VALUES (26)')
+      db.exec('COMMIT')
+    } catch (error) { db.exec('ROLLBACK'); throw error }
+  }
   return db
 }

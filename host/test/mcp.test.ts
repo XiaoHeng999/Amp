@@ -2,6 +2,13 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { connectMcpServer, registerMcpTools } from '../src/adapters/mcp.js'
 import { ToolCatalog } from '../src/tools/catalog.js'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { openDatabase } from '../src/storage/database.js'
+import { createTask, getEvents } from '../src/tasks/task-service.js'
+import { startRun } from '../src/tasks/resume-service.js'
+import { invokeMcpTool, approveMcpAction } from '../src/adapters/mcp.js'
 
 await test('07.22 MCP connects using a credential reference without logging the secret', async () => {
   const logs: string[] = []
@@ -14,6 +21,28 @@ await test('07.22 MCP connects using a credential reference without logging the 
   assert.equal(received, 'private-secret')
   assert.doesNotMatch(JSON.stringify(logs), /private-secret/)
   assert.doesNotMatch(JSON.stringify(client), /private-secret/)
+})
+
+await test('07.24 read calls are traced and write calls require approval', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'amp-mcp-gateway-'))
+  const db = openDatabase(root)
+  try {
+    const task = createTask(db, root, 'mcp-task', '调用远端工具')
+    const run = startRun(db, root, task.taskId, 'mcp')
+    const catalog = new ToolCatalog()
+    let writes = 0
+    catalog.register({ id: 'mcp.server.read', parameters: {}, permission: 'read', environment: 'mcp', execute: () => Promise.resolve('data') })
+    catalog.register({ id: 'mcp.server.write', parameters: {}, permission: 'write', environment: 'mcp', execute: () => { writes += 1; return Promise.resolve('written') } })
+    const permissions = (): ReadonlySet<string> => new Set(['read', 'write'])
+    assert.deepEqual(await invokeMcpTool(db, catalog, root, task.taskId, run.runId, 'mcp.server.read', {}, 'owner', permissions), { status: 'completed', result: 'data' })
+    const proposal = await invokeMcpTool(db, catalog, root, task.taskId, run.runId, 'mcp.server.write', {}, 'owner', permissions)
+    assert.equal(proposal.status, 'pending')
+    assert.equal(writes, 0)
+    assert.equal(getEvents(db, root, task.taskId, 0)?.some(event => event.kind === 'mcp.read'), true)
+    if (proposal.status !== 'pending') throw new Error('MISSING_PROPOSAL')
+    assert.equal(await approveMcpAction(db, catalog, root, proposal.actionId, 'owner', permissions), 'written')
+    assert.equal(writes, 1)
+  } finally { db.close(); rmSync(root, { recursive: true, force: true }) }
 })
 
 await test('07.23 same named remote tools retain server-qualified IDs and calls', async () => {

@@ -14,6 +14,9 @@ export async function connectMcpServer(id: string, credentialRef: string, connec
   return { id, server }
 }
 import type { ToolCatalog } from '../tools/catalog.js'
+import { randomUUID } from 'node:crypto'
+import type { DatabaseSync } from 'node:sqlite'
+import { appendTaskEvent } from '../storage/task-events.js'
 
 
 export async function registerMcpTools(catalog: ToolCatalog, connections: McpConnection[]): Promise<string[]> {
@@ -27,4 +30,47 @@ export async function registerMcpTools(catalog: ToolCatalog, connections: McpCon
     }
   }
   return ids
+}
+
+export type McpInvocation = { status: 'completed'; result: unknown } | { status: 'pending'; actionId: string }
+
+export async function invokeMcpTool(db: DatabaseSync, catalog: ToolCatalog, workspace: string, taskId: string, runId: string, toolId: string, input: Record<string, unknown>, approver: string, currentPermissions: () => ReadonlySet<string>): Promise<McpInvocation> {
+  const run = db.prepare(`SELECT 1 FROM runs r JOIN steps s ON s.id = r.step_id JOIN tasks t ON t.id = s.task_id
+    WHERE r.id = ? AND t.id = ? AND t.workspace = ? AND r.status = 'running'`).get(runId, taskId, workspace)
+  if (!run) throw new Error('RUN_NOT_ACTIVE')
+  const tool = catalog.assertExecutable(toolId, input, currentPermissions, 'mcp')
+  if (tool.permission !== 'write') {
+    const result = await catalog.execute(toolId, input, currentPermissions, 'mcp')
+    appendTaskEvent(db, taskId, 'mcp.read', `Run ${runId} 调用 ${toolId}`)
+    return { status: 'completed', result }
+  }
+  if (!approver.trim()) throw new Error('INVALID_APPROVER')
+  const actionId = randomUUID()
+  db.prepare("INSERT INTO mcp_actions (id, task_id, run_id, tool_id, input_json, schema_json, approver, status) VALUES (?, ?, ?, ?, ?, ?, ?, 'pending')").run(actionId, taskId, runId, toolId, JSON.stringify(input), JSON.stringify(tool.parameters), approver)
+  appendTaskEvent(db, taskId, 'mcp.pending', `动作 ${actionId} 等待审批：${toolId}`)
+  return { status: 'pending', actionId }
+}
+
+export async function approveMcpAction(db: DatabaseSync, catalog: ToolCatalog, workspace: string, actionId: string, actor: string, currentPermissions: () => ReadonlySet<string>): Promise<unknown> {
+  const row = db.prepare(`SELECT a.* FROM mcp_actions a JOIN tasks t ON t.id = a.task_id
+    WHERE a.id = ? AND t.workspace = ?`).get(actionId, workspace)
+  if (!row) throw new Error('MCP_ACTION_NOT_FOUND')
+  if (row.status !== 'pending') throw new Error('MCP_ACTION_NOT_PENDING')
+  if (row.approver !== actor) throw new Error('FORBIDDEN_APPROVER')
+  const input: unknown = JSON.parse(String(row.input_json))
+  if (typeof input !== 'object' || input === null || Array.isArray(input)) throw new Error('INVALID_MCP_ACTION')
+  const args: Record<string, unknown> = Object.fromEntries(Object.entries(input))
+  const toolId = String(row.tool_id)
+  const tool = catalog.assertExecutable(toolId, args, currentPermissions, 'mcp')
+  if (tool.permission !== 'write' || JSON.stringify(tool.parameters) !== row.schema_json) throw new Error('MCP_SCHEMA_CHANGED')
+  db.prepare("UPDATE mcp_actions SET status = 'intent' WHERE id = ? AND status = 'pending'").run(actionId)
+  try {
+    const result = await catalog.execute(toolId, args, currentPermissions, 'mcp')
+    db.prepare("UPDATE mcp_actions SET status = 'completed', result_json = ? WHERE id = ?").run(JSON.stringify(result ?? null), actionId)
+    appendTaskEvent(db, String(row.task_id), 'mcp.completed', `动作 ${actionId} 已完成`)
+    return result
+  } catch (error) {
+    db.prepare("UPDATE mcp_actions SET status = 'verify' WHERE id = ?").run(actionId)
+    throw error
+  }
 }
