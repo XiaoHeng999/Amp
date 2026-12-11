@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { openDatabase } from '../src/storage/database.js'
 import { createTask } from '../src/tasks/task-service.js'
-import { finishRun, getWaitingQuestions, replyToQuestion, startRun, waitForQuestion } from '../src/tasks/resume-service.js'
+import { cancelTask, finishRun, getWaitingQuestions, replyToQuestion, startRun, waitForQuestion } from '../src/tasks/resume-service.js'
 import { fixedQuestion } from '../src/tasks/fixed-executor.js'
 import { startHost } from '../src/server.js'
 
@@ -152,6 +152,20 @@ await test('03.09 step completes only when the required output is present', asyn
     assert.equal(finishRun(db, 'one', valid.runId).status, 'completed')
     assert.equal(db.prepare('SELECT status FROM tasks WHERE id = ?').get(taskId)?.status, 'completed')
     assert.equal(db.prepare('SELECT output FROM steps WHERE id = ?').get(first.stepId)?.output, '交付内容：正文')
+    db.close()
+  } finally { await rm(dir, { recursive: true, force: true }) }
+})
+
+await test('03.10 cancellation persists and rejects a late run result', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'amp-cancel-'))
+  try {
+    const db = openDatabase(dir)
+    const { taskId } = createTask(db, 'one', 'create-1', 'Write report')
+    const first = startRun(db, 'one', taskId, 'initial')
+    cancelTask(db, 'one', taskId)
+    assert.equal(db.prepare('SELECT status FROM runs WHERE id = ?').get(first.runId)?.status, 'cancelled')
+    assert.equal(db.prepare('SELECT status FROM tasks WHERE id = ?').get(taskId)?.status, 'cancelled')
+    assert.throws(() => waitForQuestion(db, 'one', first.runId, fixedQuestion('Write report')), /RUN_NOT_ACTIVE/)
     db.close()
   } finally { await rm(dir, { recursive: true, force: true }) }
 })

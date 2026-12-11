@@ -2,7 +2,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { DatabaseSync } from 'node:sqlite'
 import { createTask, getEvents, getTask, TaskConflictError } from './tasks/task-service.js'
 import { fixedQuestion } from './tasks/fixed-executor.js'
-import { finishRun, getWaitingQuestions, replyToQuestion, startRun, waitForQuestion } from './tasks/resume-service.js'
+import { cancelTask, finishRun, getWaitingQuestions, replyToQuestion, startRun, waitForQuestion } from './tasks/resume-service.js'
 
 function send(response: ServerResponse, status: number, data: unknown): void {
   response.writeHead(status).end(JSON.stringify(data))
@@ -47,10 +47,13 @@ export async function handleTaskApi(db: DatabaseSync, request: IncomingMessage, 
         const run = replyToQuestion(db, workspace, input.requestId, input.questionId, input.answer)
         if (db.prepare('SELECT status FROM runs WHERE id = ?').get(run.runId)?.status === 'running') finishRun(db, workspace, run.runId)
         send(response, 200, run)
+      } else if (input.command === 'task.cancel' && 'taskId' in input && typeof input.taskId === 'string') {
+        send(response, 200, cancelTask(db, workspace, input.taskId))
       } else send(response, 400, { code: 'INVALID_REQUEST' })
     } catch (error) {
       if (error instanceof TaskConflictError) send(response, 409, { code: error.code })
-      else if (error instanceof Error && ['REQUEST_CONFLICT', 'QUESTION_NOT_OPEN', 'TASK_NOT_READY'].includes(error.message)) send(response, 409, { code: error.message })
+      else if (error instanceof Error && ['REQUEST_CONFLICT', 'QUESTION_NOT_OPEN', 'TASK_NOT_READY', 'TASK_NOT_ACTIVE'].includes(error.message)) send(response, 409, { code: error.message })
+      else if (error instanceof Error && error.message === 'TASK_NOT_FOUND') send(response, 404, { code: error.message })
       else throw error
     }
     return true

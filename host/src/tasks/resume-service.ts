@@ -46,7 +46,7 @@ export interface WaitingQuestion { id: string; stepId: string; runId: string; te
 export function getWaitingQuestions(db: DatabaseSync, workspace: string, taskId: string): WaitingQuestion[] {
   const rows = db.prepare(`SELECT q.id, q.step_id, q.run_id, q.text FROM questions q
     JOIN steps s ON s.id = q.step_id JOIN tasks t ON t.id = s.task_id
-    WHERE t.id = ? AND t.workspace = ? AND q.status = 'open' ORDER BY q.rowid`).all(taskId, workspace)
+    WHERE t.id = ? AND t.workspace = ? AND t.status = 'waiting' AND q.status = 'open' ORDER BY q.rowid`).all(taskId, workspace)
   return rows.map(row => ({ id: String(row.id), stepId: String(row.step_id), runId: String(row.run_id), text: String(row.text) }))
 }
 
@@ -109,5 +109,21 @@ export function finishRun(db: DatabaseSync, workspace: string, runId: string): {
     appendTaskEvent(db, taskId, 'task.waiting', `步骤 ${stepId} 缺少规定输出，等待回复，问题 ${newQuestionId}`)
     db.exec('COMMIT')
     return { status: 'waiting', version, questionId: newQuestionId }
+  } catch (error) { db.exec('ROLLBACK'); throw error }
+}
+
+export function cancelTask(db: DatabaseSync, workspace: string, taskId: string): { taskId: string; version: number } {
+  db.exec('BEGIN IMMEDIATE')
+  try {
+    const task = db.prepare('SELECT version, status FROM tasks WHERE id = ? AND workspace = ?').get(taskId, workspace)
+    if (!task) throw new Error('TASK_NOT_FOUND')
+    if (task.status === 'cancelled' || task.status === 'completed') throw new Error('TASK_NOT_ACTIVE')
+    const version = Number(task.version) + 1
+    db.prepare("UPDATE runs SET status = 'cancelled', ended_at = ?, result = 'task_cancelled' WHERE status = 'running' AND step_id IN (SELECT id FROM steps WHERE task_id = ?)").run(new Date().toISOString(), taskId)
+    db.prepare("UPDATE steps SET status = 'cancelled', checkpoint = 'cancelled' WHERE task_id = ? AND status <> 'completed'").run(taskId)
+    db.prepare("UPDATE tasks SET status = 'cancelled', version = ? WHERE id = ?").run(version, taskId)
+    appendTaskEvent(db, taskId, 'task.cancelled', '用户取消任务，执行权已收回')
+    db.exec('COMMIT')
+    return { taskId, version }
   } catch (error) { db.exec('ROLLBACK'); throw error }
 }
