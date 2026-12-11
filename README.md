@@ -18,7 +18,7 @@ npm --prefix desktop ci
 npm --prefix desktop run electron:dev
 ```
 
-页面会显示 Host 连接状态。Desktop 将数据放在 Electron `userData` 目录，退出时等待自己的 Host 结束。
+页面会显示 Host 连接状态，可输入目标创建任务，并显示 Task ID 和最新事件。重开应用后会按最近 Task ID 恢复显示。Desktop 将 `amp.sqlite` 放在 Electron `userData` 目录，退出时等待自己的 Host 结束。
 
 独立运行 Host：
 
