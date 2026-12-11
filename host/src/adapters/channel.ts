@@ -26,6 +26,7 @@ import type { DatabaseSync } from 'node:sqlite'
 import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto'
 import { getSnapshot, saveBytes } from '../storage/snapshots.js'
 import { createTask, type CreateResult } from '../tasks/task-service.js'
+import { approveAction, type Action } from '../tools/actions.js'
 
 
 export interface ChannelFile { platformFileId: string; name: string; digest: string; bytes: Buffer }
@@ -122,4 +123,13 @@ export function receiveChannelText(db: DatabaseSync, body: Buffer, signature: st
   const result = createTask(db, request.workspace, request.requestId, request.goal)
   if (!db.prepare('SELECT 1 FROM channel_routes WHERE task_id = ?').get(result.taskId)) registerChannelRoute(db, request.workspace, result.taskId, request.source)
   return result
+}
+
+export function receiveChannelApproval(db: DatabaseSync, body: Buffer, signature: string, secret: string): Action {
+  if (!verifyChannelCallback(body, signature, secret)) throw new Error('INVALID_CALLBACK')
+  const value: unknown = JSON.parse(body.toString('utf8'))
+  if (typeof value !== 'object' || value === null || !('platform' in value) || !('accountId' in value) || !('messageId' in value) || !('actionId' in value) || typeof value.platform !== 'string' || typeof value.accountId !== 'string' || typeof value.messageId !== 'string' || !value.messageId.trim() || typeof value.actionId !== 'string') throw new Error('INVALID_PLATFORM_MESSAGE')
+  const account = resolveAccount(db, value.platform, value.accountId)
+  if (!account) throw new Error('ACCOUNT_NOT_BOUND')
+  return approveAction(db, account.workspace, value.actionId, account.userId)
 }

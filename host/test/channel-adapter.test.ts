@@ -7,13 +7,35 @@ import { join } from 'node:path'
 import { createHmac } from 'node:crypto'
 import { openDatabase } from '../src/storage/database.js'
 import { createTask } from '../src/tasks/task-service.js'
-import { attachChannelFile, getChannelFile, registerChannelRoute, deliverTaskEvent, getNotification, retryNotification, bindVerifiedAccount, resolveAccount, receiveChannelText } from '../src/adapters/channel.js'
+import { attachChannelFile, getChannelFile, registerChannelRoute, deliverTaskEvent, getNotification, retryNotification, bindVerifiedAccount, resolveAccount, receiveChannelText, receiveChannelApproval } from '../src/adapters/channel.js'
+import { startRun } from '../src/tasks/resume-service.js'
+import { proposeAction, getAction } from '../src/tools/actions.js'
 
 await test('07.04 maps platform text with identity, conversation and message ID', () => {
   assert.deepEqual(mapTextMessage({ platform: 'sample-im', accountId: 'user-1', conversationId: 'chat-2', messageId: 'msg-3', text: '生成报告' }, '/work'), {
     workspace: '/work', requestId: 'sample-im:msg-3', goal: '生成报告', source: { platform: 'sample-im', accountId: 'user-1', conversationId: 'chat-2', messageId: 'msg-3' },
   })
   assert.throws(() => mapTextMessage({ platform: '', accountId: 'user-1', conversationId: 'chat-2', messageId: 'msg-3', text: 'x' }, '/work'), /INVALID_PLATFORM_MESSAGE/)
+})
+
+await test('07.11 signed IM approval updates action visible to Desktop; other account is denied', () => {
+  const root = mkdtempSync(join(tmpdir(), 'amp-channel-approval-'))
+  const db = openDatabase(root)
+  try {
+    bindVerifiedAccount(db, 'im', 'owner-platform', 'owner', root, true)
+    bindVerifiedAccount(db, 'im', 'other-platform', 'other', root, true)
+    const task = createTask(db, root, 'approval', 'write')
+    const run = startRun(db, root, task.taskId, 'model')
+    const action = proposeAction(db, root, run.runId, 'out.txt', Buffer.from('approved'), 'owner', new Date(Date.now() + 60_000).toISOString())
+    const card = (accountId: string): Buffer => Buffer.from(JSON.stringify({ platform: 'im', accountId, messageId: 'click-1', actionId: action.id }))
+    const sign = (body: Buffer): string => createHmac('sha256', 'secret').update(body).digest('hex')
+    const other = card('other-platform')
+    assert.throws(() => receiveChannelApproval(db, other, sign(other), 'secret'), /FORBIDDEN_APPROVER/)
+    assert.equal(getAction(db, root, action.id)?.status, 'pending')
+    const owner = card('owner-platform')
+    assert.equal(receiveChannelApproval(db, owner, sign(owner), 'secret').status, 'completed')
+    assert.equal(getAction(db, root, action.id)?.status, 'completed')
+  } finally { db.close(); rmSync(root, { recursive: true, force: true }) }
 })
 
 await test('07.09 invalid callback cannot create a command', () => {
