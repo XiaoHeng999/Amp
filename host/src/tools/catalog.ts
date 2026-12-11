@@ -17,6 +17,10 @@ export class ToolCatalog {
 
   resolve(id: string): CatalogTool | null { return this.tools.get(id) ?? null }
 
+  removeByPrefix(prefix: string): void {
+    for (const id of this.tools.keys()) if (id.startsWith(prefix)) this.tools.delete(id)
+  }
+
   listVisible(permissions: ReadonlySet<string>, environment: string): CatalogTool[] {
     return [...this.tools.values()].filter(tool => (!tool.permission || permissions.has(tool.permission)) && (!tool.environment || tool.environment === environment))
   }

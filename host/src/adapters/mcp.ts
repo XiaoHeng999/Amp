@@ -32,6 +32,11 @@ export async function registerMcpTools(catalog: ToolCatalog, connections: McpCon
   return ids
 }
 
+export async function refreshMcpTools(catalog: ToolCatalog, connection: McpConnection): Promise<string[]> {
+  catalog.removeByPrefix(`mcp.${connection.id}.`)
+  return await registerMcpTools(catalog, [connection])
+}
+
 export type McpInvocation = { status: 'completed'; result: unknown } | { status: 'pending'; actionId: string }
 
 export async function invokeMcpTool(db: DatabaseSync, catalog: ToolCatalog, workspace: string, taskId: string, runId: string, toolId: string, input: Record<string, unknown>, approver: string, currentPermissions: () => ReadonlySet<string>): Promise<McpInvocation> {

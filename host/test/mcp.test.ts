@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { connectMcpServer, registerMcpTools } from '../src/adapters/mcp.js'
+import { connectMcpServer, registerMcpTools, refreshMcpTools, type McpConnection } from '../src/adapters/mcp.js'
 import { ToolCatalog } from '../src/tools/catalog.js'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -21,6 +21,29 @@ await test('07.22 MCP connects using a credential reference without logging the 
   assert.equal(received, 'private-secret')
   assert.doesNotMatch(JSON.stringify(logs), /private-secret/)
   assert.doesNotMatch(JSON.stringify(client), /private-secret/)
+})
+
+await test('07.26 reconnect refreshes definitions and invalidates old action arguments', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'amp-mcp-refresh-'))
+  const db = openDatabase(root)
+  try {
+    const task = createTask(db, root, 'mcp-refresh', '更新')
+    const run = startRun(db, root, task.taskId, 'mcp')
+    const catalog = new ToolCatalog()
+    let calls = 0
+    const connection: McpConnection = { id: 'server', server: {
+      listTools: () => Promise.resolve([{ name: 'update', parameters: { old: 'string' as const }, write: true }]),
+      callTool: () => { calls += 1; return Promise.resolve('done') },
+    } }
+    await registerMcpTools(catalog, [connection])
+    const permissions = (): ReadonlySet<string> => new Set(['write'])
+    const proposal = await invokeMcpTool(db, catalog, root, task.taskId, run.runId, 'mcp.server.update', { old: 'value' }, 'owner', permissions)
+    if (proposal.status !== 'pending') throw new Error('MISSING_PROPOSAL')
+    connection.server.listTools = () => Promise.resolve([{ name: 'update', parameters: { replacement: 'string' as const }, write: true }])
+    await refreshMcpTools(catalog, connection)
+    await assert.rejects(approveMcpAction(db, catalog, root, proposal.actionId, 'owner', permissions), /INVALID_TOOL_ARGUMENT|MCP_SCHEMA_CHANGED/)
+    assert.equal(calls, 0)
+  } finally { db.close(); rmSync(root, { recursive: true, force: true }) }
 })
 
 await test('07.24 read calls are traced and write calls require approval', async () => {
