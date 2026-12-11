@@ -7,6 +7,7 @@ export interface ArtifactView { id: string; taskId: string; stepId: string; runI
 export interface ArtifactDetail extends ArtifactView { diff: string; original: { kind: string; digest: string; base64: string | null }; actual: { digest: string; base64: string } }
 export interface PreviewJobView { id: string; projectVersion: number; status: string; resultId: string | null; error: string | null }
 export interface CodingTestReportView { id: string; taskId: string; changeSetId: string; exitCode: number | null; stdout: string; stderr: string; failures: string[]; diff: string }
+export interface BrowserResultView { id: string; taskId: string; sourceUrl: string; resultUrl: string; screenshotId: string; base64: string }
 
 function record(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -43,6 +44,7 @@ export interface TaskBridge {
   listArtifacts: (workspace: string, taskId: string) => Promise<ArtifactView[]>
   listPreviews: (workspace: string, taskId: string) => Promise<PreviewJobView[]>
   listTestReports: (workspace: string, taskId: string) => Promise<CodingTestReportView[]>
+  listBrowserResults: (workspace: string, taskId: string) => Promise<BrowserResultView[]>
   getArtifact: (workspace: string, artifactId: string) => Promise<ArtifactDetail | null>
   openArtifact: (workspace: string, artifactId: string) => Promise<void>
 }

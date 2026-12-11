@@ -2,11 +2,13 @@ import type { Browser, BrowserContext, Page } from 'playwright-core'
 import { randomUUID } from 'node:crypto'
 
 interface Submission { taskId: string; formSelector: string; target: string; method: string; fields: Record<string, string> }
+export interface BrowserCapture { sourceUrl: string; resultUrl: string; screenshot: Buffer }
 
 export class BrowserSessions {
   private readonly contexts = new Map<string, BrowserContext>()
   private readonly pages = new Map<string, Page>()
   private readonly submissions = new Map<string, Submission>()
+  private readonly resultSources = new Map<string, string>()
   constructor(private readonly browser: Browser) {}
 
   async create(taskId: string): Promise<Page> {
@@ -67,8 +69,17 @@ export class BrowserSessions {
     const form = page.locator(submission.formSelector)
     if (await form.count() !== 1 || new URL((await form.getAttribute('action')) ?? '', page.url()).href !== submission.target || ((await form.getAttribute('method')) ?? 'get').toLowerCase() !== submission.method) throw new Error('FORM_CHANGED')
     for (const [name, value] of Object.entries(submission.fields)) if (await form.locator(`[name="${name}"]`).inputValue() !== value) throw new Error('FORM_FIELDS_CHANGED')
+    const sourceUrl = page.url()
     await form.locator('button[type="submit"]').click()
+    this.resultSources.set(submission.taskId, sourceUrl)
     return page.url()
+  }
+
+  async captureResult(taskId: string): Promise<BrowserCapture> {
+    const page = this.pages.get(taskId)
+    const sourceUrl = this.resultSources.get(taskId)
+    if (!page || !sourceUrl) throw new Error('BROWSER_RESULT_NOT_FOUND')
+    return { sourceUrl, resultUrl: page.url(), screenshot: await page.screenshot({ fullPage: true }) }
   }
 
   async close(): Promise<void> {
@@ -76,5 +87,6 @@ export class BrowserSessions {
     this.contexts.clear()
     this.pages.clear()
     this.submissions.clear()
+    this.resultSources.clear()
   }
 }

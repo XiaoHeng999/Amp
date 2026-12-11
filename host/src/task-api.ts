@@ -14,6 +14,7 @@ import { artifactBytes, getArtifact, listArtifacts } from './storage/artifacts.j
 import { getSnapshot } from './storage/snapshots.js'
 import { listPreviewJobs } from './tasks/preview-jobs.js'
 import { listCodingTestReports } from './tasks/coding-change-sets.js'
+import { listBrowserResults } from './tasks/browser-results.js'
 
 function send(response: ServerResponse, status: number, data: unknown): void {
   response.writeHead(status).end(JSON.stringify(data))
@@ -172,11 +173,14 @@ export async function handleTaskApi(db: DatabaseSync, request: IncomingMessage, 
     else send(response, 200, actionPayload(action))
     return true
   }
-  const match = /^\/tasks\/([0-9a-f-]{36})(\/events|\/questions|\/runs|\/artifacts|\/previews|\/test-reports)?$/.exec(url.pathname)
+  const match = /^\/tasks\/([0-9a-f-]{36})(\/events|\/questions|\/runs|\/artifacts|\/previews|\/test-reports|\/browser-results)?$/.exec(url.pathname)
   if (!match || request.method !== 'GET') { send(response, 404, { code: 'NOT_FOUND' }); return true }
   const taskId = match[1]
   if (!taskId) { send(response, 404, { code: 'NOT_FOUND' }); return true }
-  if (match[2] === '/test-reports') {
+  if (match[2] === '/browser-results') {
+    if (!getTask(db, workspace, taskId)) send(response, 404, { code: 'NOT_FOUND' })
+    else send(response, 200, { results: listBrowserResults(db, taskId).map(result => ({ id: result.id, taskId, sourceUrl: result.sourceUrl, resultUrl: result.resultUrl, screenshotId: result.screenshotId, base64: result.screenshot.toString('base64') })) })
+  } else if (match[2] === '/test-reports') {
     if (!getTask(db, workspace, taskId)) send(response, 404, { code: 'NOT_FOUND' })
     else send(response, 200, { reports: listCodingTestReports(db, workspace, taskId) })
   } else if (match[2] === '/previews') {

@@ -437,5 +437,16 @@ export function openDatabase(dataDir: string): DatabaseSync {
     )`)
     db.exec('INSERT INTO schema_migrations (version) VALUES (34)')
   }
+  if (!db.prepare('SELECT 1 FROM schema_migrations WHERE version = 35').get()) {
+    db.exec(`CREATE TABLE browser_results (
+      id TEXT PRIMARY KEY,
+      task_id TEXT NOT NULL REFERENCES tasks(id),
+      source_url TEXT NOT NULL,
+      result_url TEXT NOT NULL,
+      screenshot_id TEXT NOT NULL REFERENCES snapshots(id),
+      created_at TEXT NOT NULL
+    )`)
+    db.exec('INSERT INTO schema_migrations (version) VALUES (35)')
+  }
   return db
 }
