@@ -65,3 +65,4 @@ A 从仓库按实际命令启动，能读到 Amp Host 与锁定的 Pi 版本。B
 - 01.06：延迟启动与提前退出测试先失败，实现健康 PID 校验、超时与窄 IPC/preload 后通过。测试发现 SIGTERM 后 IPC 保持进程存活，已修复为关闭 IPC。页面显示等待/已连接/失败，快照和事件配合避免遗漏。Host 与 Desktop 全部检查通过。
 - 01.07：先写回收、并发/重复退出、实例隔离及不响应子进程测试；实现 IPC 优雅退出、超时强杀、等待退出后关闭 Desktop。5 项桌面测试通过，包括 PID 消失和另一实例健康仍可达。
 - 01.08：资源 staging 测试先失败，随后实现运行入口/锁文件复制及生产依赖安装。Electron 锁定 45.7.0，Vite 使用相对路径。`npm run pack:win` 在 Linux 交叉构建成功；产物核对发现嵌套依赖被省略，增加独立 node_modules 资源规则和 afterPack 校验后，已从产物真实导入 Pi 1.9.1。产物 `desktop/release/win-unpacked`，未签名；ZIP 使用 `npm run dist:win`。这不是 Windows 实机运行验收。
+- 01.09：安装态/开发态寻址测试先失败，实现后通过；安装态使用 `process.resourcesPath`，不依赖 cwd。已用 Node 在工程外临时目录启动 Windows 产物内 Host，健康响应与 PID 匹配，退出成功。Windows 整体应用实机验证与 01.10 一起待执行，因此此项暂不勾选。

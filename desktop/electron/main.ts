@@ -1,5 +1,6 @@
 import { app, BrowserWindow, ipcMain } from 'electron'
 import path from 'node:path'
+import { hostEntry } from './host-paths'
 import { launchHost, waitForHost, stopHost } from './host-process'
 import type { ChildProcess } from 'node:child_process'
 
@@ -11,7 +12,7 @@ ipcMain.handle('amp:host-status', () => status)
 let host: ChildProcess | undefined
 
 async function createWindow(): Promise<void> {
-  host = launchHost({ executable: process.execPath, entry: path.resolve(__dirname, '../../../host/dist/src/main.js'), dataDir: app.getPath('userData') })
+  host = launchHost({ executable: process.execPath, entry: hostEntry({ isPackaged: app.isPackaged, resourcesPath: process.resourcesPath, mainDir: __dirname }), dataDir: app.getPath('userData') })
   host.on('error', (error: Error) => { console.error('Host 启动失败', error) })
   host.stdout?.on('data', (chunk: Buffer) => { console.log(chunk.toString()) })
   host.stderr?.on('data', (chunk: Buffer) => { console.error(chunk.toString()) })
