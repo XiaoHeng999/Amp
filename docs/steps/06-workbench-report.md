@@ -31,6 +31,8 @@
 | 打包态拒绝、冲突、两版成果 | 通过；拒绝未改文件，冲突保留手改，两版可选择 |
 | Windows 打包产物 | 未在 Windows 环境实测；需在 Windows 上运行相同验收脚本 |
 
+2026-12-11 在 Linux x64 上复验：使用仓库内 Node 22.24.0 重新运行 Host `check`（64 通过、1 跳过）、Desktop `check`／`test`／`syntax`（17 通过），重新执行 `pack:linux`，并对新产物运行以下三组 `smoke:workbench` 验收命令，结果均通过。Windows 实机验收仍待执行。
+
 复现命令（使用 Node 22.19 及以上版本）：
 
 ```sh
