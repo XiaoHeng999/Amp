@@ -7,30 +7,31 @@ import { readRecentTaskId, saveRecentTaskId } from '../shared/recent-task'
 function App(): React.JSX.Element {
   const [status, setStatus] = useState<HostStatus>({ state: 'starting' })
   const [goal, setGoal] = useState('')
+  const [workspace, setWorkspace] = useState(() => localStorage.getItem('amp.workspace') ?? '')
   const [taskId, setTaskId] = useState(() => readRecentTaskId(localStorage) ?? '')
   const [message, setMessage] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [latestEvent, setLatestEvent] = useState<TaskEvent | null>(null)
   useEffect(() => {
-    if (status.state !== 'ready' || !taskId) return
+    if (status.state !== 'ready' || !taskId || !workspace) return
     let active = true
-    window.amp.getTask(taskId).then(async task => {
+    window.amp.getTask(workspace, taskId).then(async task => {
       if (!task) throw new Error('最近任务不存在')
-      const events = await window.amp.getEvents(taskId, 0)
+      const events = await window.amp.getEvents(workspace, taskId, 0)
       if (active) {
         setLatestEvent(events.at(-1) ?? null)
         setMessage('')
       }
     }).catch((error: unknown) => { if (active) { setLatestEvent(null); setMessage(String(error)) } })
     return () => { active = false }
-  }, [status.state, taskId])
+  }, [status.state, taskId, workspace])
   const create = async (event: React.FormEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault()
-    if (!goal.trim() || submitting) return
+    if (!goal.trim() || !workspace || submitting) return
     setSubmitting(true)
     setMessage('')
     try {
-      const result = await window.amp.createTask(goal, crypto.randomUUID())
+      const result = await window.amp.createTask(workspace, goal, crypto.randomUUID())
       saveRecentTaskId(localStorage, result.taskId)
       setTaskId(result.taskId)
       setGoal('')
@@ -47,10 +48,12 @@ function App(): React.JSX.Element {
   return <main style={{ fontFamily: 'system-ui', padding: 32 }}>
     <h1>Amp</h1>
     <p role="status">{status.state === 'starting' ? '正在连接 Host…' : status.state === 'ready' ? 'Host 已连接' : `Host 连接失败：${status.message}`}</p>
+    <p>工作区：{workspace || '未选择'}</p>
+    <button type="button" onClick={() => { window.amp.chooseWorkspace().then(value => { if (value) { localStorage.setItem('amp.workspace', value); setWorkspace(value); setTaskId(''); setLatestEvent(null) } }).catch((error: unknown) => { setMessage(String(error)) }) }}>选择工作区</button>
     <form onSubmit={(event) => { create(event).catch((error: unknown) => { setMessage(String(error)) }) }}>
       <label htmlFor="goal">目标</label>
       <input id="goal" value={goal} onChange={event => { setGoal(event.target.value) }} maxLength={10000} />
-      <button type="submit" disabled={status.state !== 'ready' || submitting || !goal.trim()}>创建任务</button>
+      <button type="submit" disabled={status.state !== 'ready' || submitting || !goal.trim() || !workspace}>创建任务</button>
     </form>
     {taskId && <p>Task ID: <code>{taskId}</code></p>}
     {latestEvent && <p>最新事件 #{latestEvent.seq}：{latestEvent.text}</p>}

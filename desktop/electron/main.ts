@@ -1,4 +1,5 @@
-import { app, BrowserWindow, ipcMain } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain } from 'electron'
+import { realpathSync } from 'node:fs'
 import path from 'node:path'
 import { mkdir } from 'node:fs/promises'
 import { randomBytes } from 'node:crypto'
@@ -16,17 +17,23 @@ function hostUrl(): string {
   if (status.state !== 'ready') throw new Error('Host is not ready')
   return status.health.url
 }
-const workspace = 'default'
 const hostToken = randomBytes(32).toString('hex')
-ipcMain.handle('amp:create-task', async (_event, goal: unknown, requestId: unknown) => {
+ipcMain.handle('amp:choose-workspace', async () => {
+  const result = await dialog.showOpenDialog({ properties: ['openDirectory'] })
+  return result.canceled ? null : realpathSync(result.filePaths[0] ?? '')
+})
+ipcMain.handle('amp:create-task', async (_event, workspace: unknown, goal: unknown, requestId: unknown) => {
+  if (typeof workspace !== 'string' || !workspace) throw new Error('Invalid workspace')
   if (typeof goal !== 'string' || !goal.trim() || goal.length > 10000 || typeof requestId !== 'string' || !requestId.trim() || requestId.length > 200) throw new Error('Invalid create request')
   return createRemoteTask(hostUrl(), workspace, hostToken, goal, requestId)
 })
-ipcMain.handle('amp:get-task', async (_event, taskId: unknown) => {
+ipcMain.handle('amp:get-task', async (_event, workspace: unknown, taskId: unknown) => {
+  if (typeof workspace !== 'string' || !workspace) throw new Error('Invalid workspace')
   if (typeof taskId !== 'string' || !/^[0-9a-f-]{36}$/.test(taskId)) throw new Error('Invalid task ID')
   return getRemoteTask(hostUrl(), workspace, hostToken, taskId)
 })
-ipcMain.handle('amp:get-events', async (_event, taskId: unknown, afterSeq: unknown) => {
+ipcMain.handle('amp:get-events', async (_event, workspace: unknown, taskId: unknown, afterSeq: unknown) => {
+  if (typeof workspace !== 'string' || !workspace) throw new Error('Invalid workspace')
   if (typeof taskId !== 'string' || !/^[0-9a-f-]{36}$/.test(taskId) || typeof afterSeq !== 'number' || !Number.isSafeInteger(afterSeq) || afterSeq < 0) throw new Error('Invalid event query')
   return getRemoteEvents(hostUrl(), workspace, hostToken, taskId, afterSeq)
 })
@@ -35,7 +42,7 @@ let host: ChildProcess | undefined
 
 async function createWindow(): Promise<void> {
   await mkdir(app.getPath('userData'), { recursive: true })
-  host = launchHost({ executable: process.execPath, entry: hostEntry({ isPackaged: app.isPackaged, resourcesPath: process.resourcesPath, mainDir: __dirname }), dataDir: app.getPath('userData'), token: hostToken })
+  host = launchHost({ executable: process.execPath, entry: hostEntry({ isPackaged: app.isPackaged, resourcesPath: process.resourcesPath, mainDir: __dirname }), dataDir: app.getPath('userData'), token: hostToken, workspaceRoot: app.getPath('home') })
   host.on('error', (error: Error) => { console.error('Host 启动失败', error) })
   host.stdout?.on('data', (chunk: Buffer) => { console.log(chunk.toString()) })
   host.stderr?.on('data', (chunk: Buffer) => { console.error(chunk.toString()) })

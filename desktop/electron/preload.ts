@@ -36,6 +36,11 @@ function parseStatus(value: unknown): HostStatus {
 }
 
 const bridge: AmpBridge = {
+  chooseWorkspace: async () => {
+    const result: unknown = await ipcRenderer.invoke('amp:choose-workspace')
+    if (result !== null && (typeof result !== 'string' || !result)) throw new Error('Invalid workspace')
+    return result
+  },
   getHostStatus: async (): Promise<HostStatus> => {
     const status: unknown = await ipcRenderer.invoke('amp:host-status')
     return parseStatus(status)
@@ -45,16 +50,16 @@ const bridge: AmpBridge = {
     ipcRenderer.on('amp:host-status', handler)
     return () => { ipcRenderer.removeListener('amp:host-status', handler) }
   },
-  createTask: async (goal, requestId) => {
-    const result: unknown = await ipcRenderer.invoke('amp:create-task', goal, requestId)
+  createTask: async (workspace, goal, requestId) => {
+    const result: unknown = await ipcRenderer.invoke('amp:create-task', workspace, goal, requestId)
     return parseCreateResult(result)
   },
-  getTask: async (taskId) => {
-    const result: unknown = await ipcRenderer.invoke('amp:get-task', taskId)
+  getTask: async (workspace, taskId) => {
+    const result: unknown = await ipcRenderer.invoke('amp:get-task', workspace, taskId)
     return result === null ? null : parseTask(result)
   },
-  getEvents: async (taskId, afterSeq) => {
-    const result: unknown = await ipcRenderer.invoke('amp:get-events', taskId, afterSeq)
+  getEvents: async (workspace, taskId, afterSeq) => {
+    const result: unknown = await ipcRenderer.invoke('amp:get-events', workspace, taskId, afterSeq)
     return parseEvents(result)
   },
 }
