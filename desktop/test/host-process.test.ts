@@ -47,3 +47,26 @@ test('startup failure rejects promptly', async () => {
   const child = spawn(process.execPath, ['-e', 'process.exit(1)'], { stdio: ['ignore', 'pipe', 'pipe'] })
   await assert.rejects(waitForHost(child), /exit/)
 }).catch((error: unknown) => { throw error })
+
+import { stopHost } from '../electron/host-process'
+
+test('shutdown reaps only its owned child and is repeatable', { timeout: 10000 }, async () => {
+  const dataDir = await mkdtemp(path.join(tmpdir(), 'amp-stop-'))
+  const first = launchHost({ executable: process.execPath, entry, dataDir })
+  const second = launchHost({ executable: process.execPath, entry, dataDir })
+  try {
+    const [a, b] = await Promise.all([waitForHost(first), waitForHost(second)])
+    await Promise.all([stopHost(first), stopHost(first)])
+    assert.throws(() => process.kill(a.pid, 0))
+    assert.equal((await fetch(`${b.url}/health`)).status, 200)
+    await stopHost(first)
+  } finally { await stopHost(first); await stopHost(second); await rm(dataDir, { recursive: true, force: true }) }
+}).catch((error: unknown) => { throw error })
+
+test('unresponsive child is forcefully reaped after grace period', { timeout: 5000 }, async () => {
+  const child = spawn(process.execPath, ['-e', "process.on('SIGTERM', () => {}); setInterval(() => {}, 1000); console.log('ready')"], { stdio: ['ignore', 'pipe', 'pipe', 'ipc'] })
+  if (!child.stdout) throw new Error('Missing stdout')
+  await once(child.stdout, 'data')
+  await stopHost(child, 50)
+  assert.ok(child.exitCode !== null || child.signalCode !== null)
+}).catch((error: unknown) => { throw error })

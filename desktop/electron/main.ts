@@ -1,6 +1,6 @@
 import { app, BrowserWindow, ipcMain } from 'electron'
 import path from 'node:path'
-import { launchHost, waitForHost } from './host-process'
+import { launchHost, waitForHost, stopHost } from './host-process'
 import type { ChildProcess } from 'node:child_process'
 
 import type { HostStatus } from '../shared/host-status'
@@ -30,6 +30,9 @@ async function createWindow(): Promise<void> {
     status = value
     if (!window.isDestroyed()) window.webContents.send('amp:host-status', value)
   }
+  host.once('exit', () => {
+    if (!quitting && status.state === 'ready') publish({ state: 'failed', message: 'Host 已退出，请重启应用' })
+  })
   waitForHost(host).then(health => { publish({ state: 'ready', health }) }).catch((error: unknown) => {
     publish({ state: 'failed', message: String(error) })
     host?.kill()
@@ -44,8 +47,18 @@ async function createWindow(): Promise<void> {
 
 app.whenReady().then(createWindow).catch((error: unknown) => {
   console.error('Amp 窗口启动失败', error)
-  app.exit(1)
+  process.exitCode = 1
+  app.quit()
 })
 app.on('window-all-closed', () => app.quit())
 
-app.on('will-quit', () => { host?.kill() })
+let quitting = false
+app.on('before-quit', (event) => {
+  if (!host || quitting) return
+  event.preventDefault()
+  quitting = true
+  stopHost(host).then(() => { app.quit() }).catch((error: unknown) => {
+    console.error('Host 退出失败', error)
+    app.exit(1)
+  })
+})

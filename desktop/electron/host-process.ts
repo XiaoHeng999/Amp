@@ -53,3 +53,25 @@ export function waitForHost(child: ChildProcess, timeoutMs = 15000): Promise<Hos
     if (child.exitCode !== null || child.signalCode !== null) onExit()
   })
 }
+
+const stopping = new WeakMap<ChildProcess, Promise<void>>()
+
+export function stopHost(child: ChildProcess, graceMs = 3000): Promise<void> {
+  const existing = stopping.get(child)
+  if (existing) return existing
+  if (child.exitCode !== null || child.signalCode !== null || child.pid === undefined) return Promise.resolve()
+  const result = new Promise<void>((resolve, reject) => {
+    let deadline: ReturnType<typeof setTimeout> | undefined
+    const finish = (): void => { clearTimeout(timer); clearTimeout(deadline); resolve() }
+    child.once('exit', finish)
+    const timer = setTimeout(() => {
+      child.kill('SIGKILL')
+      deadline = setTimeout(() => { child.removeListener('exit', finish); reject(new Error('Host did not exit after forced termination')) }, 3000)
+    }, graceMs)
+    if (child.connected) {
+      child.send('shutdown', (error) => { if (error && child.exitCode === null && child.signalCode === null) child.kill() })
+    } else child.kill()
+  })
+  stopping.set(child, result)
+  return result
+}
