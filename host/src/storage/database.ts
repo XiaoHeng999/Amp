@@ -220,5 +220,19 @@ export function openDatabase(dataDir: string): DatabaseSync {
       db.exec('COMMIT')
     } catch (error) { db.exec('ROLLBACK'); throw error }
   }
+  if (!db.prepare('SELECT 1 FROM schema_migrations WHERE version = 20').get()) {
+    db.exec('BEGIN IMMEDIATE')
+    try {
+      db.exec(`CREATE TABLE channel_routes (
+        task_id TEXT PRIMARY KEY REFERENCES tasks(id),
+        platform TEXT NOT NULL,
+        account_id TEXT NOT NULL,
+        conversation_id TEXT NOT NULL,
+        message_id TEXT NOT NULL
+      )`)
+      db.exec('INSERT INTO schema_migrations (version) VALUES (20)')
+      db.exec('COMMIT')
+    } catch (error) { db.exec('ROLLBACK'); throw error }
+  }
   return db
 }

@@ -49,3 +49,17 @@ export function getChannelFile(db: DatabaseSync, workspace: string, taskId: stri
   if (!snapshot?.bytes) throw new Error('MISSING_CHANNEL_FILE')
   return { platformFileId, name: String(row.name), digest: snapshot.id, bytes: snapshot.bytes }
 }
+
+export function registerChannelRoute(db: DatabaseSync, workspace: string, taskId: string, source: ChannelRequest['source']): void {
+  const task = db.prepare('SELECT 1 FROM tasks WHERE id = ? AND workspace = ?').get(taskId, workspace)
+  if (!task) throw new Error('TASK_NOT_FOUND')
+  if (![source.platform, source.accountId, source.conversationId, source.messageId].every(value => value.trim().length > 0)) throw new Error('INVALID_PLATFORM_MESSAGE')
+  db.prepare('INSERT INTO channel_routes (task_id, platform, account_id, conversation_id, message_id) VALUES (?, ?, ?, ?, ?)').run(taskId, source.platform, source.accountId, source.conversationId, source.messageId)
+}
+
+export async function deliverTaskEvent(db: DatabaseSync, workspace: string, taskId: string, text: string, send: (conversationId: string, text: string) => Promise<void>): Promise<void> {
+  const route = db.prepare(`SELECT r.conversation_id FROM channel_routes r JOIN tasks t ON t.id = r.task_id
+    WHERE r.task_id = ? AND t.workspace = ?`).get(taskId, workspace)
+  if (!route) throw new Error('CHANNEL_ROUTE_NOT_FOUND')
+  await send(String(route.conversation_id), text)
+}
