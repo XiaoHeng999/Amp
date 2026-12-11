@@ -2,7 +2,7 @@ import { fileURLToPath } from 'node:url'
 import tseslint from 'typescript-eslint'
 
 export default [
-  { ignores: ['dist/**', 'dist-electron/**', 'node_modules/**'] },
+  { ignores: ['dist/**', '.host-stage/**', 'release/**', 'dist-electron/**', 'node_modules/**'] },
   ...tseslint.configs.recommendedTypeChecked.map(config => ({
     ...config,
     files: ['**/*.{ts,tsx}'],

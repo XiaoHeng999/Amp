@@ -13,3 +13,4 @@ host/dist/
 host/.amp/
 desktop/release/
 desktop/.amp/
+desktop/.host-stage/

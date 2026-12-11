@@ -37,7 +37,7 @@
 
 ### Windows 产物
 
-- [ ] **01.08 打包资源**（Desktop 打包配置）。把编译后的 Host 与生产依赖收入 Windows 产物。
+- [x] **01.08 打包资源**（Desktop 打包配置）。把编译后的 Host 与生产依赖收入 Windows 产物。
   - 前置　01.04
   - 验收　检查打包目录可找到入口和被锁定的 Pi 依赖。
 - [ ] **01.09 安装态寻址**（Electron 路径解析）。从安装资源目录定位 Host。
@@ -64,3 +64,4 @@ A 从仓库按实际命令启动，能读到 Amp Host 与锁定的 Pi 版本。B
 - 01.05：先写独立 PID 测试（缺少启动器失败），随后接入 Electron 主进程启动器；两实例子进程 PID 不同，使用 Electron Node 模式与 IPC。Desktop check/test/build/syntax 通过。开发命令 `cd desktop && npm run electron:dev`。
 - 01.06：延迟启动与提前退出测试先失败，实现健康 PID 校验、超时与窄 IPC/preload 后通过。测试发现 SIGTERM 后 IPC 保持进程存活，已修复为关闭 IPC。页面显示等待/已连接/失败，快照和事件配合避免遗漏。Host 与 Desktop 全部检查通过。
 - 01.07：先写回收、并发/重复退出、实例隔离及不响应子进程测试；实现 IPC 优雅退出、超时强杀、等待退出后关闭 Desktop。5 项桌面测试通过，包括 PID 消失和另一实例健康仍可达。
+- 01.08：资源 staging 测试先失败，随后实现运行入口/锁文件复制及生产依赖安装。Electron 锁定 45.7.0，Vite 使用相对路径。`npm run pack:win` 在 Linux 交叉构建成功；产物核对发现嵌套依赖被省略，增加独立 node_modules 资源规则和 afterPack 校验后，已从产物真实导入 Pi 1.9.1。产物 `desktop/release/win-unpacked`，未签名；ZIP 使用 `npm run dist:win`。这不是 Windows 实机运行验收。
