@@ -1,7 +1,12 @@
-import { app, BrowserWindow } from 'electron'
+import { app, BrowserWindow, ipcMain } from 'electron'
 import path from 'node:path'
-import { launchHost } from './host-process'
+import { launchHost, waitForHost } from './host-process'
 import type { ChildProcess } from 'node:child_process'
+
+import type { HostStatus } from '../shared/host-status'
+
+let status: HostStatus = { state: 'starting' }
+ipcMain.handle('amp:host-status', () => status)
 
 let host: ChildProcess | undefined
 
@@ -14,10 +19,20 @@ async function createWindow(): Promise<void> {
     width: 1100,
     height: 720,
     webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
     },
+  })
+
+  const publish = (value: HostStatus): void => {
+    status = value
+    if (!window.isDestroyed()) window.webContents.send('amp:host-status', value)
+  }
+  waitForHost(host).then(health => { publish({ state: 'ready', health }) }).catch((error: unknown) => {
+    publish({ state: 'failed', message: String(error) })
+    host?.kill()
   })
 
   if (app.isPackaged) {

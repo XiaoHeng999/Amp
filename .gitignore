@@ -12,3 +12,4 @@ host/node_modules/
 host/dist/
 host/.amp/
 desktop/release/
+desktop/.amp/

@@ -10,3 +10,46 @@ export function launchHost(options: HostLaunch): ChildProcess {
     windowsHide: true,
   })
 }
+
+import type { HostHealth } from '../shared/host-status'
+
+export function waitForHost(child: ChildProcess, timeoutMs = 15000): Promise<HostHealth> {
+  return new Promise((resolve, reject) => {
+    let buffer = ''
+    let checking = false
+    const cleanup = (): void => {
+      clearTimeout(timer)
+      child.removeListener('error', fail)
+      child.removeListener('exit', onExit)
+      child.stdout?.removeListener('data', onData)
+    }
+    const fail = (error: Error): void => { cleanup(); reject(error) }
+    const onExit = (): void => { fail(new Error('Host exited before readiness')) }
+    const verify = async (line: string): Promise<void> => {
+      const record: unknown = JSON.parse(line)
+      if (typeof record !== 'object' || record === null || !('url' in record) || typeof record.url !== 'string' || !('pid' in record) || record.pid !== child.pid) throw new Error('Invalid Host startup record')
+      const url = new URL(record.url)
+      if (url.protocol !== 'http:' || url.hostname !== '127.0.0.1' || !url.port || url.username || url.password || url.pathname !== '/' || url.search || url.hash) throw new Error('Invalid Host loopback URL')
+      const response = await fetch(`${url.origin}/health`, { signal: AbortSignal.timeout(timeoutMs) })
+      const body: unknown = await response.json()
+      if (!response.ok || typeof body !== 'object' || body === null || !('service' in body) || body.service !== 'amp-host' || !('pid' in body) || body.pid !== child.pid || !('version' in body) || typeof body.version !== 'string' || !('piVersion' in body) || typeof body.piVersion !== 'string' || typeof body.pid !== 'number') throw new Error('Invalid Host health response')
+      if (child.exitCode !== null || child.signalCode !== null) throw new Error('Host exited during health check')
+      cleanup()
+      resolve({ service: 'amp-host', pid: body.pid, version: body.version, piVersion: body.piVersion, url: url.origin })
+    }
+    const onData = (chunk: Buffer): void => {
+      if (checking) return
+      buffer += chunk.toString('utf8')
+      if (buffer.length > 65536) { fail(new Error('Host startup record too large')); return }
+      const end = buffer.indexOf('\n')
+      if (end < 0) return
+      checking = true
+      verify(buffer.slice(0, end)).catch((error: unknown) => { fail(error instanceof Error ? error : new Error(String(error))) })
+    }
+    const timer = setTimeout(() => { fail(new Error('Host readiness timeout')) }, timeoutMs)
+    child.once('error', fail)
+    child.once('exit', onExit)
+    child.stdout?.on('data', onData)
+    if (child.exitCode !== null || child.signalCode !== null) onExit()
+  })
+}
