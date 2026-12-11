@@ -89,3 +89,17 @@ export async function retryNotification(db: DatabaseSync, workspace: string, id:
     db.prepare("UPDATE channel_notifications SET status = 'pending' WHERE id = ?").run(id)
   }
 }
+
+export interface ChannelAccount { userId: string; workspace: string }
+
+export function bindVerifiedAccount(db: DatabaseSync, platform: string, accountId: string, userId: string, workspace: string, verified: boolean): void {
+  if (!verified) throw new Error('ACCOUNT_NOT_VERIFIED')
+  if (![platform, accountId, userId, workspace].every(value => value.trim().length > 0)) throw new Error('INVALID_ACCOUNT_BINDING')
+  db.prepare(`INSERT INTO channel_accounts (platform, account_id, user_id, workspace) VALUES (?, ?, ?, ?)
+    ON CONFLICT (platform, account_id) DO UPDATE SET user_id = excluded.user_id, workspace = excluded.workspace`).run(platform, accountId, userId, workspace)
+}
+
+export function resolveAccount(db: DatabaseSync, platform: string, accountId: string): ChannelAccount | null {
+  const row = db.prepare('SELECT user_id, workspace FROM channel_accounts WHERE platform = ? AND account_id = ?').get(platform, accountId)
+  return row ? { userId: String(row.user_id), workspace: String(row.workspace) } : null
+}

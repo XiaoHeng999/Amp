@@ -6,13 +6,24 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { openDatabase } from '../src/storage/database.js'
 import { createTask } from '../src/tasks/task-service.js'
-import { attachChannelFile, getChannelFile, registerChannelRoute, deliverTaskEvent, getNotification, retryNotification } from '../src/adapters/channel.js'
+import { attachChannelFile, getChannelFile, registerChannelRoute, deliverTaskEvent, getNotification, retryNotification, bindVerifiedAccount, resolveAccount } from '../src/adapters/channel.js'
 
 await test('07.04 maps platform text with identity, conversation and message ID', () => {
   assert.deepEqual(mapTextMessage({ platform: 'sample-im', accountId: 'user-1', conversationId: 'chat-2', messageId: 'msg-3', text: '生成报告' }, '/work'), {
     workspace: '/work', requestId: 'sample-im:msg-3', goal: '生成报告', source: { platform: 'sample-im', accountId: 'user-1', conversationId: 'chat-2', messageId: 'msg-3' },
   })
   assert.throws(() => mapTextMessage({ platform: '', accountId: 'user-1', conversationId: 'chat-2', messageId: 'msg-3', text: 'x' }, '/work'), /INVALID_PLATFORM_MESSAGE/)
+})
+
+await test('07.08 verified platform account resolves Amp identity and workspace', () => {
+  const root = mkdtempSync(join(tmpdir(), 'amp-channel-account-'))
+  const db = openDatabase(root)
+  try {
+    bindVerifiedAccount(db, 'im', 'platform-user', 'amp-user', root, true)
+    assert.deepEqual(resolveAccount(db, 'im', 'platform-user'), { userId: 'amp-user', workspace: root })
+    assert.throws(() => bindVerifiedAccount(db, 'im', 'other', 'amp-user', root, false), /ACCOUNT_NOT_VERIFIED/)
+    assert.equal(resolveAccount(db, 'im', 'other'), null)
+  } finally { db.close(); rmSync(root, { recursive: true, force: true }) }
 })
 
 await test('07.07 failed delivery retries the same notification without running the task', async () => {
