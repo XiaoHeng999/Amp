@@ -57,3 +57,12 @@
 ## 下单接手所需记录
 
 交接固定执行器入口、回复样例和查询结果。04 用同一方式保存等待审批。
+
+## 实施记录（2026-12-11）
+
+- 固定执行器位于 `host/src/tasks/fixed-executor.ts`。目标为 `Write report` 时问题固定为 `任务“Write report”：请回复以“交付内容：”开头的报告正文。`；有效回复样例为 `交付内容：正文`。目标 `fixture:fail` 用于复现失败事件。
+- 独立 Host 用 `npm --prefix host run build` 后执行 `node host/dist/src/main.js --data-dir /tmp/amp-03-data --port 0` 启动；Node 需为 22.19+。读取启动首行 JSON 中的 URL，下文用 `$URL` 表示。所有请求带 `x-amp-workspace: one`。
+- 创建：`curl -H 'x-amp-workspace: one' -H 'content-type: application/json' -d '{"version":1,"command":"task.create","requestId":"create-1","goal":"Write report"}' "$URL/commands"`。记下返回的 `taskId` 为 `$TASK_ID`。启动：`curl -H 'x-amp-workspace: one' -H 'content-type: application/json' -d "{\"version\":1,\"command\":\"task.start\",\"requestId\":\"start-1\",\"taskId\":\"$TASK_ID\"}" "$URL/commands"`。记下 `questionId` 为 `$QUESTION_ID`。
+- 关闭并用同一数据目录重启 Host。查询 `curl -H 'x-amp-workspace: one' "$URL/tasks/$TASK_ID/questions"` 可见同一问题 ID；`/tasks/$TASK_ID/runs` 此时只有一条 `waiting` Run。回复：`curl -H 'x-amp-workspace: one' -H 'content-type: application/json' -d "{\"version\":1,\"command\":\"task.reply\",\"requestId\":\"reply-1\",\"questionId\":\"$QUESTION_ID\",\"answer\":\"交付内容：正文\"}" "$URL/commands"`。原请求重发返回同一回执；改用 `reply-2` 会得到 HTTP 409 `QUESTION_NOT_OPEN`。
+- 查询 `/tasks/$TASK_ID` 得到 `status: completed`；`/tasks/$TASK_ID/runs` 恰有两条 Run，原因分别为 `user_start` 和 `reply:$QUESTION_ID`；`/tasks/$TASK_ID/events?after=0` 依次包含创建、启动、等待、继续、完成五条事件。`host/test/resume.test.ts` 的 HTTP 测试复现了重启及上述查询。取消命令为 `task.cancel` 加 `taskId`，失败样例通过 `fixture:fail` 目标启动。
+- 检查：Host 类型检查、ESLint、全量单测和生成 JS 语法检查均通过（31 个测试）。03 的状态机为固定单步骤样例；04 将沿用问题、回执、Run 与检查点结构保存审批。

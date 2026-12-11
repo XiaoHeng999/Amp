@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import type { DatabaseSync } from 'node:sqlite'
 import { appendTaskEvent } from '../storage/task-events.js'
 
-export interface TaskSnapshot { id: string; workspace: string; goal: string; version: number }
+export interface TaskSnapshot { id: string; workspace: string; goal: string; version: number; status: string }
 export interface TaskEvent { taskId: string; seq: number; kind: string; text: string }
 export interface CreateResult { taskId: string; version: number }
 
@@ -33,9 +33,9 @@ export class TaskConflictError extends Error {
 }
 
 export function getTask(db: DatabaseSync, workspace: string, taskId: string): TaskSnapshot | null {
-  const row = db.prepare('SELECT id, workspace, goal, version FROM tasks WHERE id = ? AND workspace = ?').get(taskId, workspace)
+  const row = db.prepare('SELECT id, workspace, goal, version, status FROM tasks WHERE id = ? AND workspace = ?').get(taskId, workspace)
   if (!row) return null
-  return { id: String(row.id), workspace: String(row.workspace), goal: String(row.goal), version: Number(row.version) }
+  return { id: String(row.id), workspace: String(row.workspace), goal: String(row.goal), version: Number(row.version), status: String(row.status) }
 }
 
 export function getEvents(db: DatabaseSync, workspace: string, taskId: string, afterSeq: number): TaskEvent[] | null {

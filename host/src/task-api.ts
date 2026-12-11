@@ -2,7 +2,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { DatabaseSync } from 'node:sqlite'
 import { createTask, getEvents, getTask, TaskConflictError } from './tasks/task-service.js'
 import { fixedQuestion } from './tasks/fixed-executor.js'
-import { cancelTask, failRun, finishRun, getWaitingQuestions, replyToQuestion, startRun, waitForQuestion } from './tasks/resume-service.js'
+import { cancelTask, failRun, finishRun, getTaskRuns, getWaitingQuestions, replyToQuestion, startRun, waitForQuestion } from './tasks/resume-service.js'
 
 function send(response: ServerResponse, status: number, data: unknown): void {
   response.writeHead(status).end(JSON.stringify(data))
@@ -64,11 +64,14 @@ export async function handleTaskApi(db: DatabaseSync, request: IncomingMessage, 
     }
     return true
   }
-  const match = /^\/tasks\/([0-9a-f-]{36})(\/events|\/questions)?$/.exec(url.pathname)
+  const match = /^\/tasks\/([0-9a-f-]{36})(\/events|\/questions|\/runs)?$/.exec(url.pathname)
   if (!match || request.method !== 'GET') { send(response, 404, { code: 'NOT_FOUND' }); return true }
   const taskId = match[1]
   if (!taskId) { send(response, 404, { code: 'NOT_FOUND' }); return true }
-  if (match[2] === '/questions') {
+  if (match[2] === '/runs') {
+    if (!getTask(db, workspace, taskId)) send(response, 404, { code: 'NOT_FOUND' })
+    else send(response, 200, { runs: getTaskRuns(db, workspace, taskId) })
+  } else if (match[2] === '/questions') {
     if (!getTask(db, workspace, taskId)) send(response, 404, { code: 'NOT_FOUND' })
     else send(response, 200, { questions: getWaitingQuestions(db, workspace, taskId) })
   } else if (match[2]) {

@@ -43,6 +43,15 @@ export function waitForQuestion(db: DatabaseSync, workspace: string, runId: stri
 
 export interface WaitingQuestion { id: string; stepId: string; runId: string; text: string }
 
+export interface TaskRun { id: string; stepId: string; reason: string; status: string; result: string | null }
+
+export function getTaskRuns(db: DatabaseSync, workspace: string, taskId: string): TaskRun[] {
+  const rows = db.prepare(`SELECT r.id, r.step_id, r.reason, r.status, r.result FROM runs r
+    JOIN steps s ON s.id = r.step_id JOIN tasks t ON t.id = s.task_id
+    WHERE t.id = ? AND t.workspace = ? ORDER BY r.rowid`).all(taskId, workspace)
+  return rows.map(row => ({ id: String(row.id), stepId: String(row.step_id), reason: String(row.reason), status: String(row.status), result: row.result === null ? null : String(row.result) }))
+}
+
 export function getWaitingQuestions(db: DatabaseSync, workspace: string, taskId: string): WaitingQuestion[] {
   const rows = db.prepare(`SELECT q.id, q.step_id, q.run_id, q.text FROM questions q
     JOIN steps s ON s.id = q.step_id JOIN tasks t ON t.id = s.task_id

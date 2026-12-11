@@ -74,7 +74,9 @@ export function openDatabase(dataDir: string): DatabaseSync {
     } catch (error) { db.exec('ROLLBACK'); throw error }
   }
   if (!db.prepare('SELECT 1 FROM schema_migrations WHERE version = 9').get()) {
-    db.exec(`CREATE TABLE reply_receipts (
+    db.exec('BEGIN IMMEDIATE')
+    try {
+      db.exec(`CREATE TABLE reply_receipts (
       workspace TEXT NOT NULL,
       request_id TEXT NOT NULL,
       question_id TEXT NOT NULL REFERENCES questions(id),
@@ -84,11 +86,17 @@ export function openDatabase(dataDir: string): DatabaseSync {
       version INTEGER NOT NULL,
       PRIMARY KEY (workspace, request_id)
     )`)
-    db.exec('INSERT INTO schema_migrations (version) VALUES (9)')
+      db.exec('INSERT INTO schema_migrations (version) VALUES (9)')
+      db.exec('COMMIT')
+    } catch (error) { db.exec('ROLLBACK'); throw error }
   }
   if (!db.prepare('SELECT 1 FROM schema_migrations WHERE version = 10').get()) {
-    db.exec('ALTER TABLE steps ADD COLUMN output TEXT')
-    db.exec('INSERT INTO schema_migrations (version) VALUES (10)')
+    db.exec('BEGIN IMMEDIATE')
+    try {
+      db.exec('ALTER TABLE steps ADD COLUMN output TEXT')
+      db.exec('INSERT INTO schema_migrations (version) VALUES (10)')
+      db.exec('COMMIT')
+    } catch (error) { db.exec('ROLLBACK'); throw error }
   }
   return db
 }

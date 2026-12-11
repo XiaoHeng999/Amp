@@ -203,3 +203,44 @@ await test('03.12 restart resumes the confirmed checkpoint without duplicating c
     db.close()
   } finally { await rm(dir, { recursive: true, force: true }) }
 })
+
+await test('03 end-to-end HTTP flow survives restart and records exactly two runs', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'amp-resume-http-'))
+  let host = await startHost({ dataDir: dir, port: 0 })
+  const command = async (body: object): Promise<{ status: number; data: unknown }> => {
+    const response = await fetch(`${host.url}/commands`, { method: 'POST', headers: { 'x-amp-workspace': 'one', 'content-type': 'application/json' }, body: JSON.stringify({ version: 1, ...body }) })
+    return { status: response.status, data: await response.json() as unknown }
+  }
+  const query = async (path: string): Promise<unknown> => {
+    const response = await fetch(`${host.url}${path}`, { headers: { 'x-amp-workspace': 'one' } })
+    assert.equal(response.status, 200)
+    return response.json() as Promise<unknown>
+  }
+  try {
+    const created = (await command({ command: 'task.create', requestId: 'create', goal: 'Write report' })).data
+    assert.ok(typeof created === 'object' && created !== null && 'taskId' in created && typeof created.taskId === 'string')
+    const taskId = created.taskId
+    const started = (await command({ command: 'task.start', requestId: 'start', taskId })).data
+    assert.ok(typeof started === 'object' && started !== null && 'questionId' in started && typeof started.questionId === 'string')
+    const questionId = started.questionId
+    await host.close()
+    host = await startHost({ dataDir: dir, port: 0 })
+    const questions = await query(`/tasks/${taskId}/questions`)
+    assert.ok(typeof questions === 'object' && questions !== null && 'questions' in questions && Array.isArray(questions.questions))
+    assert.equal(questions.questions.length, 1)
+    const body = { command: 'task.reply', requestId: 'reply', questionId, answer: '交付内容：正文' }
+    const firstReply = await command(body)
+    const duplicate = await command(body)
+    assert.deepEqual(duplicate, firstReply)
+    assert.equal((await command({ ...body, requestId: 'late' })).status, 409)
+    const runs = await query(`/tasks/${taskId}/runs`)
+    assert.ok(typeof runs === 'object' && runs !== null && 'runs' in runs && Array.isArray(runs.runs))
+    assert.equal(runs.runs.length, 2)
+    const task = await query(`/tasks/${taskId}`)
+    assert.ok(typeof task === 'object' && task !== null && 'task' in task && typeof task.task === 'object' && task.task !== null && 'status' in task.task)
+    assert.equal(task.task.status, 'completed')
+    const events = await query(`/tasks/${taskId}/events?after=0`)
+    assert.ok(typeof events === 'object' && events !== null && 'events' in events && Array.isArray(events.events))
+    assert.equal(events.events.length, 5)
+  } finally { await host.close(); await rm(dir, { recursive: true, force: true }) }
+})
