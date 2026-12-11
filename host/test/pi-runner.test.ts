@@ -113,3 +113,42 @@ await test('05.02 exhausted budget prevents another provider request', async () 
     rmSync(dir, { recursive: true, force: true })
   }
 })
+
+await test('07.03 switches provider with the confirmed tool transcript intact', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'amp-pi-switch-'))
+  const oldOpenai = process.env.OPENAI_API_KEY
+  const oldAnthropic = process.env.ANTHROPIC_API_KEY
+  process.env.OPENAI_API_KEY = 'first-key'
+  process.env.ANTHROPIC_API_KEY = 'second-key'
+  const db = openDatabase(dir)
+  try {
+    writeFileSync(join(dir, 'source.txt'), 'source')
+    const task = createTask(db, dir, 'switch-1', '读取文件后提案')
+    const run = startRun(db, dir, task.taskId, 'model')
+    let reads = 0
+    let fallbackSawResult = false
+    const fake: StreamFn = (model, context) => {
+      const stream = createAssistantMessageEventStream()
+      const response = model.provider === 'anthropic'
+        ? { content: [{ type: 'toolCall' as const, id: 'write-1', name: 'propose_file', arguments: { path: 'notes.txt', content: 'done' } }], stopReason: 'toolUse' as const }
+        : reads === 0
+          ? { content: [{ type: 'toolCall' as const, id: 'read-1', name: 'read_file', arguments: { path: 'source.txt' } }], stopReason: 'toolUse' as const }
+          : { content: [], stopReason: 'error' as const }
+      if (model.provider === 'anthropic') fallbackSawResult = JSON.stringify(context).includes('source')
+      if (response.content.some(item => item.name === 'read_file')) reads += 1
+      const message = { role: 'assistant' as const, ...response, api: model.api, provider: model.provider, model: model.id, usage, timestamp: Date.now(), ...(response.stopReason === 'error' ? { errorMessage: 'provider unavailable' } : {}) }
+      queueMicrotask(() => { stream.push({ type: 'start', partial: { ...message, content: [] } }); if (response.stopReason === 'error') stream.push({ type: 'error', reason: 'error', error: message }); else stream.push({ type: 'done', reason: 'toolUse', message }) })
+      return stream
+    }
+    const result = await runPi(db, dir, task.taskId, run.runId, 'owner', { provider: 'openai', model: 'gpt-4.1-mini', credentialRef: 'OPENAI_API_KEY', maxTurns: 4 }, fake, { provider: 'anthropic', model: 'claude-sonnet-5-5', credentialRef: 'ANTHROPIC_API_KEY', maxTurns: 4 })
+    assert.equal(result.status, 'waiting')
+    assert.equal(reads, 1)
+    assert.equal(fallbackSawResult, true)
+    assert.equal(getEvents(db, dir, task.taskId, 0)?.filter(event => event.kind === 'tool.read').length, 1)
+  } finally {
+    db.close()
+    if (oldOpenai === undefined) delete process.env.OPENAI_API_KEY; else process.env.OPENAI_API_KEY = oldOpenai
+    if (oldAnthropic === undefined) delete process.env.ANTHROPIC_API_KEY; else process.env.ANTHROPIC_API_KEY = oldAnthropic
+    rmSync(dir, { recursive: true, force: true })
+  }
+})

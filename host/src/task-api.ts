@@ -110,9 +110,11 @@ export async function handleTaskApi(db: DatabaseSync, request: IncomingMessage, 
             const requiredInputs = 'requiredInputs' in input ? input.requiredInputs : ['text']
             const requiredTurns = 'requiredTurns' in input ? input.requiredTurns : 1
             if (!Array.isArray(requiredInputs) || requiredInputs.length === 0 || requiredInputs.some(value => value !== 'text' && value !== 'image') || typeof requiredTurns !== 'number' || !Number.isSafeInteger(requiredTurns) || requiredTurns < 1) throw new Error('INVALID_MODEL_REQUIREMENTS')
-            const selection = selectModel([...(modelConfig ? [modelConfig] : []), ...modelCandidates], { inputs: requiredInputs as ('text' | 'image')[], tools: true, turns: requiredTurns })
+            const requirements = { inputs: requiredInputs as ('text' | 'image')[], tools: true, turns: requiredTurns }
+            const selection = selectModel([...(modelConfig ? [modelConfig] : []), ...modelCandidates], requirements)
             if (!selection.model) throw new Error(selection.reason)
-            send(response, 200, { ...run, ...await runPi(db, workspace, run.taskId, run.runId, actor, selection.model) })
+            const fallback = [modelConfig, ...modelCandidates].find(candidate => candidate && candidate !== selection.model && selectModel([candidate], requirements).model)
+            send(response, 200, { ...run, ...await runPi(db, workspace, run.taskId, run.runId, actor, selection.model, undefined, fallback) })
             return true
           }
           const waiting = waitForQuestion(db, workspace, run.runId, fixedQuestion(task.goal))
