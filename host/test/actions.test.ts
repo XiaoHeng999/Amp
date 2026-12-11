@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { openDatabase } from '../src/storage/database.js'
 import { createTask } from '../src/tasks/task-service.js'
 import { startRun } from '../src/tasks/resume-service.js'
-import { getAction, previewAction, proposeAction, rejectAction } from '../src/tools/actions.js'
+import { expireAction, getAction, previewAction, proposeAction, rejectAction } from '../src/tools/actions.js'
 
 await test('04.06 action binds target and exact original and proposed snapshots', () => {
   const dir = mkdtempSync(join(tmpdir(), 'amp-action-'))
@@ -23,6 +23,19 @@ await test('04.06 action binds target and exact original and proposed snapshots'
     assert.equal(found?.original.id, action.original.id)
     assert.equal(found?.proposed.id, action.proposed.id)
     assert.equal(getAction(db, 'other', action.id), null)
+    db.close()
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
+await test('04.10 expired approval is terminal and cannot be executed', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'amp-expire-'))
+  try {
+    const db = openDatabase(dir)
+    const { taskId } = createTask(db, dir, 'create', 'write file')
+    const run = startRun(db, dir, taskId, 'fixture')
+    const action = proposeAction(db, dir, run.runId, 'source.txt', Buffer.from('new'), 'alice', new Date(Date.now() + 60000).toISOString())
+    assert.equal(expireAction(db, dir, action.id, Date.parse(action.expiresAt) + 1).status, 'expired')
+    assert.throws(() => expireAction(db, dir, action.id), /ACTION_NOT_PENDING/)
     db.close()
   } finally { rmSync(dir, { recursive: true, force: true }) }
 })

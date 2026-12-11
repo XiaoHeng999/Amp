@@ -80,3 +80,21 @@ export function rejectAction(db: DatabaseSync, workspace: string, actionId: stri
     return updated
   } catch (error) { db.exec('ROLLBACK'); throw error }
 }
+
+export function expireAction(db: DatabaseSync, workspace: string, actionId: string, now = Date.now()): Action {
+  db.exec('BEGIN IMMEDIATE')
+  try {
+    const action = getAction(db, workspace, actionId)
+    if (!action) throw new Error('ACTION_NOT_FOUND')
+    if (action.status !== 'pending') throw new Error('ACTION_NOT_PENDING')
+    if (Date.parse(action.expiresAt) > now) throw new Error('ACTION_NOT_EXPIRED')
+    db.prepare("UPDATE actions SET status = 'expired', result = 'approval_expired' WHERE id = ?").run(actionId)
+    db.prepare("UPDATE steps SET status = 'failed', checkpoint = 'approval_expired' WHERE id = ?").run(action.stepId)
+    db.prepare("UPDATE tasks SET status = 'failed', version = version + 1 WHERE id = ?").run(action.taskId)
+    appendTaskEvent(db, action.taskId, 'action.expired', `动作 ${actionId} 已过期`)
+    db.exec('COMMIT')
+    const updated = getAction(db, workspace, actionId)
+    if (!updated) throw new Error('MISSING_ACTION')
+    return updated
+  } catch (error) { db.exec('ROLLBACK'); throw error }
+}
