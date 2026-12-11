@@ -98,5 +98,18 @@ export function openDatabase(dataDir: string): DatabaseSync {
       db.exec('COMMIT')
     } catch (error) { db.exec('ROLLBACK'); throw error }
   }
+  if (!db.prepare('SELECT 1 FROM schema_migrations WHERE version = 11').get()) {
+    db.exec('BEGIN IMMEDIATE')
+    try {
+      db.exec(`CREATE TABLE snapshots (
+        id TEXT PRIMARY KEY,
+        kind TEXT NOT NULL CHECK (kind IN ('bytes', 'missing')),
+        content BLOB,
+        CHECK ((kind = 'missing' AND content IS NULL) OR (kind = 'bytes' AND content IS NOT NULL))
+      )`)
+      db.exec('INSERT INTO schema_migrations (version) VALUES (11)')
+      db.exec('COMMIT')
+    } catch (error) { db.exec('ROLLBACK'); throw error }
+  }
   return db
 }
