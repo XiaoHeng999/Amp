@@ -8,7 +8,7 @@ import { launchHost, waitForHost, stopHost } from './host-process'
 import type { ChildProcess } from 'node:child_process'
 
 import type { HostStatus } from '../shared/host-status'
-import { createRemoteTask, getRemoteAction, getRemoteActionPreview, getRemoteEvents, getRemoteQuestions, getRemoteTask, listRemoteTasks, sendRemoteCommand } from './task-client'
+import { createRemoteTask, getRemoteAction, getRemoteActionPreview, getRemoteEvents, getRemoteQuestions, getRemoteTask, listRemoteArtifacts, listRemoteTasks, sendRemoteCommand } from './task-client'
 
 let status: HostStatus = { state: 'starting' }
 ipcMain.handle('amp:host-status', () => status)
@@ -48,6 +48,7 @@ ipcMain.handle('amp:send-command', async (_event, workspace: unknown, command: u
   if (typeof workspace !== 'string' || !workspace || typeof command !== 'string' || !['task.start', 'task.cancel', 'task.reply', 'action.approve', 'action.reject'].includes(command) || typeof fields !== 'object' || fields === null || Array.isArray(fields) || !Object.values(fields).every(value => typeof value === 'string')) throw new Error('Invalid command')
   return sendRemoteCommand(hostUrl(), workspace, hostToken, command, fields as Record<string, string>)
 })
+ipcMain.handle('amp:list-artifacts', async (_event, workspace: string, taskId: string) => listRemoteArtifacts(hostUrl(), workspace, hostToken, taskId))
 
 let host: ChildProcess | undefined
 

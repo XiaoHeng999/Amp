@@ -9,6 +9,8 @@ import { realpathSync } from 'node:fs'
 import { isAbsolute, relative, sep } from 'node:path'
 import { runPi } from './pi-runner.js'
 import type { ModelConfig } from './config.js'
+import { artifactBytes, getArtifact, listArtifacts } from './storage/artifacts.js'
+import { getSnapshot } from './storage/snapshots.js'
 
 function send(response: ServerResponse, status: number, data: unknown): void {
   response.writeHead(status).end(JSON.stringify(data))
@@ -54,10 +56,22 @@ function workspaceAllowed(workspace: string, root: string | undefined): boolean 
 
 export async function handleTaskApi(db: DatabaseSync, request: IncomingMessage, response: ServerResponse, token?: string, workspaceRoot?: string, modelConfig?: ModelConfig): Promise<boolean> {
   const url = new URL(request.url ?? '/', 'http://127.0.0.1')
-  if (url.pathname !== '/commands' && url.pathname !== '/tasks' && !url.pathname.startsWith('/tasks/') && !url.pathname.startsWith('/actions/')) return false
+  if (url.pathname !== '/commands' && url.pathname !== '/tasks' && !url.pathname.startsWith('/tasks/') && !url.pathname.startsWith('/actions/') && !url.pathname.startsWith('/artifacts/')) return false
   if (token && request.headers.authorization !== `Bearer ${token}`) { send(response, 401, { code: 'UNAUTHORIZED' }); return true }
   const workspace = workspaceOf(request)
   if (!workspace) { send(response, 400, { code: 'INVALID_WORKSPACE' }); return true }
+  const artifactMatch = /^\/artifacts\/([0-9a-f-]{36})(\/file)?$/.exec(url.pathname)
+  if (artifactMatch) {
+    if (request.method !== 'GET') { send(response, 405, { code: 'METHOD_NOT_ALLOWED' }); return true }
+    const artifact = getArtifact(db, artifactMatch[1] ?? '')
+    if (!artifact || !getTask(db, workspace, artifact.taskId)) { send(response, 404, { code: 'NOT_FOUND' }); return true }
+    const actual = getSnapshot(db, artifact.actualId)
+    const original = getSnapshot(db, artifact.originalId)
+    if (!actual?.bytes || !original) throw new Error('MISSING_SNAPSHOT')
+    if (artifactMatch[2]) send(response, 200, { name: artifact.target, base64: artifactBytes(db, artifact).toString('base64') })
+    else send(response, 200, { ...artifact, original: { kind: original.kind, digest: original.id, base64: original.bytes?.toString('base64') ?? null }, actual: { digest: actual.id, base64: actual.bytes.toString('base64') }, diff: previewAction({ original, proposed: actual, target: artifact.target }) })
+    return true
+  }
   if (url.pathname === '/tasks') {
     if (request.method !== 'GET') send(response, 405, { code: 'METHOD_NOT_ALLOWED' })
     else send(response, 200, { tasks: listTasks(db, workspace) })
@@ -148,11 +162,14 @@ export async function handleTaskApi(db: DatabaseSync, request: IncomingMessage, 
     else send(response, 200, actionPayload(action))
     return true
   }
-  const match = /^\/tasks\/([0-9a-f-]{36})(\/events|\/questions|\/runs)?$/.exec(url.pathname)
+  const match = /^\/tasks\/([0-9a-f-]{36})(\/events|\/questions|\/runs|\/artifacts)?$/.exec(url.pathname)
   if (!match || request.method !== 'GET') { send(response, 404, { code: 'NOT_FOUND' }); return true }
   const taskId = match[1]
   if (!taskId) { send(response, 404, { code: 'NOT_FOUND' }); return true }
-  if (match[2] === '/runs') {
+  if (match[2] === '/artifacts') {
+    if (!getTask(db, workspace, taskId)) send(response, 404, { code: 'NOT_FOUND' })
+    else send(response, 200, { artifacts: listArtifacts(db, taskId) })
+  } else if (match[2] === '/runs') {
     if (!getTask(db, workspace, taskId)) send(response, 404, { code: 'NOT_FOUND' })
     else send(response, 200, { runs: getTaskRuns(db, workspace, taskId) })
   } else if (match[2] === '/questions') {

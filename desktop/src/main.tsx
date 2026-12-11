@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import type { HostStatus } from '../shared/host-status'
-import type { ActionView, TaskEvent, TaskSnapshot, WaitingQuestion } from '../shared/task-types'
+import type { ActionView, ArtifactView, TaskEvent, TaskSnapshot, WaitingQuestion } from '../shared/task-types'
 import { readRecentTaskId, saveRecentTaskId } from '../shared/recent-task'
 import { mergeEvents } from '../shared/event-feed'
 
@@ -19,6 +19,8 @@ function App(): React.JSX.Element {
   const [questions, setQuestions] = useState<WaitingQuestion[]>([])
   const [action, setAction] = useState<ActionView | null>(null)
   const [preview, setPreview] = useState('')
+  const [artifacts, setArtifacts] = useState<ArtifactView[]>([])
+  const [selectedArtifactId, setSelectedArtifactId] = useState('')
   const [busy, setBusy] = useState(false)
   const command = async (name: string, fields: Record<string, string>): Promise<void> => {
     if (busy || !workspace) return
@@ -71,7 +73,8 @@ function App(): React.JSX.Element {
       const actionId = actionEvent?.text.match(/[0-9a-f-]{36}/)?.[0]
       const nextAction = actionId ? await window.amp.getAction(workspace, actionId) : null
       const nextPreview = nextAction ? await window.amp.getActionPreview(workspace, nextAction.actionId) : ''
-      if (active) { setSelectedTask(task); setQuestions(pendingQuestions); setAction(nextAction); setPreview(nextPreview) }
+      const versions = await window.amp.listArtifacts(workspace, taskId)
+      if (active) { setSelectedTask(task); setQuestions(pendingQuestions); setAction(nextAction); setPreview(nextPreview); setArtifacts(versions) }
     }
     load().catch((error: unknown) => { if (active) setMessage(String(error)) })
     const timer = window.setInterval(() => { load().catch((error: unknown) => { if (active) setMessage(String(error)) }) }, 1500)
@@ -114,6 +117,7 @@ function App(): React.JSX.Element {
     {selectedTask && ['ready', 'running', 'waiting'].includes(selectedTask.status) && <button disabled={busy} onClick={() => { command('task.cancel', { taskId }).catch((error: unknown) => { setMessage(String(error)) }) }}>取消任务</button>}
     {selectedTask?.status === 'waiting' && <section><h2>等待处理</h2>{questions.map(question => <p key={question.id}>{question.text}</p>)}{action?.status === 'pending' && <p>等待审批：{action.target}</p>}</section>}
     {action && <section><h2>动作 {action.actionId}</h2><p>{action.target} · {action.status}</p>{action.result && <p role="status">处理结果：{action.result}</p>}<pre>{preview}</pre>{action.status === 'pending' && <><button disabled={busy} onClick={() => { command('action.approve', { actionId: action.actionId }).catch((error: unknown) => { setMessage(String(error)) }) }}>批准</button><button disabled={busy} onClick={() => { command('action.reject', { actionId: action.actionId }).catch((error: unknown) => { setMessage(String(error)) }) }}>拒绝</button></>}</section>}
+    <section><h2>成果版本</h2><ul>{artifacts.map(artifact => <li key={artifact.id}><button onClick={() => { setSelectedArtifactId(artifact.id) }}>版本 {artifact.version} · {artifact.target}</button></li>)}</ul>{selectedArtifactId && <p>成果 ID：{selectedArtifactId}</p>}</section>
     {latestEvent && <p>最新事件 #{latestEvent.seq}：{latestEvent.text}</p>}
     <h2>步骤时间线</h2>
     <ol>{events.map(event => <li key={event.seq}>#{event.seq} · {event.kind} · {event.text}</li>)}</ol>

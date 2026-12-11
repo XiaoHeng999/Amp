@@ -11,7 +11,7 @@ export interface Action {
   status: string; attemptCount: number; taskVersion: number; executionRunId: string | null; result: string | null
 }
 
-export function previewAction(action: Action): string {
+export function previewAction(action: Pick<Action, 'original' | 'proposed' | 'target'>): string {
   const old = action.original.bytes?.toString('utf8') ?? ''
   const next = action.proposed.bytes?.toString('utf8') ?? ''
   if (old === next && action.original.kind === 'bytes') return ''
