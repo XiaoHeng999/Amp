@@ -7,7 +7,10 @@ export interface CreateResult { taskId: string; version: number }
 
 export function createTask(db: DatabaseSync, workspace: string, requestId: string, goal: string, beforeCommit?: () => void): CreateResult {
   const receipt = db.prepare('SELECT task_id, goal FROM command_receipts WHERE workspace = ? AND request_id = ?').get(workspace, requestId)
-  if (receipt) return { taskId: String(receipt.task_id), version: 1 }
+  if (receipt) {
+    if (receipt.goal !== goal) throw new TaskConflictError()
+    return { taskId: String(receipt.task_id), version: 1 }
+  }
   const taskId = randomUUID()
   db.exec('BEGIN IMMEDIATE')
   try {
@@ -21,4 +24,9 @@ export function createTask(db: DatabaseSync, workspace: string, requestId: strin
     db.exec('ROLLBACK')
     throw error
   }
+}
+
+export class TaskConflictError extends Error {
+  readonly code = 'REQUEST_CONFLICT'
+  constructor() { super('Request ID was already used with a different goal') }
 }
