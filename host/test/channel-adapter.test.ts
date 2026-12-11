@@ -29,6 +29,23 @@ await test('07.09 invalid callback cannot create a command', () => {
   } finally { db.close(); rmSync(root, { recursive: true, force: true }) }
 })
 
+await test('07.10 duplicate platform message creates one task across restart', () => {
+  const root = mkdtempSync(join(tmpdir(), 'amp-channel-dedup-'))
+  let db = openDatabase(root)
+  try {
+    bindVerifiedAccount(db, 'im', 'user', 'amp-user', root, true)
+    const body = Buffer.from(JSON.stringify({ platform: 'im', accountId: 'user', conversationId: 'chat', messageId: 'same-id', text: 'hello' }))
+    const signature = createHmac('sha256', 'secret').update(body).digest('hex')
+    const first = receiveChannelText(db, body, signature, 'secret')
+    db.close()
+    db = openDatabase(root)
+    const second = receiveChannelText(db, body, signature, 'secret')
+    assert.equal(second.taskId, first.taskId)
+    assert.equal(db.prepare('SELECT COUNT(*) AS count FROM tasks').get()?.count, 1)
+    assert.equal(db.prepare('SELECT COUNT(*) AS count FROM channel_routes').get()?.count, 1)
+  } finally { db.close(); rmSync(root, { recursive: true, force: true }) }
+})
+
 await test('07.08 verified platform account resolves Amp identity and workspace', () => {
   const root = mkdtempSync(join(tmpdir(), 'amp-channel-account-'))
   const db = openDatabase(root)
