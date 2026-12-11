@@ -263,5 +263,21 @@ export function openDatabase(dataDir: string): DatabaseSync {
       db.exec('COMMIT')
     } catch (error) { db.exec('ROLLBACK'); throw error }
   }
+  if (!db.prepare('SELECT 1 FROM schema_migrations WHERE version = 23').get()) {
+    db.exec('BEGIN IMMEDIATE')
+    try {
+      db.exec(`CREATE TABLE schedule_triggers (
+        id TEXT PRIMARY KEY,
+        task_id TEXT NOT NULL REFERENCES tasks(id),
+        timezone TEXT NOT NULL,
+        trigger_at TEXT NOT NULL,
+        reason TEXT NOT NULL,
+        status TEXT NOT NULL CHECK (status IN ('pending', 'fired', 'skipped')),
+        outcome TEXT
+      )`)
+      db.exec('INSERT INTO schema_migrations (version) VALUES (23)')
+      db.exec('COMMIT')
+    } catch (error) { db.exec('ROLLBACK'); throw error }
+  }
   return db
 }
