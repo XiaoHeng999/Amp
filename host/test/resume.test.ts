@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { openDatabase } from '../src/storage/database.js'
 import { createTask } from '../src/tasks/task-service.js'
-import { cancelTask, finishRun, getWaitingQuestions, replyToQuestion, startRun, waitForQuestion } from '../src/tasks/resume-service.js'
+import { cancelTask, failRun, finishRun, getWaitingQuestions, replyToQuestion, startRun, waitForQuestion } from '../src/tasks/resume-service.js'
 import { fixedQuestion } from '../src/tasks/fixed-executor.js'
 import { startHost } from '../src/server.js'
 
@@ -166,6 +166,21 @@ await test('03.10 cancellation persists and rejects a late run result', async ()
     assert.equal(db.prepare('SELECT status FROM runs WHERE id = ?').get(first.runId)?.status, 'cancelled')
     assert.equal(db.prepare('SELECT status FROM tasks WHERE id = ?').get(taskId)?.status, 'cancelled')
     assert.throws(() => waitForQuestion(db, 'one', first.runId, fixedQuestion('Write report')), /RUN_NOT_ACTIVE/)
+    db.close()
+  } finally { await rm(dir, { recursive: true, force: true }) }
+})
+
+await test('03.11 executor failure leaves a queryable run and reason', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'amp-fail-'))
+  try {
+    const db = openDatabase(dir)
+    const { taskId } = createTask(db, 'one', 'create-1', 'fixture:fail')
+    const run = startRun(db, 'one', taskId, 'initial')
+    failRun(db, 'one', run.runId, 'FIXED_EXECUTOR_FAILURE')
+    const failed = db.prepare('SELECT status, result FROM runs WHERE id = ?').get(run.runId)
+    assert.equal(failed?.status, 'failed')
+    assert.equal(failed.result, 'FIXED_EXECUTOR_FAILURE')
+    assert.equal(db.prepare('SELECT kind FROM task_events WHERE task_id = ? ORDER BY seq DESC LIMIT 1').get(taskId)?.kind, 'run.failed')
     db.close()
   } finally { await rm(dir, { recursive: true, force: true }) }
 })

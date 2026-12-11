@@ -1,4 +1,5 @@
 export function fixedQuestion(goal: string): string {
+  if (goal === 'fixture:fail') throw new Error('FIXED_EXECUTOR_FAILURE')
   return `任务“${goal}”：请回复以“交付内容：”开头的报告正文。`
 }
 

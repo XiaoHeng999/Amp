@@ -127,3 +127,21 @@ export function cancelTask(db: DatabaseSync, workspace: string, taskId: string):
     return { taskId, version }
   } catch (error) { db.exec('ROLLBACK'); throw error }
 }
+
+export function failRun(db: DatabaseSync, workspace: string, runId: string, reason: string): { taskId: string; version: number } {
+  db.exec('BEGIN IMMEDIATE')
+  try {
+    const row = db.prepare(`SELECT r.status AS run_status, r.step_id, s.task_id, t.version
+      FROM runs r JOIN steps s ON s.id = r.step_id JOIN tasks t ON t.id = s.task_id
+      WHERE r.id = ? AND t.workspace = ?`).get(runId, workspace)
+    if (!row || row.run_status !== 'running') throw new Error('RUN_NOT_ACTIVE')
+    const taskId = String(row.task_id)
+    const version = Number(row.version) + 1
+    db.prepare("UPDATE runs SET status = 'failed', ended_at = ?, result = ? WHERE id = ?").run(new Date().toISOString(), reason, runId)
+    db.prepare("UPDATE steps SET status = 'failed', checkpoint = 'failed' WHERE id = ?").run(String(row.step_id))
+    db.prepare("UPDATE tasks SET status = 'failed', version = ? WHERE id = ?").run(version, taskId)
+    appendTaskEvent(db, taskId, 'run.failed', `Run ${runId} 失败：${reason}`)
+    db.exec('COMMIT')
+    return { taskId, version }
+  } catch (error) { db.exec('ROLLBACK'); throw error }
+}

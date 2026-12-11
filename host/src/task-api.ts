@@ -2,7 +2,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { DatabaseSync } from 'node:sqlite'
 import { createTask, getEvents, getTask, TaskConflictError } from './tasks/task-service.js'
 import { fixedQuestion } from './tasks/fixed-executor.js'
-import { cancelTask, finishRun, getWaitingQuestions, replyToQuestion, startRun, waitForQuestion } from './tasks/resume-service.js'
+import { cancelTask, failRun, finishRun, getWaitingQuestions, replyToQuestion, startRun, waitForQuestion } from './tasks/resume-service.js'
 
 function send(response: ServerResponse, status: number, data: unknown): void {
   response.writeHead(status).end(JSON.stringify(data))
@@ -41,8 +41,14 @@ export async function handleTaskApi(db: DatabaseSync, request: IncomingMessage, 
         const task = getTask(db, workspace, input.taskId)
         if (!task) { send(response, 404, { code: 'NOT_FOUND' }); return true }
         const run = startRun(db, workspace, input.taskId, 'user_start')
-        const waiting = waitForQuestion(db, workspace, run.runId, fixedQuestion(task.goal))
-        send(response, 200, { ...run, questionId: waiting.questionId })
+        try {
+          const waiting = waitForQuestion(db, workspace, run.runId, fixedQuestion(task.goal))
+          send(response, 200, { ...run, questionId: waiting.questionId })
+        } catch (error) {
+          const reason = error instanceof Error ? error.message : 'UNKNOWN_EXECUTOR_FAILURE'
+          failRun(db, workspace, run.runId, reason)
+          send(response, 200, { ...run, status: 'failed', reason })
+        }
       } else if (input.command === 'task.reply' && 'questionId' in input && typeof input.questionId === 'string' && 'answer' in input && typeof input.answer === 'string' && input.answer.length <= 10000) {
         const run = replyToQuestion(db, workspace, input.requestId, input.questionId, input.answer)
         if (db.prepare('SELECT status FROM runs WHERE id = ?').get(run.runId)?.status === 'running') finishRun(db, workspace, run.runId)
