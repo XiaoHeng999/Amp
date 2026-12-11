@@ -30,7 +30,14 @@ await test('05.06 Pi releases Run after durable proposal and approval works afte
         ? { type: 'toolCall' as const, id: 'read-1', name: 'read_file', arguments: { path: 'source.txt' } }
         : { type: 'toolCall' as const, id: 'write-1', name: 'propose_file', arguments: { path: 'notes.txt', content: '说明：原内容\n' } }],
       api: model.api, provider: model.provider, model: model.id, usage, stopReason: 'toolUse' as const, timestamp: Date.now() }
-      queueMicrotask(() => { stream.push({ type: 'done', reason: 'toolUse', message }) })
+      queueMicrotask(() => {
+        stream.push({ type: 'start', partial: { ...message, content: [] } })
+        if (calls === 1) {
+          const partial = { ...message, content: [{ type: 'text' as const, text: '读取' }] }
+          stream.push({ type: 'text_delta', contentIndex: 0, delta: '读取', partial })
+        }
+        stream.push({ type: 'done', reason: 'toolUse', message })
+      })
       return stream
     }
     const result = await runPi(db, dir, task.taskId, run.runId, 'owner', { provider: 'openai', model: 'gpt-4.1-mini', credentialRef: 'OPENAI_API_KEY', maxTurns: 3 }, fake)
@@ -38,6 +45,7 @@ await test('05.06 Pi releases Run after durable proposal and approval works afte
     assert.equal(calls, 2)
     assert.equal(readFileSync(join(dir, 'source.txt'), 'utf8'), '原内容\n')
     assert.equal(getEvents(db, dir, task.taskId, 0)?.some(event => event.kind === 'tool.read'), true)
+    assert.equal(getEvents(db, dir, task.taskId, 0)?.filter(event => event.kind === 'model.text.delta').map(event => event.text).join(''), '读取')
     db.close()
     db = openDatabase(dir)
     assert.equal(getAction(db, dir, result.actionId ?? '')?.status, 'pending')

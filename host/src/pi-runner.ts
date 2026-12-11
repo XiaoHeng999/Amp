@@ -8,6 +8,7 @@ import { piReadTool, piProposeTool } from './pi-tools.js'
 import { buildModelContext } from './tasks/model-context.js'
 import { ModelBudget } from './tasks/model-budget.js'
 import { failRun } from './tasks/resume-service.js'
+import { appendTaskEvent } from './storage/task-events.js'
 
 export async function runPi(db: DatabaseSync, workspace: string, taskId: string, runId: string, approver: string, config: ModelConfig, injectedStream?: StreamFn): Promise<{ status: 'waiting' | 'failed'; actionId?: string; reason?: string }> {
   const models = createModels()
@@ -24,6 +25,11 @@ export async function runPi(db: DatabaseSync, workspace: string, taskId: string,
     },
     finishTurn: () => budget.stopReason ? { action: 'end' } : undefined,
     toolExecution: 'sequential',
+  })
+  agent.subscribe(event => {
+    if (event.type === 'message_update' && event.assistantMessageEvent.type === 'text_delta') {
+      appendTaskEvent(db, taskId, 'model.text.delta', event.assistantMessageEvent.delta)
+    }
   })
   await agent.prompt(buildModelContext(db, workspace, runId))
   const action = db.prepare('SELECT id FROM actions WHERE run_id = ? AND status = ? ORDER BY rowid DESC LIMIT 1').get(runId, 'pending')
