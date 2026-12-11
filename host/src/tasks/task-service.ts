@@ -36,3 +36,9 @@ export function getTask(db: DatabaseSync, workspace: string, taskId: string): Ta
   if (!row) return null
   return { id: String(row.id), workspace: String(row.workspace), goal: String(row.goal), version: Number(row.version) }
 }
+
+export function getEvents(db: DatabaseSync, workspace: string, taskId: string, afterSeq: number): TaskEvent[] | null {
+  if (!getTask(db, workspace, taskId)) return null
+  const rows = db.prepare('SELECT task_id, seq, kind, text FROM task_events WHERE task_id = ? AND seq > ? ORDER BY seq').all(taskId, afterSeq)
+  return rows.map(row => ({ taskId: String(row.task_id), seq: Number(row.seq), kind: String(row.kind), text: String(row.text) }))
+}
