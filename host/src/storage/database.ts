@@ -111,5 +111,28 @@ export function openDatabase(dataDir: string): DatabaseSync {
       db.exec('COMMIT')
     } catch (error) { db.exec('ROLLBACK'); throw error }
   }
+  if (!db.prepare('SELECT 1 FROM schema_migrations WHERE version = 12').get()) {
+    db.exec('BEGIN IMMEDIATE')
+    try {
+      db.exec(`CREATE TABLE actions (
+        id TEXT PRIMARY KEY,
+        task_id TEXT NOT NULL REFERENCES tasks(id),
+        step_id TEXT NOT NULL REFERENCES steps(id),
+        run_id TEXT NOT NULL REFERENCES runs(id),
+        target TEXT NOT NULL,
+        original_id TEXT NOT NULL REFERENCES snapshots(id),
+        proposed_id TEXT NOT NULL REFERENCES snapshots(id),
+        approver TEXT NOT NULL,
+        expires_at TEXT NOT NULL,
+        status TEXT NOT NULL CHECK (status IN ('pending', 'rejected', 'expired', 'conflict', 'intent', 'completed', 'verify')),
+        attempt_count INTEGER NOT NULL DEFAULT 0,
+        result TEXT,
+        CHECK (attempt_count >= 0)
+      )`)
+      db.exec('CREATE INDEX actions_by_task ON actions(task_id)')
+      db.exec('INSERT INTO schema_migrations (version) VALUES (12)')
+      db.exec('COMMIT')
+    } catch (error) { db.exec('ROLLBACK'); throw error }
+  }
   return db
 }

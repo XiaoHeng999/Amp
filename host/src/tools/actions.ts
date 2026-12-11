@@ -1,0 +1,50 @@
+import { randomUUID } from 'node:crypto'
+import type { DatabaseSync } from 'node:sqlite'
+import { resolveWorkspaceTarget } from './file-tools.js'
+import { captureOriginal, getSnapshot, saveBytes, type Snapshot } from '../storage/snapshots.js'
+import { appendTaskEvent } from '../storage/task-events.js'
+
+export interface Action {
+  id: string; taskId: string; stepId: string; runId: string; target: string
+  original: Snapshot; proposed: Snapshot; approver: string; expiresAt: string
+  status: string; attemptCount: number; result: string | null
+}
+
+export function getAction(db: DatabaseSync, workspace: string, actionId: string): Action | null {
+  const row = db.prepare(`SELECT a.*, t.workspace FROM actions a JOIN tasks t ON t.id = a.task_id
+    WHERE a.id = ? AND t.workspace = ?`).get(actionId, workspace)
+  if (!row) return null
+  const original = getSnapshot(db, String(row.original_id))
+  const proposed = getSnapshot(db, String(row.proposed_id))
+  if (!original || !proposed) throw new Error('MISSING_SNAPSHOT')
+  return {
+    id: String(row.id), taskId: String(row.task_id), stepId: String(row.step_id), runId: String(row.run_id),
+    target: String(row.target), original, proposed, approver: String(row.approver), expiresAt: String(row.expires_at),
+    status: String(row.status), attemptCount: Number(row.attempt_count), result: row.result === null ? null : String(row.result),
+  }
+}
+
+export function proposeAction(db: DatabaseSync, workspace: string, runId: string, target: string, proposedBytes: Buffer, approver: string, expiresAt: string): Action {
+  if (!approver || !Number.isFinite(Date.parse(expiresAt)) || Date.parse(expiresAt) <= Date.now()) throw new Error('INVALID_REQUEST')
+  resolveWorkspaceTarget(workspace, target)
+  db.exec('BEGIN IMMEDIATE')
+  try {
+    const row = db.prepare(`SELECT r.step_id, r.status AS run_status, s.task_id, t.status AS task_status FROM runs r
+      JOIN steps s ON s.id = r.step_id JOIN tasks t ON t.id = s.task_id WHERE r.id = ? AND t.workspace = ?`).get(runId, workspace)
+    if (!row || row.run_status !== 'running' || row.task_status !== 'running') throw new Error('RUN_NOT_ACTIVE')
+    const original = captureOriginal(db, workspace, target)
+    const proposed = saveBytes(db, proposedBytes)
+    const id = randomUUID()
+    const taskId = String(row.task_id)
+    db.prepare(`INSERT INTO actions (id, task_id, step_id, run_id, target, original_id, proposed_id, approver, expires_at, status)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')`).run(id, taskId, String(row.step_id), runId, target, original.id, proposed.id, approver, expiresAt)
+    db.prepare("UPDATE runs SET status = 'waiting', ended_at = ?, result = 'approval' WHERE id = ?").run(new Date().toISOString(), runId)
+    db.prepare("UPDATE steps SET status = 'waiting', checkpoint = 'awaiting_approval' WHERE id = ?").run(String(row.step_id))
+    db.prepare("UPDATE tasks SET status = 'waiting', version = version + 1 WHERE id = ?").run(taskId)
+    appendTaskEvent(db, taskId, 'action.pending', `动作 ${id} 等待审批：${target}`)
+    db.exec('COMMIT')
+    const action = getAction(db, workspace, id)
+    if (!action) throw new Error('MISSING_ACTION')
+    return action
+  } catch (error) { db.exec('ROLLBACK'); throw error }
+}
