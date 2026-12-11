@@ -119,3 +119,19 @@ await test('03.07 duplicate reply returns the same receipt and creates one follo
     db.close()
   } finally { await rm(dir, { recursive: true, force: true }) }
 })
+
+await test('03.08 a new request cannot consume an old question or change task version', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'amp-reply-late-'))
+  try {
+    const db = openDatabase(dir)
+    const { taskId } = createTask(db, 'one', 'create-1', 'Write report')
+    const first = startRun(db, 'one', taskId, 'initial')
+    const { questionId } = waitForQuestion(db, 'one', first.runId, fixedQuestion('Write report'))
+    replyToQuestion(db, 'one', 'reply-1', questionId, '交付内容：正文')
+    const before = db.prepare('SELECT version FROM tasks WHERE id = ?').get(taskId)?.version
+    assert.throws(() => replyToQuestion(db, 'one', 'reply-2', questionId, '交付内容：其他'), /QUESTION_NOT_OPEN/)
+    assert.equal(db.prepare('SELECT version FROM tasks WHERE id = ?').get(taskId)?.version, before)
+    assert.equal(db.prepare('SELECT COUNT(*) AS count FROM runs').get()?.count, 2)
+    db.close()
+  } finally { await rm(dir, { recursive: true, force: true }) }
+})
