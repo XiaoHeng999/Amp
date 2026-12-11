@@ -28,3 +28,16 @@ export function discoverSkill(db: DatabaseSync, workspace: string, source: strin
   if (!skill) throw new Error('SKILL_NOT_FOUND')
   return skill
 }
+
+export function setSkillRegistration(db: DatabaseSync, workspace: string, id: string, enabled: boolean, scope: string): void {
+  if (scope !== 'workspace') {
+    if (!scope.startsWith('task:') || !db.prepare('SELECT 1 FROM tasks WHERE id = ? AND workspace = ?').get(scope.slice(5), workspace)) throw new Error('INVALID_SKILL_SCOPE')
+  }
+  const result = db.prepare('UPDATE skills SET enabled = ?, scope = ? WHERE id = ? AND workspace = ?').run(enabled ? 1 : 0, scope, id, workspace)
+  if (Number(result.changes) !== 1) throw new Error('SKILL_NOT_FOUND')
+}
+
+export function listSkillsForRun(db: DatabaseSync, workspace: string, taskId: string): SkillInfo[] {
+  const rows = db.prepare("SELECT id FROM skills WHERE workspace = ? AND enabled = 1 AND (scope = 'workspace' OR scope = ?) ORDER BY name").all(workspace, `task:${taskId}`)
+  return rows.map(row => getSkill(db, workspace, String(row.id))).filter((skill): skill is SkillInfo => skill !== null)
+}
