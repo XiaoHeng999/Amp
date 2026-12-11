@@ -173,5 +173,17 @@ export function openDatabase(dataDir: string): DatabaseSync {
       db.exec('COMMIT')
     } catch (error) { db.exec('ROLLBACK'); throw error }
   }
+  if (!db.prepare('SELECT 1 FROM schema_migrations WHERE version = 17').get()) {
+    db.exec('BEGIN IMMEDIATE')
+    try {
+      db.exec('ALTER TABLE runs ADD COLUMN model_provider TEXT')
+      db.exec('ALTER TABLE runs ADD COLUMN model_id TEXT')
+      db.exec('ALTER TABLE runs ADD COLUMN input_tokens INTEGER NOT NULL DEFAULT 0')
+      db.exec('ALTER TABLE runs ADD COLUMN output_tokens INTEGER NOT NULL DEFAULT 0')
+      db.exec('ALTER TABLE runs ADD COLUMN stop_reason TEXT')
+      db.exec('INSERT INTO schema_migrations (version) VALUES (17)')
+      db.exec('COMMIT')
+    } catch (error) { db.exec('ROLLBACK'); throw error }
+  }
   return db
 }

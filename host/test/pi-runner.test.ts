@@ -7,7 +7,7 @@ import { createAssistantMessageEventStream } from '@earendil-works/pi-ai'
 import type { StreamFn } from '@earendil-works/pi-agent-core'
 import { openDatabase } from '../src/storage/database.js'
 import { createTask, getEvents } from '../src/tasks/task-service.js'
-import { startRun } from '../src/tasks/resume-service.js'
+import { startRun, getTaskRuns } from '../src/tasks/resume-service.js'
 import { runPi } from '../src/pi-runner.js'
 import { approveAction, getAction } from '../src/tools/actions.js'
 
@@ -42,6 +42,7 @@ await test('05.06 Pi releases Run after durable proposal and approval works afte
     }
     const result = await runPi(db, dir, task.taskId, run.runId, 'owner', { provider: 'openai', model: 'gpt-4.1-mini', credentialRef: 'OPENAI_API_KEY', maxTurns: 3 }, fake)
     assert.equal(result.status, 'waiting')
+    assert.deepEqual(getTaskRuns(db, dir, task.taskId).map(item => [item.modelProvider, item.modelId, item.inputTokens, item.outputTokens, item.stopReason]), [['openai', 'gpt-4.1-mini', 20, 10, 'approval']])
     assert.equal(calls, 2)
     assert.equal(readFileSync(join(dir, 'source.txt'), 'utf8'), '原内容\n')
     assert.equal(getEvents(db, dir, task.taskId, 0)?.some(event => event.kind === 'tool.read'), true)

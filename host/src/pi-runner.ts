@@ -17,6 +17,7 @@ export async function runPi(db: DatabaseSync, workspace: string, taskId: string,
   if (!model) throw new Error('MODEL_NOT_FOUND')
   const credential = resolveModelCredential(config)
   const budget = new ModelBudget(config.maxTurns)
+  db.prepare('UPDATE runs SET model_provider = ?, model_id = ? WHERE id = ?').run(config.provider, config.model, runId)
   const agent = new Agent({
     initialState: { model, systemPrompt: 'You are working on an Amp task. Read the relevant workspace sample using read_file, then propose one exact file with propose_file. A proposal requires human approval. Do not claim the file has been written.', tools: [piReadTool(db, workspace, taskId, runId), piProposeTool(db, workspace, runId, approver)] },
     streamFn: (selected, context, options) => {
@@ -30,11 +31,18 @@ export async function runPi(db: DatabaseSync, workspace: string, taskId: string,
     if (event.type === 'message_update' && event.assistantMessageEvent.type === 'text_delta') {
       appendTaskEvent(db, taskId, 'model.text.delta', event.assistantMessageEvent.delta)
     }
+    if (event.type === 'message_end' && event.message.role === 'assistant') {
+      db.prepare('UPDATE runs SET input_tokens = input_tokens + ?, output_tokens = output_tokens + ? WHERE id = ?').run(event.message.usage.input, event.message.usage.output, runId)
+    }
   })
   await agent.prompt(buildModelContext(db, workspace, runId))
   const action = db.prepare('SELECT id FROM actions WHERE run_id = ? AND status = ? ORDER BY rowid DESC LIMIT 1').get(runId, 'pending')
-  if (action) return { status: 'waiting', actionId: String(action.id) }
+  if (action) {
+    db.prepare("UPDATE runs SET stop_reason = 'approval' WHERE id = ?").run(runId)
+    return { status: 'waiting', actionId: String(action.id) }
+  }
   const reason = agent.state.errorMessage ? 'MODEL_ERROR' : budget.stopReason ?? 'MODEL_NO_PROPOSAL'
   failRun(db, workspace, runId, reason)
+  db.prepare('UPDATE runs SET stop_reason = ? WHERE id = ?').run(reason, runId)
   return { status: 'failed', reason }
 }
