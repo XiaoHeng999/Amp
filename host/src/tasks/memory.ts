@@ -21,3 +21,8 @@ export function listMemories(db: DatabaseSync, workspace: string): Memory[] {
     id: String(row.id), workspace, sourceTaskId: String(row.source_task_id), content: String(row.content), createdAt: String(row.created_at),
   }))
 }
+
+export function deleteMemory(db: DatabaseSync, workspace: string, id: string): boolean {
+  const result = db.prepare('UPDATE memories SET deleted_at = ? WHERE id = ? AND workspace = ? AND deleted_at IS NULL').run(new Date().toISOString(), id, workspace)
+  return Number(result.changes) === 1
+}

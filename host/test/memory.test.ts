@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { openDatabase } from '../src/storage/database.js'
 import { createTask } from '../src/tasks/task-service.js'
-import { saveMemory, getMemory, listMemories } from '../src/tasks/memory.js'
+import { saveMemory, getMemory, listMemories, deleteMemory } from '../src/tasks/memory.js'
 import { startRun } from '../src/tasks/resume-service.js'
 import { buildModelContext } from '../src/tasks/model-context.js'
 
@@ -18,6 +18,20 @@ await test('07.16 memory persists source task and workspace scope', () => {
     db.close()
     db = openDatabase(root)
     assert.deepEqual(getMemory(db, root, memory.id), memory)
+  } finally { db.close(); rmSync(root, { recursive: true, force: true }) }
+})
+
+await test('07.18 deleted memory is absent from a new Run context', () => {
+  const root = mkdtempSync(join(tmpdir(), 'amp-memory-delete-'))
+  const db = openDatabase(root)
+  try {
+    const task = createTask(db, root, 'memory-delete', '新任务')
+    const memory = saveMemory(db, root, task.taskId, '不要再使用这条偏好')
+    assert.equal(deleteMemory(db, root, memory.id), true)
+    assert.equal(getMemory(db, root, memory.id), null)
+    const run = startRun(db, root, task.taskId, 'after-delete')
+    assert.doesNotMatch(buildModelContext(db, root, run.runId), /不要再使用这条偏好/)
+    assert.equal(deleteMemory(db, root, memory.id), false)
   } finally { db.close(); rmSync(root, { recursive: true, force: true }) }
 })
 
