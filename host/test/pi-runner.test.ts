@@ -58,3 +58,29 @@ await test('05.06 Pi releases Run after durable proposal and approval works afte
     rmSync(dir, { recursive: true, force: true })
   }
 })
+
+await test('05.08 model failure becomes a queryable Run failure without leaking provider details', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'amp-pi-error-'))
+  const previous = process.env.OPENAI_API_KEY
+  process.env.OPENAI_API_KEY = 'test-key'
+  const db = openDatabase(dir)
+  try {
+    const task = createTask(db, dir, 'pi-error-1', '写说明')
+    const run = startRun(db, dir, task.taskId, 'model')
+    const fake: StreamFn = model => {
+      const stream = createAssistantMessageEventStream()
+      const message = { role: 'assistant' as const, content: [], api: model.api, provider: model.provider, model: model.id, usage, stopReason: 'error' as const, errorMessage: 'private provider failure', timestamp: Date.now() }
+      queueMicrotask(() => { stream.push({ type: 'start', partial: message }); stream.push({ type: 'error', reason: 'error', error: message }) })
+      return stream
+    }
+    assert.deepEqual(await runPi(db, dir, task.taskId, run.runId, 'owner', { provider: 'openai', model: 'gpt-4.1-mini', credentialRef: 'OPENAI_API_KEY', maxTurns: 2 }, fake), { status: 'failed', reason: 'MODEL_ERROR' })
+    const failure = getEvents(db, dir, task.taskId, 0)?.find(event => event.kind === 'run.failed')
+    assert.match(failure?.text ?? '', /MODEL_ERROR/)
+    assert.doesNotMatch(failure?.text ?? '', /private provider failure/)
+  } finally {
+    db.close()
+    if (previous === undefined) delete process.env.OPENAI_API_KEY
+    else process.env.OPENAI_API_KEY = previous
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
