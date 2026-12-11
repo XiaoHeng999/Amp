@@ -33,8 +33,8 @@ await test('05.06 Pi releases Run after durable proposal and approval works afte
       queueMicrotask(() => {
         stream.push({ type: 'start', partial: { ...message, content: [] } })
         if (calls === 1) {
-          const partial = { ...message, content: [{ type: 'text' as const, text: '读取' }] }
-          stream.push({ type: 'text_delta', contentIndex: 0, delta: '读取', partial })
+          stream.push({ type: 'text_delta', contentIndex: 0, delta: '读', partial: { ...message, content: [{ type: 'text' as const, text: '读' }] } })
+          stream.push({ type: 'text_delta', contentIndex: 0, delta: '取', partial: { ...message, content: [{ type: 'text' as const, text: '读取' }] } })
         }
         stream.push({ type: 'done', reason: 'toolUse', message })
       })
