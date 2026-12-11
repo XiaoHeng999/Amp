@@ -3,11 +3,13 @@ import { readFileSync } from 'node:fs'
 import { basename } from 'node:path'
 import type { DatabaseSync } from 'node:sqlite'
 
-export interface SkillInfo { id: string; workspace: string; source: string; name: string; activeVersion: string; enabled: boolean; scope: string }
+export interface SkillInfo { id: string; workspace: string; source: string; name: string; description: string; activeVersion: string; enabled: boolean; scope: string }
 
 export function getSkill(db: DatabaseSync, workspace: string, id: string): SkillInfo | null {
-  const row = db.prepare('SELECT * FROM skills WHERE id = ? AND workspace = ?').get(id, workspace)
-  return row ? { id, workspace, source: String(row.source), name: String(row.name), activeVersion: String(row.active_version), enabled: row.enabled === 1, scope: String(row.scope) } : null
+  const row = db.prepare(`SELECT s.*, v.body FROM skills s JOIN skill_versions v ON v.skill_id = s.id AND v.version = s.active_version
+    WHERE s.id = ? AND s.workspace = ?`).get(id, workspace)
+  const description = row ? String(row.body).split('\n').map(line => line.trim()).find(line => line.length > 0 && !line.startsWith('#')) ?? '' : ''
+  return row ? { id, workspace, source: String(row.source), name: String(row.name), description, activeVersion: String(row.active_version), enabled: row.enabled === 1, scope: String(row.scope) } : null
 }
 
 export function discoverSkill(db: DatabaseSync, workspace: string, source: string, path: string): SkillInfo {
@@ -40,4 +42,27 @@ export function setSkillRegistration(db: DatabaseSync, workspace: string, id: st
 export function listSkillsForRun(db: DatabaseSync, workspace: string, taskId: string): SkillInfo[] {
   const rows = db.prepare("SELECT id FROM skills WHERE workspace = ? AND enabled = 1 AND (scope = 'workspace' OR scope = ?) ORDER BY name").all(workspace, `task:${taskId}`)
   return rows.map(row => getSkill(db, workspace, String(row.id))).filter((skill): skill is SkillInfo => skill !== null)
+}
+
+export interface SkillReference { skillId: string; version: string }
+
+export function listSkillReferences(db: DatabaseSync, workspace: string, runId: string): SkillReference[] {
+  return db.prepare(`SELECT ref.skill_id, ref.version FROM skill_run_refs ref
+    JOIN runs r ON r.id = ref.run_id JOIN steps s ON s.id = r.step_id JOIN tasks t ON t.id = s.task_id
+    WHERE ref.run_id = ? AND t.workspace = ? ORDER BY ref.skill_id`).all(runId, workspace).map(row => ({ skillId: String(row.skill_id), version: String(row.version) }))
+}
+
+export function loadSkillForRun(db: DatabaseSync, workspace: string, runId: string, skillId: string): { version: string; body: string } {
+  const run = db.prepare(`SELECT t.id AS task_id FROM runs r JOIN steps s ON s.id = r.step_id JOIN tasks t ON t.id = s.task_id
+    WHERE r.id = ? AND t.workspace = ?`).get(runId, workspace)
+  if (!run) throw new Error('RUN_NOT_FOUND')
+  const existing = listSkillReferences(db, workspace, runId).find(ref => ref.skillId === skillId)
+  const skill = getSkill(db, workspace, skillId)
+  if (!existing && (!skill?.enabled || (skill.scope !== 'workspace' && skill.scope !== `task:${String(run.task_id)}`))) throw new Error('SKILL_NOT_AVAILABLE')
+  const version = existing?.version ?? skill?.activeVersion
+  if (!version) throw new Error('SKILL_NOT_AVAILABLE')
+  const row = db.prepare('SELECT body FROM skill_versions WHERE skill_id = ? AND version = ?').get(skillId, version)
+  if (!row) throw new Error('SKILL_VERSION_NOT_FOUND')
+  db.prepare('INSERT OR IGNORE INTO skill_run_refs (run_id, skill_id, version) VALUES (?, ?, ?)').run(runId, skillId, version)
+  return { version, body: String(row.body) }
 }

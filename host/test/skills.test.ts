@@ -4,8 +4,9 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { openDatabase } from '../src/storage/database.js'
-import { discoverSkill, getSkill, setSkillRegistration, listSkillsForRun } from '../src/tasks/skills.js'
+import { discoverSkill, getSkill, setSkillRegistration, listSkillsForRun, loadSkillForRun, listSkillReferences } from '../src/tasks/skills.js'
 import { createTask } from '../src/tasks/task-service.js'
+import { startRun } from '../src/tasks/resume-service.js'
 
 await test('07.27 indexes SKILL.md name, source and immutable version', () => {
   const root = mkdtempSync(join(tmpdir(), 'amp-skill-'))
@@ -18,6 +19,24 @@ await test('07.27 indexes SKILL.md name, source and immutable version', () => {
     assert.equal(skill.source, 'project')
     assert.match(skill.activeVersion, /^[0-9a-f]{64}$/)
     assert.deepEqual(getSkill(db, root, skill.id), skill)
+  } finally { db.close(); rmSync(root, { recursive: true, force: true }) }
+})
+
+await test('07.29 new Run sees description until a pinned version is loaded', () => {
+  const root = mkdtempSync(join(tmpdir(), 'amp-skill-load-'))
+  const db = openDatabase(root)
+  try {
+    const path = join(root, 'SKILL.md')
+    writeFileSync(path, '# Writer\n\nWrite concise reports.\n\n## Private instructions\nUse precise citations.\n')
+    const skill = discoverSkill(db, root, 'project', path)
+    const task = createTask(db, root, 'skill-load', '写报告')
+    const run = startRun(db, root, task.taskId, 'skill')
+    const visible = listSkillsForRun(db, root, task.taskId)
+    assert.equal(visible[0]?.description, 'Write concise reports.')
+    assert.doesNotMatch(JSON.stringify(visible), /Use precise citations/)
+    const loaded = loadSkillForRun(db, root, run.runId, skill.id)
+    assert.match(loaded.body, /Use precise citations/)
+    assert.deepEqual(listSkillReferences(db, root, run.runId), [{ skillId: skill.id, version: skill.activeVersion }])
   } finally { db.close(); rmSync(root, { recursive: true, force: true }) }
 })
 

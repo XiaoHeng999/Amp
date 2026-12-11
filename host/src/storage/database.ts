@@ -344,5 +344,19 @@ export function openDatabase(dataDir: string): DatabaseSync {
       db.exec('COMMIT')
     } catch (error) { db.exec('ROLLBACK'); throw error }
   }
+  if (!db.prepare('SELECT 1 FROM schema_migrations WHERE version = 28').get()) {
+    db.exec('BEGIN IMMEDIATE')
+    try {
+      db.exec(`CREATE TABLE skill_run_refs (
+        run_id TEXT NOT NULL REFERENCES runs(id),
+        skill_id TEXT NOT NULL REFERENCES skills(id),
+        version TEXT NOT NULL,
+        PRIMARY KEY (run_id, skill_id),
+        FOREIGN KEY (skill_id, version) REFERENCES skill_versions(skill_id, version)
+      )`)
+      db.exec('INSERT INTO schema_migrations (version) VALUES (28)')
+      db.exec('COMMIT')
+    } catch (error) { db.exec('ROLLBACK'); throw error }
+  }
   return db
 }
