@@ -1,4 +1,4 @@
-import { parseCreateResult, parseEvents, parseTask, type ActionView, type ArtifactDetail, type ArtifactView, type BrowserResultView, type CodingTestReportView, type CreateResult, type CuaObservationView, type PreviewJobView, type TaskEvent, type TaskSnapshot, type WaitingQuestion } from '../shared/task-types'
+import { parseCreateResult, parseEvents, parseTask, type ActionView, type ArtifactDetail, type ArtifactView, type BrowserResultView, type CodingTestReportView, type CreateResult, type CuaObservationView, type PcbDeliveryView, type PreviewJobView, type TaskEvent, type TaskSnapshot, type WaitingQuestion } from '../shared/task-types'
 
 async function requestHost(url: string, workspace: string, token: string, path: string, init?: RequestInit): Promise<unknown> {
   const response = await fetch(`${url}${path}`, { ...init, headers: { 'x-amp-workspace': workspace, authorization: `Bearer ${token}`, ...init?.headers } })
@@ -125,6 +125,24 @@ export async function listRemoteCuaObservations(url: string, workspace: string, 
     if (!(item.afterId === null || typeof item.afterId === 'string') || !(item.afterBase64 === null || typeof item.afterBase64 === 'string')) throw new Error('Invalid CUA observation')
     return item as unknown as CuaObservationView
   })
+}
+
+function parsePcbDelivery(value: unknown): PcbDeliveryView {
+  const item = object(value)
+  if (typeof item.id !== 'string' || typeof item.taskId !== 'string' || typeof item.version !== 'number' || typeof item.previewBase64 !== 'string' || !Array.isArray(item.issues) || !Array.isArray(item.files)) throw new Error('Invalid PCB delivery')
+  const issues = item.issues.map((value: unknown) => { const issue = object(value); if (typeof issue.code !== 'string' || typeof issue.detail !== 'string') throw new Error('Invalid PCB issue'); return { code: issue.code, detail: issue.detail } })
+  const files = item.files.map((value: unknown) => { const file = object(value); if (typeof file.name !== 'string' || typeof file.base64 !== 'string') throw new Error('Invalid PCB file'); return { name: file.name, base64: file.base64 } })
+  return { id: item.id, taskId: item.taskId, version: item.version, previewBase64: item.previewBase64, issues, files }
+}
+
+export async function listRemotePcbDeliveries(url: string, workspace: string, token: string, taskId: string): Promise<PcbDeliveryView[]> {
+  const body = object(await requestHost(url, workspace, token, `/tasks/${encodeURIComponent(taskId)}/pcb-deliveries`))
+  if (!Array.isArray(body.deliveries)) throw new Error('Invalid PCB deliveries')
+  return body.deliveries.map(parsePcbDelivery)
+}
+
+export async function getRemotePcbDelivery(url: string, workspace: string, token: string, id: string): Promise<PcbDeliveryView> {
+  return parsePcbDelivery(await requestHost(url, workspace, token, `/pcb-deliveries/${encodeURIComponent(id)}`))
 }
 
 export async function getRemoteArtifact(url: string, workspace: string, token: string, artifactId: string): Promise<ArtifactDetail | null> {

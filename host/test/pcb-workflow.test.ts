@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, rmSync, writeFileSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { checkPcbRules, readPcbProject, snapshotPcbProject, renderPcbSvg } from '../src/tasks/pcb-workflow.js'
+import { checkPcbRules, listPcbDeliveries, readPcbProject, registerPcbDelivery, snapshotPcbProject, renderPcbSvg } from '../src/tasks/pcb-workflow.js'
 import { openDatabase } from '../src/storage/database.js'
 import { createTask } from '../src/tasks/task-service.js'
 import { createPreviewJob, getPreviewJob, runPreviewJob } from '../src/tasks/preview-jobs.js'
@@ -15,6 +15,25 @@ await test('08.25 KiCad reader lists board and project files needed for the samp
     writeFileSync(join(dir, 'sample.kicad_pro'), '{}')
     assert.deepEqual(readPcbProject(dir, 'sample').files, ['sample.kicad_pcb', 'sample.kicad_pro'])
   } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
+await test('08.29 corrected and original PCB deliveries retain their own report and board', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'amp-pcb-'))
+  const db = openDatabase(dir)
+  try {
+    writeFileSync(join(dir, 'sample.kicad_pro'), '{}')
+    writeFileSync(join(dir, 'sample.kicad_pcb'), '(kicad_pcb (version 20211014) (generator pcbnew))')
+    const old = snapshotPcbProject(readPcbProject(dir, 'sample'), join(dir, 'versions'), 1)
+    writeFileSync(join(dir, 'sample.kicad_pcb'), '(kicad_pcb (version 20211014) (gr_rect (start 0 0) (end 10 10) (layer "Edge.Cuts")))')
+    const next = snapshotPcbProject(readPcbProject(dir, 'sample'), join(dir, 'versions'), 2)
+    const { taskId } = createTask(db, dir, 'pcb-delivery', 'deliver boards')
+    registerPcbDelivery(db, taskId, old)
+    registerPcbDelivery(db, taskId, next)
+    const deliveries = listPcbDeliveries(db, taskId)
+    assert.deepEqual(deliveries.map(item => [item.version, item.issues.length]), [[2, 0], [1, 1]])
+    assert.match(deliveries[1]?.files.find(file => file.name === 'sample.kicad_pcb')?.bytes.toString() ?? '', /generator pcbnew/)
+    assert.notEqual(deliveries[0]?.preview.toString(), deliveries[1]?.preview.toString())
+  } finally { db.close(); rmSync(dir, { recursive: true, force: true }) }
 })
 
 await test('08.28 known missing-outline board reports the expected rule violation', () => {

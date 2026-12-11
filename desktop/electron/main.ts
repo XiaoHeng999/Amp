@@ -8,7 +8,7 @@ import { launchHost, waitForHost, stopHost } from './host-process'
 import type { ChildProcess } from 'node:child_process'
 
 import type { HostStatus } from '../shared/host-status'
-import { createRemoteTask, getRemoteAction, getRemoteActionPreview, getRemoteArtifact, getRemoteArtifactFile, getRemoteEvents, getRemotePreviewProject, getRemoteQuestions, getRemoteTask, listRemoteArtifacts, listRemoteBrowserResults, listRemoteCuaObservations, listRemotePreviews, listRemoteTestReports, listRemoteTasks, sendRemoteCommand } from './task-client'
+import { createRemoteTask, getRemoteAction, getRemoteActionPreview, getRemoteArtifact, getRemoteArtifactFile, getRemoteEvents, getRemotePcbDelivery, getRemotePreviewProject, getRemoteQuestions, getRemoteTask, listRemoteArtifacts, listRemoteBrowserResults, listRemoteCuaObservations, listRemotePcbDeliveries, listRemotePreviews, listRemoteTestReports, listRemoteTasks, sendRemoteCommand } from './task-client'
 
 let status: HostStatus = { state: 'starting' }
 ipcMain.handle('amp:host-status', () => status)
@@ -63,6 +63,24 @@ ipcMain.handle('amp:open-preview-project', async (_event, workspace: unknown, jo
 ipcMain.handle('amp:list-test-reports', async (_event, workspace: string, taskId: string) => listRemoteTestReports(hostUrl(), workspace, hostToken, taskId))
 ipcMain.handle('amp:list-browser-results', async (_event, workspace: string, taskId: string) => listRemoteBrowserResults(hostUrl(), workspace, hostToken, taskId))
 ipcMain.handle('amp:list-cua-observations', async (_event, workspace: string, taskId: string) => listRemoteCuaObservations(hostUrl(), workspace, hostToken, taskId))
+ipcMain.handle('amp:list-pcb-deliveries', async (_event, workspace: string, taskId: string) => listRemotePcbDeliveries(hostUrl(), workspace, hostToken, taskId))
+ipcMain.handle('amp:open-pcb-project', async (_event, workspace: unknown, deliveryId: unknown) => {
+  if (typeof workspace !== 'string' || !workspace || typeof deliveryId !== 'string' || !/^[0-9a-f-]{36}$/.test(deliveryId)) throw new Error('Invalid PCB delivery request')
+  const delivery = await getRemotePcbDelivery(hostUrl(), workspace, hostToken, deliveryId)
+  const dir = path.join(app.getPath('userData'), 'pcb-deliveries', deliveryId)
+  await mkdir(dir, { recursive: true })
+  for (const file of delivery.files) {
+    const target = path.resolve(dir, file.name)
+    const part = path.relative(dir, target)
+    if (!part || part === '..' || part.startsWith(`..${path.sep}`) || path.isAbsolute(part)) throw new Error('Invalid PCB file path')
+    await mkdir(path.dirname(target), { recursive: true })
+    await writeFile(target, Buffer.from(file.base64, 'base64'))
+  }
+  const board = delivery.files.find(file => file.name.endsWith('.kicad_pcb'))
+  if (!board) throw new Error('PCB board missing')
+  const failure = await shell.openPath(path.join(dir, board.name))
+  if (failure) throw new Error(failure)
+})
 ipcMain.handle('amp:get-artifact', async (_event, workspace: string, artifactId: string) => getRemoteArtifact(hostUrl(), workspace, hostToken, artifactId))
 ipcMain.handle('amp:open-artifact', async (_event, workspace: unknown, artifactId: unknown) => {
   if (typeof workspace !== 'string' || !workspace || typeof artifactId !== 'string' || !/^[0-9a-f-]{36}$/.test(artifactId)) throw new Error('Invalid artifact request')

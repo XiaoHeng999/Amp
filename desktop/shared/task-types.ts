@@ -9,6 +9,7 @@ export interface PreviewJobView { id: string; projectVersion: number; status: st
 export interface CodingTestReportView { id: string; taskId: string; changeSetId: string; exitCode: number | null; stdout: string; stderr: string; failures: string[]; diff: string }
 export interface BrowserResultView { id: string; taskId: string; sourceUrl: string; resultUrl: string; screenshotId: string; base64: string }
 export interface CuaObservationView { runId: string; windowId: string; windowTitle: string; beforeId: string; beforeBase64: string; afterId: string | null; afterBase64: string | null }
+export interface PcbDeliveryView { id: string; taskId: string; version: number; previewBase64: string; issues: { code: string; detail: string }[]; files: { name: string; base64: string }[] }
 
 function record(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -48,6 +49,8 @@ export interface TaskBridge {
   listTestReports: (workspace: string, taskId: string) => Promise<CodingTestReportView[]>
   listBrowserResults: (workspace: string, taskId: string) => Promise<BrowserResultView[]>
   listCuaObservations: (workspace: string, taskId: string) => Promise<CuaObservationView[]>
+  listPcbDeliveries: (workspace: string, taskId: string) => Promise<PcbDeliveryView[]>
+  openPcbProject: (workspace: string, deliveryId: string) => Promise<void>
   getArtifact: (workspace: string, artifactId: string) => Promise<ArtifactDetail | null>
   openArtifact: (workspace: string, artifactId: string) => Promise<void>
 }

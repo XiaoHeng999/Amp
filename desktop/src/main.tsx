@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import type { HostStatus } from '../shared/host-status'
-import type { ActionView, ArtifactDetail, ArtifactView, BrowserResultView, CodingTestReportView, CuaObservationView, PreviewJobView, TaskEvent, TaskSnapshot, WaitingQuestion } from '../shared/task-types'
+import type { ActionView, ArtifactDetail, ArtifactView, BrowserResultView, CodingTestReportView, CuaObservationView, PcbDeliveryView, PreviewJobView, TaskEvent, TaskSnapshot, WaitingQuestion } from '../shared/task-types'
 import { readRecentTaskId, saveRecentTaskId } from '../shared/recent-task'
 import { mergeEvents } from '../shared/event-feed'
 import { archivePreview, selectPreviewVersion, type PreviewSelection } from '../shared/preview-selection'
@@ -26,10 +26,12 @@ function App(): React.JSX.Element {
   const [testReports, setTestReports] = useState<CodingTestReportView[]>([])
   const [browserResults, setBrowserResults] = useState<BrowserResultView[]>([])
   const [cuaObservations, setCuaObservations] = useState<CuaObservationView[]>([])
+  const [pcbDeliveries, setPcbDeliveries] = useState<PcbDeliveryView[]>([])
+  const [selectedPcbDeliveryId, setSelectedPcbDeliveryId] = useState('')
   const [selectedBrowserResultId, setSelectedBrowserResultId] = useState('')
   const [selectedReportId, setSelectedReportId] = useState('')
   const [previewSelection, setPreviewSelection] = useState<PreviewSelection>({ selectedVersion: 1, byVersion: {} })
-  useEffect(() => { setPreviewJobs([]); setPreviewSelection({ selectedVersion: 1, byVersion: {} }); setTestReports([]); setSelectedReportId(''); setBrowserResults([]); setSelectedBrowserResultId(''); setCuaObservations([]) }, [taskId])
+  useEffect(() => { setPreviewJobs([]); setPreviewSelection({ selectedVersion: 1, byVersion: {} }); setTestReports([]); setSelectedReportId(''); setBrowserResults([]); setSelectedBrowserResultId(''); setCuaObservations([]); setPcbDeliveries([]); setSelectedPcbDeliveryId('') }, [taskId])
   const [selectedArtifactId, setSelectedArtifactId] = useState('')
   const [artifactDetail, setArtifactDetail] = useState<ArtifactDetail | null>(null)
   useEffect(() => {
@@ -92,9 +94,9 @@ function App(): React.JSX.Element {
       const actionId = actionEvent?.text.match(/[0-9a-f-]{36}/)?.[0]
       const nextAction = actionId ? await window.amp.getAction(workspace, actionId) : null
       const nextPreview = nextAction ? await window.amp.getActionPreview(workspace, nextAction.actionId) : ''
-      const [versions, jobs, reports, results, observations] = await Promise.all([window.amp.listArtifacts(workspace, taskId), window.amp.listPreviews(workspace, taskId), window.amp.listTestReports(workspace, taskId), window.amp.listBrowserResults(workspace, taskId), window.amp.listCuaObservations(workspace, taskId)])
+      const [versions, jobs, reports, results, observations, boards] = await Promise.all([window.amp.listArtifacts(workspace, taskId), window.amp.listPreviews(workspace, taskId), window.amp.listTestReports(workspace, taskId), window.amp.listBrowserResults(workspace, taskId), window.amp.listCuaObservations(workspace, taskId), window.amp.listPcbDeliveries(workspace, taskId)])
       if (active) {
-        setSelectedTask(task); setQuestions(pendingQuestions); setAction(nextAction); setPreview(nextPreview); setArtifacts(versions); setPreviewJobs(jobs); setTestReports(reports); setBrowserResults(results); setCuaObservations(observations)
+        setSelectedTask(task); setQuestions(pendingQuestions); setAction(nextAction); setPreview(nextPreview); setArtifacts(versions); setPreviewJobs(jobs); setTestReports(reports); setBrowserResults(results); setCuaObservations(observations); setPcbDeliveries(boards)
         setPreviewSelection(current => jobs.reduce((state, job) => job.status === 'completed' && job.resultId ? archivePreview(state, { jobId: job.id, projectVersion: job.projectVersion, resultId: job.resultId }) : state, current))
       }
     }
@@ -143,6 +145,7 @@ function App(): React.JSX.Element {
     <section><h2>项目测试报告</h2><ul>{testReports.map(report => <li key={report.id}><button type="button" onClick={() => { setSelectedReportId(report.id) }}>变更集 {report.changeSetId} · 退出码 {report.exitCode ?? '无'}</button></li>)}</ul>{testReports.filter(report => report.id === selectedReportId).map(report => <div key={report.id}><p>报告 ID：{report.id}</p><pre>{report.failures.join('\n')}</pre><pre>{report.diff}</pre></div>)}</section>
     <section><h2>浏览器结果</h2><ul>{browserResults.map(result => <li key={result.id}><button type="button" onClick={() => { setSelectedBrowserResultId(result.id) }}>{result.resultUrl}</button></li>)}</ul>{browserResults.filter(result => result.id === selectedBrowserResultId).map(result => <div key={result.id}><p>来源：{result.sourceUrl}</p><img src={`data:image/png;base64,${result.base64}`} alt="提交结果页面快照" /></div>)}</section>
     <section><h2>窗口操作截图</h2>{cuaObservations.map(observation => <div key={observation.runId}><p>Run {observation.runId} · {observation.windowTitle}</p><img src={`data:image/png;base64,${observation.beforeBase64}`} alt="输入前窗口" />{observation.afterBase64 && <img src={`data:image/png;base64,${observation.afterBase64}`} alt="输入后窗口" />}</div>)}</section>
+    <section><h2>PCB 交付</h2><ul>{pcbDeliveries.map(delivery => <li key={delivery.id}><button type="button" onClick={() => { setSelectedPcbDeliveryId(delivery.id) }}>版本 {delivery.version} · {delivery.issues.length} 个问题</button></li>)}</ul>{pcbDeliveries.filter(delivery => delivery.id === selectedPcbDeliveryId).map(delivery => <div key={delivery.id}><img src={`data:image/svg+xml;base64,${delivery.previewBase64}`} alt={`板图版本 ${delivery.version}`} /><ul>{delivery.issues.map(issue => <li key={issue.code}>{issue.code}：{issue.detail}</li>)}</ul><button type="button" onClick={() => { window.amp.openPcbProject(workspace, delivery.id).catch((error: unknown) => { setMessage(String(error)) }) }}>打开此版本工程</button></div>)}</section>
     <section><h2>成果版本</h2><ul>{artifacts.map(artifact => <li key={artifact.id}><button onClick={() => { setSelectedArtifactId(artifact.id) }}>版本 {artifact.version} · {artifact.target}</button></li>)}</ul>{artifactDetail && <><p>成果 ID：{artifactDetail.id} · 动作：{artifactDetail.actionId}</p><pre>{artifactDetail.diff}</pre><button onClick={() => { window.amp.openArtifact(workspace, artifactDetail.id).catch((error: unknown) => { setMessage(String(error)) }) }}>打开此版本文件</button></>}</section>
     {latestEvent && <p>最新事件 #{latestEvent.seq}：{latestEvent.text}</p>}
     <h2>步骤时间线</h2>

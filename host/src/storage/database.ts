@@ -458,5 +458,23 @@ export function openDatabase(dataDir: string): DatabaseSync {
     )`)
     db.exec('INSERT INTO schema_migrations (version) VALUES (36)')
   }
+  if (!db.prepare('SELECT 1 FROM schema_migrations WHERE version = 37').get()) {
+    db.exec(`CREATE TABLE pcb_deliveries (
+      id TEXT PRIMARY KEY,
+      task_id TEXT NOT NULL REFERENCES tasks(id),
+      version INTEGER NOT NULL,
+      preview_id TEXT NOT NULL REFERENCES snapshots(id),
+      report_json TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      UNIQUE (task_id, version)
+    )`)
+    db.exec(`CREATE TABLE pcb_delivery_files (
+      delivery_id TEXT NOT NULL REFERENCES pcb_deliveries(id),
+      name TEXT NOT NULL,
+      snapshot_id TEXT NOT NULL REFERENCES snapshots(id),
+      PRIMARY KEY (delivery_id, name)
+    )`)
+    db.exec('INSERT INTO schema_migrations (version) VALUES (37)')
+  }
   return db
 }

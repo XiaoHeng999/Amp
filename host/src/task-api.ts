@@ -16,6 +16,7 @@ import { getPreviewJob, listPreviewJobs } from './tasks/preview-jobs.js'
 import { listCodingTestReports } from './tasks/coding-change-sets.js'
 import { listBrowserResults } from './tasks/browser-results.js'
 import { listCuaObservations } from './tasks/cua-observations.js'
+import { listPcbDeliveries, type PcbDelivery } from './tasks/pcb-workflow.js'
 
 function send(response: ServerResponse, status: number, data: unknown): void {
   response.writeHead(status).end(JSON.stringify(data))
@@ -40,6 +41,10 @@ function actionPayload(action: Action): object {
   }
 }
 
+function pcbPayload(delivery: PcbDelivery): object {
+  return { id: delivery.id, taskId: delivery.taskId, version: delivery.version, previewBase64: delivery.preview.toString('base64'), issues: delivery.issues, files: delivery.files.map(file => ({ name: file.name, base64: file.bytes.toString('base64') })) }
+}
+
 async function readJson(request: IncomingMessage): Promise<unknown> {
   let body = ''
   for await (const chunk of request) {
@@ -61,10 +66,20 @@ function workspaceAllowed(workspace: string, root: string | undefined): boolean 
 
 export async function handleTaskApi(db: DatabaseSync, request: IncomingMessage, response: ServerResponse, token?: string, workspaceRoot?: string, modelConfig?: ModelConfig, modelCandidates: ModelConfig[] = []): Promise<boolean> {
   const url = new URL(request.url ?? '/', 'http://127.0.0.1')
-  if (url.pathname !== '/commands' && url.pathname !== '/tasks' && !url.pathname.startsWith('/tasks/') && !url.pathname.startsWith('/actions/') && !url.pathname.startsWith('/artifacts/') && !url.pathname.startsWith('/preview-jobs/')) return false
+  if (url.pathname !== '/commands' && url.pathname !== '/tasks' && !url.pathname.startsWith('/tasks/') && !url.pathname.startsWith('/actions/') && !url.pathname.startsWith('/artifacts/') && !url.pathname.startsWith('/preview-jobs/') && !url.pathname.startsWith('/pcb-deliveries/')) return false
   if (token && request.headers.authorization !== `Bearer ${token}`) { send(response, 401, { code: 'UNAUTHORIZED' }); return true }
   const workspace = workspaceOf(request)
   if (!workspace) { send(response, 400, { code: 'INVALID_WORKSPACE' }); return true }
+  const pcbMatch = /^\/pcb-deliveries\/([0-9a-f-]{36})$/.exec(url.pathname)
+  if (pcbMatch) {
+    if (request.method !== 'GET') { send(response, 405, { code: 'METHOD_NOT_ALLOWED' }); return true }
+    const row = db.prepare('SELECT task_id FROM pcb_deliveries WHERE id = ?').get(pcbMatch[1] ?? '')
+    const taskId = row ? String(row.task_id) : ''
+    const delivery = taskId && getTask(db, workspace, taskId) ? listPcbDeliveries(db, taskId).find(item => item.id === pcbMatch[1]) : null
+    if (!delivery) send(response, 404, { code: 'NOT_FOUND' })
+    else send(response, 200, pcbPayload(delivery))
+    return true
+  }
   const previewProjectMatch = /^\/preview-jobs\/([0-9a-f-]{36})\/project$/.exec(url.pathname)
   if (previewProjectMatch) {
     if (request.method !== 'GET') { send(response, 405, { code: 'METHOD_NOT_ALLOWED' }); return true }
@@ -182,11 +197,14 @@ export async function handleTaskApi(db: DatabaseSync, request: IncomingMessage, 
     else send(response, 200, actionPayload(action))
     return true
   }
-  const match = /^\/tasks\/([0-9a-f-]{36})(\/events|\/questions|\/runs|\/artifacts|\/previews|\/test-reports|\/browser-results|\/cua-observations)?$/.exec(url.pathname)
+  const match = /^\/tasks\/([0-9a-f-]{36})(\/events|\/questions|\/runs|\/artifacts|\/previews|\/test-reports|\/browser-results|\/cua-observations|\/pcb-deliveries)?$/.exec(url.pathname)
   if (!match || request.method !== 'GET') { send(response, 404, { code: 'NOT_FOUND' }); return true }
   const taskId = match[1]
   if (!taskId) { send(response, 404, { code: 'NOT_FOUND' }); return true }
-  if (match[2] === '/cua-observations') {
+  if (match[2] === '/pcb-deliveries') {
+    if (!getTask(db, workspace, taskId)) send(response, 404, { code: 'NOT_FOUND' })
+    else send(response, 200, { deliveries: listPcbDeliveries(db, taskId).map(pcbPayload) })
+  } else if (match[2] === '/cua-observations') {
     if (!getTask(db, workspace, taskId)) send(response, 404, { code: 'NOT_FOUND' })
     else send(response, 200, { observations: listCuaObservations(db, taskId).map(item => ({ runId: item.runId, windowId: item.windowId, windowTitle: item.windowTitle, beforeId: item.beforeId, beforeBase64: item.before.toString('base64'), afterId: item.afterId, afterBase64: item.after?.toString('base64') ?? null })) })
   } else if (match[2] === '/browser-results') {

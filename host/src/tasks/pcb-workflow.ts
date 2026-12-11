@@ -1,5 +1,8 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, realpathSync, statSync, constants } from 'node:fs'
 import { createHash } from 'node:crypto'
+import { randomUUID } from 'node:crypto'
+import type { DatabaseSync } from 'node:sqlite'
+import { getSnapshot, saveBytes } from '../storage/snapshots.js'
 import { dirname, isAbsolute, join, relative, sep } from 'node:path'
 
 export interface PcbProject { root: string; stem: string; board: string; files: string[] }
@@ -47,7 +50,7 @@ export function renderPcbSvg(boardBytes: Buffer): Buffer {
   const board = boardBytes.toString('utf8')
   if (!/^\s*\(kicad_pcb\s/.test(board)) throw new Error('INVALID_KICAD_BOARD')
   const rectangles = [...board.matchAll(/\(gr_rect\s+\(start\s+(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\)\s+\(end\s+(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\)[^\n]*?\(layer\s+"Edge\.Cuts"\)/g)]
-  if (rectangles.length === 0) throw new Error('BOARD_OUTLINE_NOT_FOUND')
+  if (rectangles.length === 0) return Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text x="5" y="50">No Edge.Cuts outline</text></svg>')
   const shapes = rectangles.map(match => {
     const [x1, y1, x2, y2] = match.slice(1, 5).map(Number)
     if (x1 === undefined || y1 === undefined || x2 === undefined || y2 === undefined) throw new Error('INVALID_BOARD_OUTLINE')
@@ -65,4 +68,44 @@ export function checkPcbRules(snapshot: PcbSnapshot): PcbRuleIssue[] {
   const issues: PcbRuleIssue[] = []
   if (!/\(gr_rect\s+\(start\s+[-\d.]+\s+[-\d.]+\)\s+\(end\s+[-\d.]+\s+[-\d.]+\)[^\n]*?\(layer\s+"Edge\.Cuts"\)/.test(text)) issues.push({ code: 'MISSING_BOARD_OUTLINE', detail: 'No Edge.Cuts rectangle found' })
   return issues
+}
+
+export interface PcbDelivery { id: string; taskId: string; version: number; preview: Buffer; issues: PcbRuleIssue[]; files: { name: string; bytes: Buffer }[] }
+
+export function registerPcbDelivery(db: DatabaseSync, taskId: string, snapshot: PcbSnapshot): PcbDelivery {
+  if (!db.prepare('SELECT 1 FROM tasks WHERE id = ?').get(taskId)) throw new Error('TASK_NOT_FOUND')
+  const board = snapshot.files.find(file => file.endsWith('.kicad_pcb'))
+  if (!board) throw new Error('PCB_BOARD_MISSING')
+  const preview = saveBytes(db, renderPcbSvg(readFileSync(join(snapshot.path, board))))
+  const issues = checkPcbRules(snapshot)
+  const id = randomUUID()
+  db.exec('BEGIN IMMEDIATE')
+  try {
+    db.prepare('INSERT INTO pcb_deliveries (id, task_id, version, preview_id, report_json, created_at) VALUES (?, ?, ?, ?, ?, ?)').run(id, taskId, snapshot.version, preview.id, JSON.stringify(issues), new Date().toISOString())
+    for (const name of snapshot.files) {
+      const content = saveBytes(db, readFileSync(join(snapshot.path, name)))
+      db.prepare('INSERT INTO pcb_delivery_files (delivery_id, name, snapshot_id) VALUES (?, ?, ?)').run(id, name, content.id)
+    }
+    db.exec('COMMIT')
+  } catch (error) { db.exec('ROLLBACK'); throw error }
+  const result = listPcbDeliveries(db, taskId).find(item => item.id === id)
+  if (!result) throw new Error('PCB_DELIVERY_NOT_FOUND')
+  return result
+}
+
+export function listPcbDeliveries(db: DatabaseSync, taskId: string): PcbDelivery[] {
+  return db.prepare('SELECT * FROM pcb_deliveries WHERE task_id = ? ORDER BY version DESC').all(taskId).map(row => {
+    const preview = getSnapshot(db, String(row.preview_id))?.bytes
+    if (!preview) throw new Error('PCB_PREVIEW_MISSING')
+    const parsed: unknown = JSON.parse(String(row.report_json))
+    if (!Array.isArray(parsed)) throw new Error('INVALID_PCB_REPORT')
+    const items: unknown[] = parsed
+    if (items.some(value => typeof value !== 'object' || value === null || !('code' in value) || typeof value.code !== 'string' || !('detail' in value) || typeof value.detail !== 'string')) throw new Error('INVALID_PCB_REPORT')
+    const files = db.prepare('SELECT * FROM pcb_delivery_files WHERE delivery_id = ? ORDER BY name').all(String(row.id)).map(file => {
+      const bytes = getSnapshot(db, String(file.snapshot_id))?.bytes
+      if (!bytes) throw new Error('PCB_FILE_MISSING')
+      return { name: String(file.name), bytes }
+    })
+    return { id: String(row.id), taskId, version: Number(row.version), preview, issues: parsed as PcbRuleIssue[], files }
+  })
 }
