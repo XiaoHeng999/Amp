@@ -74,3 +74,28 @@ await test('08.11 filling a field does not submit the form', async () => {
     await sessions.close()
   } finally { await browser.close(); await new Promise<void>(resolve => { server.close(() => resolve()) }) }
 })
+
+await test('08.12 rejected submission does nothing and approved identical form submits once', async () => {
+  let submissions = 0
+  const server = createServer((request, response) => {
+    if (request.method === 'POST') { submissions += 1; response.end('Done'); return }
+    response.end('<html><body><form action="/submit" method="post"><input name="sample"><button type="submit">Submit</button></form></body></html>')
+  })
+  await new Promise<void>(resolve => { server.listen(0, '127.0.0.1', resolve) })
+  const address = server.address()
+  if (!address || typeof address === 'string') throw new Error('Missing address')
+  const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', headless: true, args: ['--no-sandbox'] })
+  try {
+    const sessions = new BrowserSessions(browser)
+    await sessions.create('task-a')
+    await sessions.navigate('task-a', `http://127.0.0.1:${address.port}`)
+    await sessions.fillField('task-a', 'input[name="sample"]', 'hello')
+    const rejected = await sessions.requestSubmission('task-a', 'form', { sample: 'hello' })
+    await sessions.resolveSubmission(rejected, false)
+    assert.equal(submissions, 0)
+    const approved = await sessions.requestSubmission('task-a', 'form', { sample: 'hello' })
+    await sessions.resolveSubmission(approved, true)
+    assert.equal(submissions, 1)
+    await sessions.close()
+  } finally { await browser.close(); await new Promise<void>(resolve => { server.close(() => resolve()) }) }
+})

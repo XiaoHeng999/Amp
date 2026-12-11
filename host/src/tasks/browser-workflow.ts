@@ -1,8 +1,12 @@
 import type { Browser, BrowserContext, Page } from 'playwright-core'
+import { randomUUID } from 'node:crypto'
+
+interface Submission { taskId: string; formSelector: string; target: string; method: string; fields: Record<string, string> }
 
 export class BrowserSessions {
   private readonly contexts = new Map<string, BrowserContext>()
   private readonly pages = new Map<string, Page>()
+  private readonly submissions = new Map<string, Submission>()
   constructor(private readonly browser: Browser) {}
 
   async create(taskId: string): Promise<Page> {
@@ -38,9 +42,39 @@ export class BrowserSessions {
     return await field.inputValue()
   }
 
+  async requestSubmission(taskId: string, formSelector: string, fields: Record<string, string>): Promise<string> {
+    const page = this.pages.get(taskId)
+    if (!page) throw new Error('BROWSER_SESSION_NOT_FOUND')
+    const form = page.locator(formSelector)
+    if (await form.count() !== 1) throw new Error('FORM_NOT_UNIQUE')
+    const target = new URL((await form.getAttribute('action')) ?? '', page.url()).href
+    const method = ((await form.getAttribute('method')) ?? 'get').toLowerCase()
+    for (const [name, value] of Object.entries(fields)) {
+      if (!/^[a-zA-Z][a-zA-Z0-9_-]*$/.test(name) || await form.locator(`[name="${name}"]`).inputValue() !== value) throw new Error('FORM_FIELDS_CHANGED')
+    }
+    const id = randomUUID()
+    this.submissions.set(id, { taskId, formSelector, target, method, fields: { ...fields } })
+    return id
+  }
+
+  async resolveSubmission(id: string, approved: boolean): Promise<string | null> {
+    const submission = this.submissions.get(id)
+    if (!submission) throw new Error('SUBMISSION_NOT_FOUND')
+    this.submissions.delete(id)
+    if (!approved) return null
+    const page = this.pages.get(submission.taskId)
+    if (!page) throw new Error('BROWSER_SESSION_NOT_FOUND')
+    const form = page.locator(submission.formSelector)
+    if (await form.count() !== 1 || new URL((await form.getAttribute('action')) ?? '', page.url()).href !== submission.target || ((await form.getAttribute('method')) ?? 'get').toLowerCase() !== submission.method) throw new Error('FORM_CHANGED')
+    for (const [name, value] of Object.entries(submission.fields)) if (await form.locator(`[name="${name}"]`).inputValue() !== value) throw new Error('FORM_FIELDS_CHANGED')
+    await form.locator('button[type="submit"]').click()
+    return page.url()
+  }
+
   async close(): Promise<void> {
     await Promise.all([...this.contexts.values()].map(context => context.close()))
     this.contexts.clear()
     this.pages.clear()
+    this.submissions.clear()
   }
 }
