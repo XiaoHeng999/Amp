@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from 'react'
 import type { HostStatus } from '../shared/host-status'
 import type { TaskEvent } from '../shared/task-types'
+import { readRecentTaskId, saveRecentTaskId } from '../shared/recent-task'
 
 
 function App(): React.JSX.Element {
   const [status, setStatus] = useState<HostStatus>({ state: 'starting' })
   const [goal, setGoal] = useState('')
-  const [taskId, setTaskId] = useState('')
+  const [taskId, setTaskId] = useState(() => readRecentTaskId(localStorage) ?? '')
   const [message, setMessage] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [latestEvent, setLatestEvent] = useState<TaskEvent | null>(null)
@@ -25,6 +26,7 @@ function App(): React.JSX.Element {
     setMessage('')
     try {
       const result = await window.amp.createTask(goal, crypto.randomUUID())
+      saveRecentTaskId(localStorage, result.taskId)
       setTaskId(result.taskId)
       setGoal('')
     } catch (error) { setMessage(String(error)) }
