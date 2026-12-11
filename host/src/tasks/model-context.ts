@@ -8,6 +8,9 @@ export function buildModelContext(db: DatabaseSync, workspace: string, runId: st
   const results = db.prepare(`SELECT goal, output FROM steps WHERE task_id =
     (SELECT s.task_id FROM runs r JOIN steps s ON s.id = r.step_id WHERE r.id = ?)
     AND status = 'completed' ORDER BY rowid`).all(runId)
+  const artifacts = db.prepare(`SELECT a.id, a.version, a.target, a.actual_id FROM artifacts a
+    WHERE a.task_id = (SELECT s.task_id FROM runs r JOIN steps s ON s.id = r.step_id WHERE r.id = ?)
+    ORDER BY a.version`).all(runId)
   return [
     `任务目标：${String(row.task_goal)}`,
     `本步骤目标：${String(row.goal)}`,
@@ -15,5 +18,7 @@ export function buildModelContext(db: DatabaseSync, workspace: string, runId: st
     `本步骤已确认结果：${row.output === null ? '无' : String(row.output)}`,
     '已完成步骤：',
     ...results.map(result => `- ${String(result.goal)}：${String(result.output)}`),
+    '已确认成果：',
+    ...artifacts.map(artifact => `- 成果版本 ${String(artifact.version)}：${String(artifact.id)}；路径 ${String(artifact.target)}；内容摘要 ${String(artifact.actual_id)}`),
   ].join('\n')
 }
