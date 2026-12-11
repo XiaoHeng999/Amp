@@ -2,8 +2,9 @@ import { parseArgs } from 'node:util'
 import { resolve } from 'node:path'
 import { mkdir } from 'node:fs/promises'
 
-export interface ModelConfig { provider: 'openai' | 'anthropic'; model: string; credentialRef: string; maxTurns: number }
-export interface HostConfig { dataDir: string; port: number; token?: string; workspaceRoot?: string; model?: ModelConfig }
+export interface ModelCapabilities { inputs: ('text' | 'image')[]; tools: boolean }
+export interface ModelConfig { provider: 'openai' | 'anthropic'; model: string; credentialRef: string; maxTurns: number; capabilities?: ModelCapabilities }
+export interface HostConfig { dataDir: string; port: number; token?: string; workspaceRoot?: string; model?: ModelConfig; models?: ModelConfig[] }
 
 export function resolveModelCredential(config: ModelConfig, environment: NodeJS.ProcessEnv = process.env): string {
   const expected = config.provider === 'openai' ? 'OPENAI_API_KEY' : 'ANTHROPIC_API_KEY'
@@ -22,6 +23,11 @@ export async function prepareConfig(args: string[], cwd = process.cwd()): Promis
     'model-id': { type: 'string' },
     'credential-ref': { type: 'string' },
     'model-max-turns': { type: 'string', default: '4' },
+    'model-secondary-provider': { type: 'string' },
+    'model-secondary-id': { type: 'string' },
+    'model-secondary-credential-ref': { type: 'string' },
+    'model-secondary-inputs': { type: 'string' },
+    'model-secondary-tools': { type: 'string' },
   }, strict: true, allowPositionals: false })
   const port = Number(values.port)
   if (!Number.isInteger(port) || port < 0 || port > 65535 || !/^\d+$/.test(values.port ?? '')) {
@@ -43,5 +49,17 @@ export async function prepareConfig(args: string[], cwd = process.cwd()): Promis
     model = { provider, model: id, credentialRef, maxTurns }
     resolveModelCredential(model)
   }
-  return { dataDir, port, ...(token ? { token } : {}), ...(workspaceRoot ? { workspaceRoot } : {}), ...(model ? { model } : {}) }
+  const secondaryFields = [values['model-secondary-provider'], values['model-secondary-id'], values['model-secondary-credential-ref'], values['model-secondary-inputs'], values['model-secondary-tools']]
+  let secondary: ModelConfig | undefined
+  if (secondaryFields.some(value => value !== undefined)) {
+    const provider = values['model-secondary-provider']
+    const id = values['model-secondary-id']
+    const credentialRef = values['model-secondary-credential-ref']
+    const inputs = values['model-secondary-inputs']?.split(',')
+    const tools = values['model-secondary-tools']
+    if ((provider !== 'openai' && provider !== 'anthropic') || !id?.trim() || !credentialRef?.trim() || !inputs?.length || inputs[0] !== 'text' || inputs.some(input => input !== 'text' && input !== 'image') || (tools !== 'true' && tools !== 'false')) throw new Error('INVALID_MODEL_CONFIG')
+    secondary = { provider, model: id, credentialRef, maxTurns: 4, capabilities: { inputs: inputs as ('text' | 'image')[], tools: tools === 'true' } }
+    resolveModelCredential(secondary)
+  }
+  return { dataDir, port, ...(token ? { token } : {}), ...(workspaceRoot ? { workspaceRoot } : {}), ...(model ? { model } : {}), ...(secondary ? { models: [secondary] } : {}) }
 }

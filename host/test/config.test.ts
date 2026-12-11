@@ -35,3 +35,24 @@ await test('model credentials are resolved only through provider references', as
     await rm(root, { recursive: true, force: true })
   }
 })
+
+await test('07.01 second model declares input and tool capabilities', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'amp-model-capabilities-'))
+  const previous = process.env.ANTHROPIC_API_KEY
+  process.env.ANTHROPIC_API_KEY = 'second-secret'
+  try {
+    const config = await prepareConfig([
+      '--model-secondary-provider', 'anthropic', '--model-secondary-id', 'claude-test',
+      '--model-secondary-credential-ref', 'ANTHROPIC_API_KEY',
+      '--model-secondary-inputs', 'text,image', '--model-secondary-tools', 'true',
+    ], root)
+    assert.deepEqual(config.models?.[0]?.capabilities, { inputs: ['text', 'image'], tools: true })
+    assert.equal(config.models?.[0]?.model, 'claude-test')
+    assert.doesNotMatch(JSON.stringify(config), /second-secret/)
+    await assert.rejects(prepareConfig(['--model-secondary-inputs', 'image'], root), /INVALID_MODEL_CONFIG/)
+  } finally {
+    if (previous === undefined) delete process.env.ANTHROPIC_API_KEY
+    else process.env.ANTHROPIC_API_KEY = previous
+    await rm(root, { recursive: true, force: true })
+  }
+})
