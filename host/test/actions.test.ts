@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { openDatabase } from '../src/storage/database.js'
 import { createTask } from '../src/tasks/task-service.js'
 import { startRun } from '../src/tasks/resume-service.js'
-import { authorizeApproval, claimTarget, expireAction, getAction, previewAction, proposeAction, rejectAction, releaseTarget } from '../src/tools/actions.js'
+import { authorizeApproval, claimTarget, expireAction, getAction, preflightAction, previewAction, proposeAction, rejectAction, releaseTarget } from '../src/tools/actions.js'
 
 await test('04.06 action binds target and exact original and proposed snapshots', () => {
   const dir = mkdtempSync(join(tmpdir(), 'amp-action-'))
@@ -23,6 +23,23 @@ await test('04.06 action binds target and exact original and proposed snapshots'
     assert.equal(found?.original.id, action.original.id)
     assert.equal(found?.proposed.id, action.proposed.id)
     assert.equal(getAction(db, 'other', action.id), null)
+    db.close()
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
+await test('04.13 manual edit before approval conflicts and preserves the edit', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'amp-conflict-'))
+  try {
+    const db = openDatabase(dir)
+    writeFileSync(join(dir, 'source.txt'), 'original')
+    const { taskId } = createTask(db, dir, 'create', 'write file')
+    const run = startRun(db, dir, taskId, 'fixture')
+    const action = proposeAction(db, dir, run.runId, 'source.txt', Buffer.from('approved'), 'alice', new Date(Date.now() + 60000).toISOString())
+    writeFileSync(join(dir, 'source.txt'), 'manual')
+    claimTarget(db, action)
+    assert.throws(() => preflightAction(db, dir, action), /ACTION_CONFLICT/)
+    assert.equal(getAction(db, dir, action.id)?.status, 'conflict')
+    assert.equal(readFileSync(join(dir, 'source.txt'), 'utf8'), 'manual')
     db.close()
   } finally { rmSync(dir, { recursive: true, force: true }) }
 })

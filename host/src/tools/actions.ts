@@ -7,7 +7,7 @@ import { appendTaskEvent } from '../storage/task-events.js'
 export interface Action {
   id: string; taskId: string; stepId: string; runId: string; target: string; resolvedPath: string
   original: Snapshot; proposed: Snapshot; approver: string; expiresAt: string
-  status: string; attemptCount: number; result: string | null
+  status: string; attemptCount: number; taskVersion: number; result: string | null
 }
 
 export function previewAction(action: Action): string {
@@ -34,7 +34,7 @@ export function getAction(db: DatabaseSync, workspace: string, actionId: string)
   return {
     id: String(row.id), taskId: String(row.task_id), stepId: String(row.step_id), runId: String(row.run_id),
     target: String(row.target), resolvedPath: String(row.resolved_path), original, proposed, approver: String(row.approver), expiresAt: String(row.expires_at),
-    status: String(row.status), attemptCount: Number(row.attempt_count), result: row.result === null ? null : String(row.result),
+    status: String(row.status), attemptCount: Number(row.attempt_count), taskVersion: Number(row.task_version), result: row.result === null ? null : String(row.result),
   }
 }
 
@@ -43,15 +43,15 @@ export function proposeAction(db: DatabaseSync, workspace: string, runId: string
   const resolvedPath = resolveWorkspaceTarget(workspace, target)
   db.exec('BEGIN IMMEDIATE')
   try {
-    const row = db.prepare(`SELECT r.step_id, r.status AS run_status, s.task_id, t.status AS task_status FROM runs r
+    const row = db.prepare(`SELECT r.step_id, r.status AS run_status, s.task_id, t.status AS task_status, t.version FROM runs r
       JOIN steps s ON s.id = r.step_id JOIN tasks t ON t.id = s.task_id WHERE r.id = ? AND t.workspace = ?`).get(runId, workspace)
     if (!row || row.run_status !== 'running' || row.task_status !== 'running') throw new Error('RUN_NOT_ACTIVE')
     const original = captureOriginal(db, workspace, target)
     const proposed = saveBytes(db, proposedBytes)
     const id = randomUUID()
     const taskId = String(row.task_id)
-    db.prepare(`INSERT INTO actions (id, task_id, step_id, run_id, target, resolved_path, original_id, proposed_id, approver, expires_at, status)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')`).run(id, taskId, String(row.step_id), runId, target, resolvedPath, original.id, proposed.id, approver, expiresAt)
+    db.prepare(`INSERT INTO actions (id, task_id, step_id, run_id, target, resolved_path, original_id, proposed_id, approver, expires_at, task_version, status)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')`).run(id, taskId, String(row.step_id), runId, target, resolvedPath, original.id, proposed.id, approver, expiresAt, Number(row.version) + 1)
     db.prepare("UPDATE runs SET status = 'waiting', ended_at = ?, result = 'approval' WHERE id = ?").run(new Date().toISOString(), runId)
     db.prepare("UPDATE steps SET status = 'waiting', checkpoint = 'awaiting_approval' WHERE id = ?").run(String(row.step_id))
     db.prepare("UPDATE tasks SET status = 'waiting', version = version + 1 WHERE id = ?").run(taskId)
@@ -119,4 +119,24 @@ export function claimTarget(db: DatabaseSync, action: Action): void {
 
 export function releaseTarget(db: DatabaseSync, action: Action): void {
   db.prepare('DELETE FROM target_locks WHERE resolved_path = ? AND action_id = ?').run(action.resolvedPath, action.id)
+}
+
+export function preflightAction(db: DatabaseSync, workspace: string, action: Action): Action {
+  const task = db.prepare('SELECT status, version FROM tasks WHERE id = ? AND workspace = ?').get(action.taskId, workspace)
+  const validTask = task?.status === 'waiting' && task.version === action.taskVersion
+  let validTarget = false
+  try {
+    validTarget = resolveWorkspaceTarget(workspace, action.target) === action.resolvedPath && captureOriginal(db, workspace, action.target).id === action.original.id
+  } catch { validTarget = false }
+  if (validTask && validTarget && action.status === 'pending') return action
+  db.exec('BEGIN IMMEDIATE')
+  try {
+    db.prepare("UPDATE actions SET status = 'conflict', result = 'preflight_conflict' WHERE id = ? AND status = 'pending'").run(action.id)
+    db.prepare("UPDATE steps SET status = 'failed', checkpoint = 'approval_conflict' WHERE id = ?").run(action.stepId)
+    db.prepare("UPDATE tasks SET status = 'failed', version = version + 1 WHERE id = ? AND status = 'waiting'").run(action.taskId)
+    appendTaskEvent(db, action.taskId, 'action.conflict', `动作 ${action.id} 执行前状态冲突`)
+    releaseTarget(db, action)
+    db.exec('COMMIT')
+  } catch (error) { db.exec('ROLLBACK'); throw error }
+  throw new Error('ACTION_CONFLICT')
 }
