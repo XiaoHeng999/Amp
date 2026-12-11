@@ -384,5 +384,19 @@ export function openDatabase(dataDir: string): DatabaseSync {
       db.exec('COMMIT')
     } catch (error) { db.exec('ROLLBACK'); throw error }
   }
+  if (!db.prepare('SELECT 1 FROM schema_migrations WHERE version = 31').get()) {
+    db.exec(`CREATE TABLE preview_jobs (
+      id TEXT PRIMARY KEY,
+      task_id TEXT NOT NULL REFERENCES tasks(id),
+      input_id TEXT NOT NULL REFERENCES snapshots(id),
+      project_version INTEGER NOT NULL CHECK (project_version > 0),
+      parameters TEXT NOT NULL,
+      status TEXT NOT NULL CHECK (status IN ('pending', 'running', 'completed', 'failed')),
+      result_id TEXT REFERENCES snapshots(id),
+      error TEXT,
+      created_at TEXT NOT NULL
+    )`)
+    db.exec('INSERT INTO schema_migrations (version) VALUES (31)')
+  }
   return db
 }
