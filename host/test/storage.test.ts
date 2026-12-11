@@ -4,6 +4,7 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { openDatabase } from '../src/storage/database.js'
+import { appendTaskEvent } from '../src/storage/task-events.js'
 
 await test('02.03-02.07 migration persists tasks and enforces relationships and event sequence', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'amp-db-'))
@@ -13,8 +14,8 @@ await test('02.03-02.07 migration persists tasks and enforces relationships and 
     db.prepare('INSERT INTO steps (id, task_id, goal) VALUES (?, ?, ?)').run('step-1', 'task-1', 'First step')
     assert.throws(() => db.prepare('INSERT INTO steps (id, task_id, goal) VALUES (?, ?, ?)').run('bad', 'missing', 'Bad step'))
     db.prepare('INSERT INTO runs (id, step_id, reason) VALUES (?, ?, ?)').run('run-1', 'step-1', 'initial')
-    db.prepare('INSERT INTO task_events (task_id, seq, kind, text) VALUES (?, ?, ?, ?)').run('task-1', 1, 'created', 'Created')
-    db.prepare('INSERT INTO task_events (task_id, seq, kind, text) VALUES (?, ?, ?, ?)').run('task-1', 2, 'updated', 'Updated')
+    assert.equal(appendTaskEvent(db, 'task-1', 'created', 'Created').seq, 1)
+    assert.equal(appendTaskEvent(db, 'task-1', 'updated', 'Updated').seq, 2)
     assert.throws(() => db.prepare('INSERT INTO task_events (task_id, seq, kind, text) VALUES (?, ?, ?, ?)').run('task-1', 2, 'updated', 'Duplicate'))
     db.close()
     db = openDatabase(dir)

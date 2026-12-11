@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type { DatabaseSync } from 'node:sqlite'
+import { appendTaskEvent } from '../storage/task-events.js'
 
 export interface TaskSnapshot { id: string; workspace: string; goal: string; version: number }
 export interface TaskEvent { taskId: string; seq: number; kind: string; text: string }
@@ -15,7 +16,7 @@ export function createTask(db: DatabaseSync, workspace: string, requestId: strin
   db.exec('BEGIN IMMEDIATE')
   try {
     db.prepare('INSERT INTO tasks (id, workspace, goal, version) VALUES (?, ?, ?, 1)').run(taskId, workspace, goal)
-    db.prepare('INSERT INTO task_events (task_id, seq, kind, text) VALUES (?, 1, ?, ?)').run(taskId, 'task.created', `任务已创建：${goal}`)
+    appendTaskEvent(db, taskId, 'task.created', `任务已创建：${goal}`)
     db.prepare('INSERT INTO command_receipts (workspace, request_id, task_id, goal) VALUES (?, ?, ?, ?)').run(workspace, requestId, taskId, goal)
     beforeCommit?.()
     db.exec('COMMIT')
