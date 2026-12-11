@@ -8,7 +8,7 @@ import { launchHost, waitForHost, stopHost } from './host-process'
 import type { ChildProcess } from 'node:child_process'
 
 import type { HostStatus } from '../shared/host-status'
-import { createRemoteTask, getRemoteAction, getRemoteActionPreview, getRemoteEvents, getRemoteQuestions, getRemoteTask, listRemoteArtifacts, listRemoteTasks, sendRemoteCommand } from './task-client'
+import { createRemoteTask, getRemoteAction, getRemoteActionPreview, getRemoteArtifact, getRemoteEvents, getRemoteQuestions, getRemoteTask, listRemoteArtifacts, listRemoteTasks, sendRemoteCommand } from './task-client'
 
 let status: HostStatus = { state: 'starting' }
 ipcMain.handle('amp:host-status', () => status)
@@ -49,6 +49,7 @@ ipcMain.handle('amp:send-command', async (_event, workspace: unknown, command: u
   return sendRemoteCommand(hostUrl(), workspace, hostToken, command, fields as Record<string, string>)
 })
 ipcMain.handle('amp:list-artifacts', async (_event, workspace: string, taskId: string) => listRemoteArtifacts(hostUrl(), workspace, hostToken, taskId))
+ipcMain.handle('amp:get-artifact', async (_event, workspace: string, artifactId: string) => getRemoteArtifact(hostUrl(), workspace, hostToken, artifactId))
 
 let host: ChildProcess | undefined
 

@@ -67,5 +67,6 @@ const bridge: AmpBridge = {
   getActionPreview: async (workspace, actionId) => ipcRenderer.invoke('amp:get-action-preview', workspace, actionId) as Promise<string>,
   sendCommand: async (workspace, command, fields) => { await ipcRenderer.invoke('amp:send-command', workspace, command, fields) },
   listArtifacts: async (workspace, taskId) => ipcRenderer.invoke('amp:list-artifacts', workspace, taskId) as Promise<import('../shared/task-types').ArtifactView[]>,
+  getArtifact: async (workspace, artifactId) => ipcRenderer.invoke('amp:get-artifact', workspace, artifactId) as Promise<import('../shared/task-types').ArtifactDetail | null>,
 }
 contextBridge.exposeInMainWorld('amp', bridge)

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import type { HostStatus } from '../shared/host-status'
-import type { ActionView, ArtifactView, TaskEvent, TaskSnapshot, WaitingQuestion } from '../shared/task-types'
+import type { ActionView, ArtifactDetail, ArtifactView, TaskEvent, TaskSnapshot, WaitingQuestion } from '../shared/task-types'
 import { readRecentTaskId, saveRecentTaskId } from '../shared/recent-task'
 import { mergeEvents } from '../shared/event-feed'
 
@@ -21,6 +21,13 @@ function App(): React.JSX.Element {
   const [preview, setPreview] = useState('')
   const [artifacts, setArtifacts] = useState<ArtifactView[]>([])
   const [selectedArtifactId, setSelectedArtifactId] = useState('')
+  const [artifactDetail, setArtifactDetail] = useState<ArtifactDetail | null>(null)
+  useEffect(() => {
+    if (!workspace || !selectedArtifactId) { setArtifactDetail(null); return }
+    let active = true
+    window.amp.getArtifact(workspace, selectedArtifactId).then(value => { if (active) setArtifactDetail(value) }).catch((error: unknown) => { if (active) setMessage(String(error)) })
+    return () => { active = false }
+  }, [workspace, selectedArtifactId])
   const [busy, setBusy] = useState(false)
   const command = async (name: string, fields: Record<string, string>): Promise<void> => {
     if (busy || !workspace) return
@@ -104,7 +111,7 @@ function App(): React.JSX.Element {
     <h1>Amp</h1>
     <p role="status">{status.state === 'starting' ? '正在连接 Host…' : status.state === 'ready' ? 'Host 已连接' : `Host 连接失败：${status.message}`}</p>
     <p>工作区：{workspace || '未选择'}</p>
-    <button type="button" onClick={() => { window.amp.chooseWorkspace().then(value => { if (value) { localStorage.setItem('amp.workspace', value); setWorkspace(value); setTaskId(''); setEvents([]); setLatestEvent(null) } }).catch((error: unknown) => { setMessage(String(error)) }) }}>选择工作区</button>
+    <button type="button" onClick={() => { window.amp.chooseWorkspace().then(value => { if (value) { localStorage.setItem('amp.workspace', value); setWorkspace(value); setTaskId(''); setSelectedArtifactId(''); setArtifacts([]); setEvents([]); setLatestEvent(null) } }).catch((error: unknown) => { setMessage(String(error)) }) }}>选择工作区</button>
     <h2>任务</h2>
     <ul>{tasks.map(task => <li key={task.id}><button type="button" onClick={() => { setTaskId(task.id); saveRecentTaskId(localStorage, task.id) }}>{task.goal} · {task.status}</button></li>)}</ul>
     <form onSubmit={(event) => { create(event).catch((error: unknown) => { setMessage(String(error)) }) }}>
@@ -117,7 +124,7 @@ function App(): React.JSX.Element {
     {selectedTask && ['ready', 'running', 'waiting'].includes(selectedTask.status) && <button disabled={busy} onClick={() => { command('task.cancel', { taskId }).catch((error: unknown) => { setMessage(String(error)) }) }}>取消任务</button>}
     {selectedTask?.status === 'waiting' && <section><h2>等待处理</h2>{questions.map(question => <p key={question.id}>{question.text}</p>)}{action?.status === 'pending' && <p>等待审批：{action.target}</p>}</section>}
     {action && <section><h2>动作 {action.actionId}</h2><p>{action.target} · {action.status}</p>{action.result && <p role="status">处理结果：{action.result}</p>}<pre>{preview}</pre>{action.status === 'pending' && <><button disabled={busy} onClick={() => { command('action.approve', { actionId: action.actionId }).catch((error: unknown) => { setMessage(String(error)) }) }}>批准</button><button disabled={busy} onClick={() => { command('action.reject', { actionId: action.actionId }).catch((error: unknown) => { setMessage(String(error)) }) }}>拒绝</button></>}</section>}
-    <section><h2>成果版本</h2><ul>{artifacts.map(artifact => <li key={artifact.id}><button onClick={() => { setSelectedArtifactId(artifact.id) }}>版本 {artifact.version} · {artifact.target}</button></li>)}</ul>{selectedArtifactId && <p>成果 ID：{selectedArtifactId}</p>}</section>
+    <section><h2>成果版本</h2><ul>{artifacts.map(artifact => <li key={artifact.id}><button onClick={() => { setSelectedArtifactId(artifact.id) }}>版本 {artifact.version} · {artifact.target}</button></li>)}</ul>{artifactDetail && <><p>成果 ID：{artifactDetail.id} · 动作：{artifactDetail.actionId}</p><pre>{artifactDetail.diff}</pre></>}</section>
     {latestEvent && <p>最新事件 #{latestEvent.seq}：{latestEvent.text}</p>}
     <h2>步骤时间线</h2>
     <ol>{events.map(event => <li key={event.seq}>#{event.seq} · {event.kind} · {event.text}</li>)}</ol>

@@ -1,4 +1,4 @@
-import { parseCreateResult, parseEvents, parseTask, type ActionView, type ArtifactView, type CreateResult, type TaskEvent, type TaskSnapshot, type WaitingQuestion } from '../shared/task-types'
+import { parseCreateResult, parseEvents, parseTask, type ActionView, type ArtifactDetail, type ArtifactView, type CreateResult, type TaskEvent, type TaskSnapshot, type WaitingQuestion } from '../shared/task-types'
 
 async function requestHost(url: string, workspace: string, token: string, path: string, init?: RequestInit): Promise<unknown> {
   const response = await fetch(`${url}${path}`, { ...init, headers: { 'x-amp-workspace': workspace, authorization: `Bearer ${token}`, ...init?.headers } })
@@ -78,4 +78,14 @@ export async function listRemoteArtifacts(url: string, workspace: string, token:
     if (typeof item.version !== 'number') throw new Error('Invalid artifact')
     return item as unknown as ArtifactView
   })
+}
+
+export async function getRemoteArtifact(url: string, workspace: string, token: string, artifactId: string): Promise<ArtifactDetail | null> {
+  const value = await requestHost(url, workspace, token, `/artifacts/${encodeURIComponent(artifactId)}`)
+  if (value === null) return null
+  const item = object(value)
+  const original = object(item.original)
+  const actual = object(item.actual)
+  if (typeof item.id !== 'string' || typeof item.diff !== 'string' || typeof original.kind !== 'string' || typeof original.digest !== 'string' || !(original.base64 === null || typeof original.base64 === 'string') || typeof actual.digest !== 'string' || typeof actual.base64 !== 'string') throw new Error('Invalid artifact detail')
+  return item as unknown as ArtifactDetail
 }
