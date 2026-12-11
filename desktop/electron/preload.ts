@@ -1,6 +1,28 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
 import type { AmpBridge, HostStatus } from '../shared/host-status'
-import { parseCreateResult, parseEvents, parseTask } from '../shared/task-types'
+import type { CreateResult, TaskEvent, TaskSnapshot } from '../shared/task-types'
+
+function record(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function parseCreateResult(value: unknown): CreateResult {
+  if (!record(value) || typeof value.taskId !== 'string' || !value.taskId || value.version !== 1) throw new Error('Invalid create response')
+  return { taskId: value.taskId, version: 1 }
+}
+
+function parseTask(value: unknown): TaskSnapshot {
+  if (!record(value) || typeof value.id !== 'string' || typeof value.workspace !== 'string' || typeof value.goal !== 'string' || typeof value.version !== 'number') throw new Error('Invalid task response')
+  return { id: value.id, workspace: value.workspace, goal: value.goal, version: value.version }
+}
+
+function parseEvents(value: unknown): TaskEvent[] {
+  if (!Array.isArray(value)) throw new Error('Invalid event response')
+  return value.map((item: unknown) => {
+    if (!record(item) || typeof item.taskId !== 'string' || typeof item.seq !== 'number' || !Number.isSafeInteger(item.seq) || typeof item.kind !== 'string' || typeof item.text !== 'string') throw new Error('Invalid event response')
+    return { taskId: item.taskId, seq: item.seq, kind: item.kind, text: item.text }
+  })
+}
 
 function parseStatus(value: unknown): HostStatus {
   if (typeof value !== 'object' || value === null || !('state' in value)) throw new Error('Invalid Host status')
