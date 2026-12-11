@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react'
-import type { AmpBridge, HostStatus } from '../shared/host-status'
+import type { HostStatus } from '../shared/host-status'
 
-declare global { interface Window { amp: AmpBridge } }
 
 function App(): React.JSX.Element {
   const [status, setStatus] = useState<HostStatus>({ state: 'starting' })

@@ -1,31 +1,56 @@
 # Amp
 
-Windows desktop starter: Python 3.12 backend managed by uv, and an Electron + React + TypeScript desktop managed by npm.
+Amp 的 Electron + React 桌面端启动独立 TypeScript Host。Host 加载锁定的 Pi Agent Core，提供回环健康接口；Python 服务保留为后续领域工具入口。
 
-## Requirements
+## 环境
 
-- uv
-- Node.js 22.19 or later in the 22.x series, and npm
+- 开发：Node.js 22.19 或更新的 22.x，以及 npm。
+- Python 工具：uv 与 Python 3.12（启动 Desktop/Host 不需要 Python）。
+- 打包应用自带 Electron 运行时，无需用户安装 Node。
 
-## Windows PowerShell
+## 安装与启动
 
-```powershell
-Copy-Item backend\.env.example backend\.env
+从仓库根目录运行：
+
+```sh
+npm --prefix host ci
+npm --prefix desktop ci
+npm --prefix desktop run electron:dev
+```
+
+页面会显示 Host 连接状态。Desktop 将数据放在 Electron `userData` 目录，退出时等待自己的 Host 结束。
+
+独立运行 Host：
+
+```sh
+cd host
+npm run build
+npm start -- --data-dir ./local-data --port 0
+```
+
+首行 JSON 给出 PID、Pi 版本、数据目录和 URL；请求 `<url>/health` 可读取健康信息。`--port 0` 自动分配回环端口；也可指定固定端口。Ctrl+C 退出。当前只加载 Pi，不会请求模型或使用 API key。
+
+## 检查与打包
+
+```sh
+npm --prefix host run check
+npm --prefix desktop run check
+npm --prefix desktop test
+npm --prefix desktop run build
+npm --prefix desktop run syntax
+npm --prefix desktop run dist:win
+```
+
+Windows ZIP 位于 `desktop/release/Amp-0.1.0-win.zip`，解压后运行 `Amp.exe`。当前产物未签名。Windows 实机运行验收尚待执行，命令及现有证据见[Host 验收记录](docs/steps/01-host-validation.md)。
+
+Python 健康服务仍可独立运行：
+
+```sh
 cd backend
-uv sync
+uv sync --locked --dev
 uv run python -m app
 ```
 
-In another terminal:
+地址为 `http://127.0.0.1:8000/health`；不参与 Desktop 的 Host 生命周期。
 
-```powershell
-cd desktop
-npm ci
-npm run electron:dev
-```
-
-The backend health endpoint is `http://127.0.0.1:8000/health`. Set a real API key in `backend/.env` when model calls are implemented. The current starter does not include model calls or Windows system automation.
-
-## 开发规范
-
-目录职责、TypeScript 与 Python 类型规则，以及各包的本地检查命令见[工程规范](docs/engineering-standards.md)。
+目录与类型规范见[工程规范](docs/engineering-standards.md)，开发任务见[实施手册](docs/steps/README.md)。

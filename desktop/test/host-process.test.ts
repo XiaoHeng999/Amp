@@ -70,3 +70,17 @@ test('unresponsive child is forcefully reaped after grace period', { timeout: 50
   await stopHost(child, 50)
   assert.ok(child.exitCode !== null || child.signalCode !== null)
 }).catch((error: unknown) => { throw error })
+
+test('startup timeout does not leave readiness pending', { timeout: 5000 }, async () => {
+  const child = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: ['ignore', 'pipe', 'pipe'] })
+  try { await assert.rejects(waitForHost(child, 50), /timeout/) }
+  finally { await stopHost(child, 50) }
+}).catch((error: unknown) => { throw error })
+
+test('foreign startup PID and non-loopback URL are rejected', { timeout: 5000 }, async () => {
+  for (const expression of ["{pid:0,url:'http://127.0.0.1:1234'}", "{pid:process.pid,url:'http://example.com:1234'}"]) {
+    const child = spawn(process.execPath, ['-e', `console.log(JSON.stringify(${expression}));setInterval(() => {},1000)`], { stdio: ['ignore', 'pipe', 'pipe'] })
+    try { await assert.rejects(waitForHost(child, 500), /Invalid Host/) }
+    finally { await stopHost(child, 50) }
+  }
+}).catch((error: unknown) => { throw error })

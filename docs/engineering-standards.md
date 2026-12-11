@@ -74,7 +74,9 @@ Desktop 使用 Node 22.19 或更高的 22.x。首次在 `desktop/` 执行 `npm c
 
 ```sh
 npm run check
+npm test
 npm run build
+npm run syntax
 ```
 
 Python 使用 3.12，以下命令在 `backend/` 执行：
@@ -87,3 +89,5 @@ uv run --locked mypy app
 ```
 
 新增 Python 测试包后，将它加入 mypy 的检查目标。ESLint、TypeScript、Ruff 和 mypy 执行静态检查；目录归属、运行时校验、恢复语义和日志内容在代码审查与功能验收中检查。
+
+Host 同样继承根 TypeScript 严格配置，使用 Node 内置测试运行器。在 `host/` 执行 `npm ci && npm run check`，一次覆盖类型、lint、单元/集成测试与生成 JS 语法。打包验收见[Host 验收记录](steps/01-host-validation.md)。

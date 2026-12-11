@@ -1,5 +1,6 @@
 import { app, BrowserWindow, ipcMain } from 'electron'
 import path from 'node:path'
+import { mkdir } from 'node:fs/promises'
 import { hostEntry } from './host-paths'
 import { launchHost, waitForHost, stopHost } from './host-process'
 import type { ChildProcess } from 'node:child_process'
@@ -12,6 +13,7 @@ ipcMain.handle('amp:host-status', () => status)
 let host: ChildProcess | undefined
 
 async function createWindow(): Promise<void> {
+  await mkdir(app.getPath('userData'), { recursive: true })
   host = launchHost({ executable: process.execPath, entry: hostEntry({ isPackaged: app.isPackaged, resourcesPath: process.resourcesPath, mainDir: __dirname }), dataDir: app.getPath('userData') })
   host.on('error', (error: Error) => { console.error('Host 启动失败', error) })
   host.stdout?.on('data', (chunk: Buffer) => { console.log(chunk.toString()) })
@@ -54,11 +56,13 @@ app.whenReady().then(createWindow).catch((error: unknown) => {
 app.on('window-all-closed', () => app.quit())
 
 let quitting = false
+let canQuit = false
 app.on('before-quit', (event) => {
-  if (!host || quitting) return
+  if (!host || canQuit) return
   event.preventDefault()
+  if (quitting) return
   quitting = true
-  stopHost(host).then(() => { app.quit() }).catch((error: unknown) => {
+  stopHost(host).then(() => { canQuit = true; app.quit() }).catch((error: unknown) => {
     console.error('Host 退出失败', error)
     app.exit(1)
   })
