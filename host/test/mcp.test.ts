@@ -45,6 +45,22 @@ await test('07.24 read calls are traced and write calls require approval', async
   } finally { db.close(); rmSync(root, { recursive: true, force: true }) }
 })
 
+await test('07.25 timed out remote write ends waiting and leaves verifiable status', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'amp-mcp-timeout-'))
+  const db = openDatabase(root)
+  try {
+    const task = createTask(db, root, 'mcp-timeout', '写入')
+    const run = startRun(db, root, task.taskId, 'mcp')
+    const catalog = new ToolCatalog()
+    catalog.register({ id: 'mcp.server.slow', parameters: {}, permission: 'write', environment: 'mcp', execute: () => new Promise(resolve => { setTimeout(() => resolve('late'), 100) }) })
+    const permissions = (): ReadonlySet<string> => new Set(['write'])
+    const proposal = await invokeMcpTool(db, catalog, root, task.taskId, run.runId, 'mcp.server.slow', {}, 'owner', permissions)
+    if (proposal.status !== 'pending') throw new Error('MISSING_PROPOSAL')
+    await assert.rejects(approveMcpAction(db, catalog, root, proposal.actionId, 'owner', permissions, 5), /MCP_TIMEOUT/)
+    assert.equal(db.prepare('SELECT status FROM mcp_actions WHERE id = ?').get(proposal.actionId)?.status, 'verify')
+  } finally { db.close(); rmSync(root, { recursive: true, force: true }) }
+})
+
 await test('07.23 same named remote tools retain server-qualified IDs and calls', async () => {
   const catalog = new ToolCatalog()
   const server = (name: string) => ({

@@ -51,7 +51,8 @@ export async function invokeMcpTool(db: DatabaseSync, catalog: ToolCatalog, work
   return { status: 'pending', actionId }
 }
 
-export async function approveMcpAction(db: DatabaseSync, catalog: ToolCatalog, workspace: string, actionId: string, actor: string, currentPermissions: () => ReadonlySet<string>): Promise<unknown> {
+export async function approveMcpAction(db: DatabaseSync, catalog: ToolCatalog, workspace: string, actionId: string, actor: string, currentPermissions: () => ReadonlySet<string>, timeoutMs = 30_000): Promise<unknown> {
+  if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1) throw new Error('INVALID_MCP_TIMEOUT')
   const row = db.prepare(`SELECT a.* FROM mcp_actions a JOIN tasks t ON t.id = a.task_id
     WHERE a.id = ? AND t.workspace = ?`).get(actionId, workspace)
   if (!row) throw new Error('MCP_ACTION_NOT_FOUND')
@@ -65,7 +66,11 @@ export async function approveMcpAction(db: DatabaseSync, catalog: ToolCatalog, w
   if (tool.permission !== 'write' || JSON.stringify(tool.parameters) !== row.schema_json) throw new Error('MCP_SCHEMA_CHANGED')
   db.prepare("UPDATE mcp_actions SET status = 'intent' WHERE id = ? AND status = 'pending'").run(actionId)
   try {
-    const result = await catalog.execute(toolId, args, currentPermissions, 'mcp')
+    let timer: NodeJS.Timeout | undefined
+    const timeout = new Promise<never>((_resolve, reject) => { timer = setTimeout(() => { reject(new Error('MCP_TIMEOUT')) }, timeoutMs) })
+    let result: unknown
+    try { result = await Promise.race([catalog.execute(toolId, args, currentPermissions, 'mcp'), timeout]) }
+    finally { if (timer) clearTimeout(timer) }
     db.prepare("UPDATE mcp_actions SET status = 'completed', result_json = ? WHERE id = ?").run(JSON.stringify(result ?? null), actionId)
     appendTaskEvent(db, String(row.task_id), 'mcp.completed', `动作 ${actionId} 已完成`)
     return result
