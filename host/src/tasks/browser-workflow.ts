@@ -29,6 +29,15 @@ export class BrowserSessions {
     return { url: page.url(), text: (await page.locator('body').innerText()).trim() }
   }
 
+  async fillField(taskId: string, selector: string, value: string): Promise<string> {
+    const page = this.pages.get(taskId)
+    if (!page) throw new Error('BROWSER_SESSION_NOT_FOUND')
+    if (!selector || typeof value !== 'string') throw new Error('INVALID_FIELD')
+    const field = page.locator(selector)
+    await field.fill(value)
+    return await field.inputValue()
+  }
+
   async close(): Promise<void> {
     await Promise.all([...this.contexts.values()].map(context => context.close()))
     this.contexts.clear()
