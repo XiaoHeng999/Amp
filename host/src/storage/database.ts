@@ -321,5 +321,28 @@ export function openDatabase(dataDir: string): DatabaseSync {
       db.exec('COMMIT')
     } catch (error) { db.exec('ROLLBACK'); throw error }
   }
+  if (!db.prepare('SELECT 1 FROM schema_migrations WHERE version = 27').get()) {
+    db.exec('BEGIN IMMEDIATE')
+    try {
+      db.exec(`CREATE TABLE skills (
+        id TEXT PRIMARY KEY,
+        workspace TEXT NOT NULL,
+        source TEXT NOT NULL,
+        name TEXT NOT NULL,
+        active_version TEXT NOT NULL,
+        enabled INTEGER NOT NULL DEFAULT 1 CHECK (enabled IN (0, 1)),
+        scope TEXT NOT NULL DEFAULT 'workspace',
+        UNIQUE (workspace, source, name)
+      )`)
+      db.exec(`CREATE TABLE skill_versions (
+        skill_id TEXT NOT NULL REFERENCES skills(id),
+        version TEXT NOT NULL,
+        body TEXT NOT NULL,
+        PRIMARY KEY (skill_id, version)
+      )`)
+      db.exec('INSERT INTO schema_migrations (version) VALUES (27)')
+      db.exec('COMMIT')
+    } catch (error) { db.exec('ROLLBACK'); throw error }
+  }
   return db
 }
