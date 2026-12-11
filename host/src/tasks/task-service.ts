@@ -6,6 +6,8 @@ export interface TaskEvent { taskId: string; seq: number; kind: string; text: st
 export interface CreateResult { taskId: string; version: number }
 
 export function createTask(db: DatabaseSync, workspace: string, requestId: string, goal: string, beforeCommit?: () => void): CreateResult {
+  const receipt = db.prepare('SELECT task_id, goal FROM command_receipts WHERE workspace = ? AND request_id = ?').get(workspace, requestId)
+  if (receipt) return { taskId: String(receipt.task_id), version: 1 }
   const taskId = randomUUID()
   db.exec('BEGIN IMMEDIATE')
   try {
