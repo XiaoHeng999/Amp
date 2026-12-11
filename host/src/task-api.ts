@@ -15,6 +15,7 @@ import { getSnapshot } from './storage/snapshots.js'
 import { getPreviewJob, listPreviewJobs } from './tasks/preview-jobs.js'
 import { listCodingTestReports } from './tasks/coding-change-sets.js'
 import { listBrowserResults } from './tasks/browser-results.js'
+import { listCuaObservations } from './tasks/cua-observations.js'
 
 function send(response: ServerResponse, status: number, data: unknown): void {
   response.writeHead(status).end(JSON.stringify(data))
@@ -181,11 +182,14 @@ export async function handleTaskApi(db: DatabaseSync, request: IncomingMessage, 
     else send(response, 200, actionPayload(action))
     return true
   }
-  const match = /^\/tasks\/([0-9a-f-]{36})(\/events|\/questions|\/runs|\/artifacts|\/previews|\/test-reports|\/browser-results)?$/.exec(url.pathname)
+  const match = /^\/tasks\/([0-9a-f-]{36})(\/events|\/questions|\/runs|\/artifacts|\/previews|\/test-reports|\/browser-results|\/cua-observations)?$/.exec(url.pathname)
   if (!match || request.method !== 'GET') { send(response, 404, { code: 'NOT_FOUND' }); return true }
   const taskId = match[1]
   if (!taskId) { send(response, 404, { code: 'NOT_FOUND' }); return true }
-  if (match[2] === '/browser-results') {
+  if (match[2] === '/cua-observations') {
+    if (!getTask(db, workspace, taskId)) send(response, 404, { code: 'NOT_FOUND' })
+    else send(response, 200, { observations: listCuaObservations(db, taskId).map(item => ({ runId: item.runId, windowId: item.windowId, windowTitle: item.windowTitle, beforeId: item.beforeId, beforeBase64: item.before.toString('base64'), afterId: item.afterId, afterBase64: item.after?.toString('base64') ?? null })) })
+  } else if (match[2] === '/browser-results') {
     if (!getTask(db, workspace, taskId)) send(response, 404, { code: 'NOT_FOUND' })
     else send(response, 200, { results: listBrowserResults(db, taskId).map(result => ({ id: result.id, taskId, sourceUrl: result.sourceUrl, resultUrl: result.resultUrl, screenshotId: result.screenshotId, base64: result.screenshot.toString('base64') })) })
   } else if (match[2] === '/test-reports') {

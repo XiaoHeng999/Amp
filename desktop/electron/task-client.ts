@@ -1,4 +1,4 @@
-import { parseCreateResult, parseEvents, parseTask, type ActionView, type ArtifactDetail, type ArtifactView, type BrowserResultView, type CodingTestReportView, type CreateResult, type PreviewJobView, type TaskEvent, type TaskSnapshot, type WaitingQuestion } from '../shared/task-types'
+import { parseCreateResult, parseEvents, parseTask, type ActionView, type ArtifactDetail, type ArtifactView, type BrowserResultView, type CodingTestReportView, type CreateResult, type CuaObservationView, type PreviewJobView, type TaskEvent, type TaskSnapshot, type WaitingQuestion } from '../shared/task-types'
 
 async function requestHost(url: string, workspace: string, token: string, path: string, init?: RequestInit): Promise<unknown> {
   const response = await fetch(`${url}${path}`, { ...init, headers: { 'x-amp-workspace': workspace, authorization: `Bearer ${token}`, ...init?.headers } })
@@ -113,6 +113,17 @@ export async function listRemoteBrowserResults(url: string, workspace: string, t
     const item = object(value)
     for (const key of ['id', 'taskId', 'sourceUrl', 'resultUrl', 'screenshotId', 'base64']) if (typeof item[key] !== 'string') throw new Error('Invalid browser result')
     return item as unknown as BrowserResultView
+  })
+}
+
+export async function listRemoteCuaObservations(url: string, workspace: string, token: string, taskId: string): Promise<CuaObservationView[]> {
+  const body = object(await requestHost(url, workspace, token, `/tasks/${encodeURIComponent(taskId)}/cua-observations`))
+  if (!Array.isArray(body.observations)) throw new Error('Invalid CUA observations')
+  return body.observations.map((value: unknown) => {
+    const item = object(value)
+    for (const key of ['runId', 'windowId', 'windowTitle', 'beforeId', 'beforeBase64']) if (typeof item[key] !== 'string') throw new Error('Invalid CUA observation')
+    if (!(item.afterId === null || typeof item.afterId === 'string') || !(item.afterBase64 === null || typeof item.afterBase64 === 'string')) throw new Error('Invalid CUA observation')
+    return item as unknown as CuaObservationView
   })
 }
 

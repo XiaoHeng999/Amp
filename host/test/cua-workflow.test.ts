@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os'
 import { openDatabase } from '../src/storage/database.js'
 import { createTask } from '../src/tasks/task-service.js'
 import { startRun } from '../src/tasks/resume-service.js'
-import { getCuaObservation, observeCuaWindow } from '../src/tasks/cua-observations.js'
+import { captureCuaResult, getCuaObservation, observeCuaWindow } from '../src/tasks/cua-observations.js'
 
 const xdotool = join(process.cwd(), '..', '.tools/cua/usr/bin/xdotool')
 const libraryPath = join(process.cwd(), '..', '.tools/cua/usr/lib/x86_64-linux-gnu')
@@ -96,5 +96,24 @@ await test('08.15 pre-input screenshot is readable from its Run', { skip: !exist
     const observation = observeCuaWindow(db, run.runId, cua)
     assert.ok(observation.before.length > 100)
     assert.deepEqual(getCuaObservation(db, run.runId)?.before, observation.before)
+  } finally { sample.close(); db.close(); rmSync(dir, { recursive: true, force: true }) }
+})
+
+await test('08.19 one Run retains before and after screenshots', { skip: !existsSync(xdotool) }, async () => {
+  const sample = await fixture()
+  const dir = mkdtempSync(join(tmpdir(), 'amp-cua-result-'))
+  const db = openDatabase(dir)
+  try {
+    const { taskId } = createTask(db, dir, 'cua-result', 'input window')
+    const run = startRun(db, dir, taskId, 'fixture')
+    const cua = new CuaWindow({ display: sample.display, xdotool, libraryPath })
+    cua.bind('Amp CUA Fixture')
+    const before = observeCuaWindow(db, run.runId, cua)
+    cua.focusBoundWindow()
+    cua.typeText('hello', true)
+    const after = captureCuaResult(db, run.runId, cua)
+    assert.ok(after.afterId)
+    assert.equal(after.beforeId, before.beforeId)
+    assert.notEqual(after.afterId, before.beforeId)
   } finally { sample.close(); db.close(); rmSync(dir, { recursive: true, force: true }) }
 })
