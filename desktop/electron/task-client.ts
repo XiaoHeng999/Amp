@@ -1,4 +1,4 @@
-import { parseCreateResult, parseEvents, parseTask, type ActionView, type ArtifactDetail, type ArtifactView, type CreateResult, type PreviewJobView, type TaskEvent, type TaskSnapshot, type WaitingQuestion } from '../shared/task-types'
+import { parseCreateResult, parseEvents, parseTask, type ActionView, type ArtifactDetail, type ArtifactView, type CodingTestReportView, type CreateResult, type PreviewJobView, type TaskEvent, type TaskSnapshot, type WaitingQuestion } from '../shared/task-types'
 
 async function requestHost(url: string, workspace: string, token: string, path: string, init?: RequestInit): Promise<unknown> {
   const response = await fetch(`${url}${path}`, { ...init, headers: { 'x-amp-workspace': workspace, authorization: `Bearer ${token}`, ...init?.headers } })
@@ -87,6 +87,16 @@ export async function listRemotePreviews(url: string, workspace: string, token: 
     const item = object(value)
     if (typeof item.id !== 'string' || typeof item.projectVersion !== 'number' || typeof item.status !== 'string' || !(item.resultId === null || typeof item.resultId === 'string') || !(item.error === null || typeof item.error === 'string')) throw new Error('Invalid preview')
     return { id: item.id, projectVersion: item.projectVersion, status: item.status, resultId: item.resultId, error: item.error }
+  })
+}
+
+export async function listRemoteTestReports(url: string, workspace: string, token: string, taskId: string): Promise<CodingTestReportView[]> {
+  const body = object(await requestHost(url, workspace, token, `/tasks/${encodeURIComponent(taskId)}/test-reports`))
+  if (!Array.isArray(body.reports)) throw new Error('Invalid test reports')
+  return body.reports.map((value: unknown) => {
+    const item = object(value)
+    if (typeof item.id !== 'string' || typeof item.taskId !== 'string' || typeof item.changeSetId !== 'string' || !(item.exitCode === null || typeof item.exitCode === 'number') || typeof item.stdout !== 'string' || typeof item.stderr !== 'string' || typeof item.diff !== 'string' || !Array.isArray(item.failures) || item.failures.some((failure: unknown) => typeof failure !== 'string')) throw new Error('Invalid test report')
+    return { id: item.id, taskId: item.taskId, changeSetId: item.changeSetId, exitCode: item.exitCode, stdout: item.stdout, stderr: item.stderr, diff: item.diff, failures: item.failures as string[] }
   })
 }
 

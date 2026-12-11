@@ -3,6 +3,7 @@ import { spawnSync } from 'node:child_process'
 import type { DatabaseSync } from 'node:sqlite'
 import { captureOriginal, getSnapshot, saveBytes, type Snapshot } from '../storage/snapshots.js'
 import { resolveWorkspaceTarget, writeWorkspaceFile } from '../tools/file-tools.js'
+import { previewAction } from '../tools/actions.js'
 
 export interface CodingFile { target: string; original: Snapshot; proposed: Snapshot; status: string; actual: Snapshot | null }
 export interface CodingChangeSet { id: string; taskId: string; runId: string; status: string; approvedBy: string | null; files: CodingFile[] }
@@ -73,6 +74,7 @@ export function executeCodingChangeSet(db: DatabaseSync, workspace: string, id: 
 }
 
 export interface CodingTestRun { id: string; changeSetId: string; exitCode: number | null; stdout: string; stderr: string; failures: string[] }
+export interface CodingTestReport extends CodingTestRun { taskId: string; diff: string }
 
 export function runCodingProjectTests(db: DatabaseSync, workspace: string, changeSetId: string, config: { command: string; args: string[] }): CodingTestRun {
   const set = getCodingChangeSet(db, workspace, changeSetId)
@@ -85,5 +87,22 @@ export function runCodingProjectTests(db: DatabaseSync, workspace: string, chang
   const failures = `${stdout}\n${stderr}`.split(/\r?\n/).map(line => line.trim()).filter(line => /^FAIL\b|^not ok\b/i.test(line))
   const run: CodingTestRun = { id: randomUUID(), changeSetId, exitCode: result.status, stdout, stderr, failures }
   db.prepare('INSERT INTO coding_test_runs (id, change_set_id, command, args_json, exit_code, stdout, stderr, failures_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)').run(run.id, changeSetId, config.command, JSON.stringify(config.args), run.exitCode, stdout, stderr, JSON.stringify(failures), new Date().toISOString())
+  const passed = run.exitCode === 0
+  const step = db.prepare('SELECT step_id FROM runs WHERE id = ?').get(set.runId)
+  if (!step) throw new Error('RUN_NOT_FOUND')
+  db.prepare('UPDATE steps SET status = ?, checkpoint = ? WHERE id = ?').run(passed ? 'completed' : 'failed', passed ? 'tests_passed' : 'test_needs_fix', String(step.step_id))
+  db.prepare('UPDATE runs SET status = ?, ended_at = ?, result = ? WHERE id = ?').run(passed ? 'completed' : 'failed', new Date().toISOString(), `coding_test_report:${run.id}`, set.runId)
+  db.prepare('UPDATE tasks SET status = ?, version = version + 1 WHERE id = ?').run(passed ? 'completed' : 'failed', set.taskId)
   return run
+}
+
+export function listCodingTestReports(db: DatabaseSync, workspace: string, taskId: string): CodingTestReport[] {
+  if (!db.prepare('SELECT 1 FROM tasks WHERE id = ? AND workspace = ?').get(taskId, workspace)) throw new Error('TASK_NOT_FOUND')
+  return db.prepare('SELECT tr.* FROM coding_test_runs tr JOIN coding_change_sets cs ON cs.id = tr.change_set_id WHERE cs.task_id = ? ORDER BY tr.created_at DESC, tr.rowid DESC').all(taskId).map(row => {
+    const set = getCodingChangeSet(db, workspace, String(row.change_set_id))
+    if (!set) throw new Error('CHANGE_SET_NOT_FOUND')
+    const failures: unknown = JSON.parse(String(row.failures_json))
+    if (!Array.isArray(failures) || failures.some(item => typeof item !== 'string')) throw new Error('INVALID_TEST_REPORT')
+    return { id: String(row.id), taskId, changeSetId: set.id, exitCode: row.exit_code === null ? null : Number(row.exit_code), stdout: String(row.stdout), stderr: String(row.stderr), failures: failures as string[], diff: set.files.map(file => previewAction(file)).join('\n') }
+  })
 }

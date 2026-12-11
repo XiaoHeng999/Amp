@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { openDatabase } from '../src/storage/database.js'
 import { createTask } from '../src/tasks/task-service.js'
 import { startRun } from '../src/tasks/resume-service.js'
-import { approveCodingChangeSet, createCodingChangeSet, executeCodingChangeSet, getCodingChangeSet, runCodingProjectTests } from '../src/tasks/coding-change-sets.js'
+import { approveCodingChangeSet, createCodingChangeSet, executeCodingChangeSet, getCodingChangeSet, listCodingTestReports, runCodingProjectTests } from '../src/tasks/coding-change-sets.js'
 
 await test('08.04 one change set retains original and proposed bytes for two files', () => {
   const dir = mkdtempSync(join(tmpdir(), 'amp-coding-'))
@@ -36,6 +36,11 @@ await test('08.06 project test saves exit code and failure item for its change s
     assert.equal(result.exitCode, 1)
     assert.deepEqual(result.failures, ['FAIL sample'])
     assert.equal(result.changeSetId, set.id)
+    const report = listCodingTestReports(db, dir, taskId)[0]
+    assert.equal(report?.id, result.id)
+    assert.equal(report?.changeSetId, set.id)
+    assert.match(report?.diff ?? '', /\+new/)
+    assert.equal(db.prepare('SELECT checkpoint FROM steps WHERE task_id = ?').get(taskId)?.checkpoint, 'test_needs_fix')
   } finally { db.close(); rmSync(dir, { recursive: true, force: true }) }
 })
 
