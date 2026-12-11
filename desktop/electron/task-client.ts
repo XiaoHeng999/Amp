@@ -1,4 +1,4 @@
-import { parseCreateResult, parseEvents, parseTask, type CreateResult, type TaskEvent, type TaskSnapshot } from '../shared/task-types'
+import { parseCreateResult, parseEvents, parseTask, type ActionView, type CreateResult, type TaskEvent, type TaskSnapshot, type WaitingQuestion } from '../shared/task-types'
 
 async function requestHost(url: string, workspace: string, token: string, path: string, init?: RequestInit): Promise<unknown> {
   const response = await fetch(`${url}${path}`, { ...init, headers: { 'x-amp-workspace': workspace, authorization: `Bearer ${token}`, ...init?.headers } })
@@ -32,4 +32,35 @@ export async function getRemoteEvents(url: string, workspace: string, token: str
   const body = await requestHost(url, workspace, token, `/tasks/${encodeURIComponent(taskId)}/events?after=${afterSeq}`)
   if (typeof body !== 'object' || body === null || !('events' in body)) throw new Error('Invalid event response')
   return parseEvents(body.events)
+}
+
+function object(value: unknown): Record<string, unknown> {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) throw new Error('Invalid Host response')
+  return value as Record<string, unknown>
+}
+
+export async function getRemoteQuestions(url: string, workspace: string, token: string, taskId: string): Promise<WaitingQuestion[]> {
+  const body = object(await requestHost(url, workspace, token, `/tasks/${encodeURIComponent(taskId)}/questions`))
+  if (!Array.isArray(body.questions)) throw new Error('Invalid questions')
+  return body.questions.map((value: unknown) => {
+    const item = object(value)
+    if (typeof item.id !== 'string' || typeof item.text !== 'string') throw new Error('Invalid question')
+    return { id: item.id, text: item.text }
+  })
+}
+
+export async function getRemoteAction(url: string, workspace: string, token: string, actionId: string): Promise<ActionView | null> {
+  const value = await requestHost(url, workspace, token, `/actions/${encodeURIComponent(actionId)}`)
+  if (value === null) return null
+  const item = object(value)
+  const original = object(item.original)
+  const proposed = object(item.proposed)
+  if (typeof item.actionId !== 'string' || typeof item.taskId !== 'string' || typeof item.target !== 'string' || typeof item.status !== 'string' || typeof item.attemptCount !== 'number' || !(item.result === null || typeof item.result === 'string') || typeof original.kind !== 'string' || typeof original.digest !== 'string' || !(original.base64 === null || typeof original.base64 === 'string') || typeof proposed.digest !== 'string' || !(proposed.base64 === null || typeof proposed.base64 === 'string')) throw new Error('Invalid action')
+  return { actionId: item.actionId, taskId: item.taskId, target: item.target, status: item.status, result: item.result, attemptCount: item.attemptCount, original: { kind: original.kind, digest: original.digest, base64: original.base64 }, proposed: { digest: proposed.digest, base64: proposed.base64 } }
+}
+
+export async function getRemoteActionPreview(url: string, workspace: string, token: string, actionId: string): Promise<string> {
+  const item = object(await requestHost(url, workspace, token, `/actions/${encodeURIComponent(actionId)}/preview`))
+  if (typeof item.diff !== 'string') throw new Error('Invalid preview')
+  return item.diff
 }

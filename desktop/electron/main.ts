@@ -8,7 +8,7 @@ import { launchHost, waitForHost, stopHost } from './host-process'
 import type { ChildProcess } from 'node:child_process'
 
 import type { HostStatus } from '../shared/host-status'
-import { createRemoteTask, getRemoteEvents, getRemoteTask, listRemoteTasks } from './task-client'
+import { createRemoteTask, getRemoteAction, getRemoteActionPreview, getRemoteEvents, getRemoteQuestions, getRemoteTask, listRemoteTasks } from './task-client'
 
 let status: HostStatus = { state: 'starting' }
 ipcMain.handle('amp:host-status', () => status)
@@ -41,6 +41,9 @@ ipcMain.handle('amp:get-events', async (_event, workspace: unknown, taskId: unkn
   if (typeof taskId !== 'string' || !/^[0-9a-f-]{36}$/.test(taskId) || typeof afterSeq !== 'number' || !Number.isSafeInteger(afterSeq) || afterSeq < 0) throw new Error('Invalid event query')
   return getRemoteEvents(hostUrl(), workspace, hostToken, taskId, afterSeq)
 })
+ipcMain.handle('amp:get-questions', async (_event, workspace: string, taskId: string) => getRemoteQuestions(hostUrl(), workspace, hostToken, taskId))
+ipcMain.handle('amp:get-action', async (_event, workspace: string, actionId: string) => getRemoteAction(hostUrl(), workspace, hostToken, actionId))
+ipcMain.handle('amp:get-action-preview', async (_event, workspace: string, actionId: string) => getRemoteActionPreview(hostUrl(), workspace, hostToken, actionId))
 
 let host: ChildProcess | undefined
 

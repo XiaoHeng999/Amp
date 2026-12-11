@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import type { HostStatus } from '../shared/host-status'
-import type { TaskEvent, TaskSnapshot } from '../shared/task-types'
+import type { ActionView, TaskEvent, TaskSnapshot, WaitingQuestion } from '../shared/task-types'
 import { readRecentTaskId, saveRecentTaskId } from '../shared/recent-task'
 import { mergeEvents } from '../shared/event-feed'
 
@@ -15,6 +15,10 @@ function App(): React.JSX.Element {
   const [latestEvent, setLatestEvent] = useState<TaskEvent | null>(null)
   const [events, setEvents] = useState<TaskEvent[]>([])
   const [tasks, setTasks] = useState<TaskSnapshot[]>([])
+  const [selectedTask, setSelectedTask] = useState<TaskSnapshot | null>(null)
+  const [questions, setQuestions] = useState<WaitingQuestion[]>([])
+  const [action, setAction] = useState<ActionView | null>(null)
+  const [preview, setPreview] = useState('')
   useEffect(() => {
     if (status.state !== 'ready' || !workspace) { setTasks([]); return }
     let active = true
@@ -43,12 +47,28 @@ function App(): React.JSX.Element {
     setLatestEvent(null)
     window.amp.getTask(workspace, taskId).then(async task => {
       if (!task) throw new Error('最近任务不存在')
+      if (active) setSelectedTask(task)
       await refresh()
       if (active) setMessage('')
     }).catch((error: unknown) => { if (active) { setLatestEvent(null); setMessage(String(error)) } })
     const timer = window.setInterval(() => { refresh().catch((error: unknown) => { if (active) setMessage(String(error)) }) }, 1500)
     return () => { active = false; window.clearInterval(timer) }
   }, [status.state, taskId, workspace])
+  useEffect(() => {
+    if (status.state !== 'ready' || !workspace || !taskId) { setSelectedTask(null); setQuestions([]); setAction(null); setPreview(''); return }
+    let active = true
+    const load = async (): Promise<void> => {
+      const [task, pendingQuestions] = await Promise.all([window.amp.getTask(workspace, taskId), window.amp.getQuestions(workspace, taskId)])
+      const actionEvent = [...events].reverse().find(event => event.kind === 'action.pending')
+      const actionId = actionEvent?.text.match(/[0-9a-f-]{36}/)?.[0]
+      const nextAction = actionId ? await window.amp.getAction(workspace, actionId) : null
+      const nextPreview = nextAction ? await window.amp.getActionPreview(workspace, nextAction.actionId) : ''
+      if (active) { setSelectedTask(task); setQuestions(pendingQuestions); setAction(nextAction); setPreview(nextPreview) }
+    }
+    load().catch((error: unknown) => { if (active) setMessage(String(error)) })
+    const timer = window.setInterval(() => { load().catch((error: unknown) => { if (active) setMessage(String(error)) }) }, 1500)
+    return () => { active = false; window.clearInterval(timer) }
+  }, [status.state, workspace, taskId, events])
   const create = async (event: React.FormEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault()
     if (!goal.trim() || !workspace || submitting) return
@@ -82,6 +102,8 @@ function App(): React.JSX.Element {
       <button type="submit" disabled={status.state !== 'ready' || submitting || !goal.trim() || !workspace}>创建任务</button>
     </form>
     {taskId && <p>Task ID: <code>{taskId}</code></p>}
+    {selectedTask?.status === 'waiting' && <section><h2>等待处理</h2>{questions.map(question => <p key={question.id}>{question.text}</p>)}{action?.status === 'pending' && <p>等待审批：{action.target}</p>}</section>}
+    {action && <section><h2>动作 {action.actionId}</h2><p>{action.target} · {action.status}</p><pre>{preview}</pre></section>}
     {latestEvent && <p>最新事件 #{latestEvent.seq}：{latestEvent.text}</p>}
     <h2>步骤时间线</h2>
     <ol>{events.map(event => <li key={event.seq}>#{event.seq} · {event.kind} · {event.text}</li>)}</ol>

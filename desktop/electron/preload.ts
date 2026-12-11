@@ -62,5 +62,8 @@ const bridge: AmpBridge = {
     const result: unknown = await ipcRenderer.invoke('amp:get-events', workspace, taskId, afterSeq)
     return parseEvents(result)
   },
+  getQuestions: async (workspace, taskId) => ipcRenderer.invoke('amp:get-questions', workspace, taskId) as Promise<{ id: string; text: string }[]>,
+  getAction: async (workspace, actionId) => ipcRenderer.invoke('amp:get-action', workspace, actionId) as Promise<import('../shared/task-types').ActionView | null>,
+  getActionPreview: async (workspace, actionId) => ipcRenderer.invoke('amp:get-action-preview', workspace, actionId) as Promise<string>,
 }
 contextBridge.exposeInMainWorld('amp', bridge)

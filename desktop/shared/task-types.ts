@@ -1,6 +1,8 @@
 export interface TaskSnapshot { id: string; workspace: string; goal: string; version: number; status: string }
 export interface TaskEvent { taskId: string; seq: number; kind: string; text: string }
 export interface CreateResult { taskId: string; version: number }
+export interface WaitingQuestion { id: string; text: string }
+export interface ActionView { actionId: string; taskId: string; target: string; status: string; result: string | null; attemptCount: number; original: { kind: string; digest: string; base64: string | null }; proposed: { digest: string; base64: string | null } }
 
 function record(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -30,4 +32,7 @@ export interface TaskBridge {
   getTask: (workspace: string, taskId: string) => Promise<TaskSnapshot | null>
   listTasks: (workspace: string) => Promise<TaskSnapshot[]>
   getEvents: (workspace: string, taskId: string, afterSeq: number) => Promise<TaskEvent[]>
+  getQuestions: (workspace: string, taskId: string) => Promise<WaitingQuestion[]>
+  getAction: (workspace: string, actionId: string) => Promise<ActionView | null>
+  getActionPreview: (workspace: string, actionId: string) => Promise<string>
 }
