@@ -1,10 +1,10 @@
 import { randomUUID } from 'node:crypto'
 import type { DatabaseSync } from 'node:sqlite'
 import { captureOriginal, getSnapshot, saveBytes, type Snapshot } from '../storage/snapshots.js'
-import { resolveWorkspaceTarget } from '../tools/file-tools.js'
+import { resolveWorkspaceTarget, writeWorkspaceFile } from '../tools/file-tools.js'
 
 export interface CodingFile { target: string; original: Snapshot; proposed: Snapshot; status: string; actual: Snapshot | null }
-export interface CodingChangeSet { id: string; taskId: string; runId: string; status: string; files: CodingFile[] }
+export interface CodingChangeSet { id: string; taskId: string; runId: string; status: string; approvedBy: string | null; files: CodingFile[] }
 
 export function createCodingChangeSet(db: DatabaseSync, workspace: string, runId: string, files: { target: string; proposed: Buffer }[]): CodingChangeSet {
   if (files.length === 0 || new Set(files.map(file => file.target)).size !== files.length) throw new Error('INVALID_CHANGE_SET')
@@ -37,5 +37,36 @@ export function getCodingChangeSet(db: DatabaseSync, workspace: string, id: stri
     if (!original || !proposed || (file.actual_id !== null && !actual)) throw new Error('MISSING_SNAPSHOT')
     return { target: String(file.target), original, proposed, status: String(file.status), actual }
   })
-  return { id, taskId: String(row.task_id), runId: String(row.run_id), status: String(row.status), files }
+  return { id, taskId: String(row.task_id), runId: String(row.run_id), status: String(row.status), approvedBy: row.approved_by === null ? null : String(row.approved_by), files }
+}
+
+export function approveCodingChangeSet(db: DatabaseSync, workspace: string, id: string, actor: string): CodingChangeSet {
+  if (!actor.trim()) throw new Error('INVALID_APPROVER')
+  const set = getCodingChangeSet(db, workspace, id)
+  if (!set) throw new Error('CHANGE_SET_NOT_FOUND')
+  if (set.status !== 'proposed') throw new Error('CHANGE_SET_NOT_PROPOSED')
+  db.prepare("UPDATE coding_change_sets SET status = 'approved', approved_by = ? WHERE id = ?").run(actor, id)
+  return { ...set, status: 'approved', approvedBy: actor }
+}
+
+export function executeCodingChangeSet(db: DatabaseSync, workspace: string, id: string): CodingChangeSet {
+  const set = getCodingChangeSet(db, workspace, id)
+  if (!set) throw new Error('CHANGE_SET_NOT_FOUND')
+  if (set.status !== 'approved') throw new Error('CHANGE_SET_NOT_APPROVED')
+  for (const [ordinal, file] of set.files.entries()) {
+    const before = captureOriginal(db, workspace, file.target)
+    if (before.id !== file.original.id) {
+      db.prepare("UPDATE coding_change_files SET status = 'conflict', actual_id = ? WHERE change_set_id = ? AND ordinal = ?").run(before.id, id, ordinal)
+      db.prepare("UPDATE coding_change_sets SET status = 'conflict' WHERE id = ?").run(id)
+      break
+    }
+    if (!file.proposed.bytes) throw new Error('MISSING_PROPOSED_BYTES')
+    writeWorkspaceFile(workspace, file.target, file.proposed.bytes, file.original.kind === 'missing')
+    const actual = captureOriginal(db, workspace, file.target)
+    db.prepare("UPDATE coding_change_files SET status = 'completed', actual_id = ? WHERE change_set_id = ? AND ordinal = ?").run(actual.id, id, ordinal)
+  }
+  db.prepare("UPDATE coding_change_sets SET status = 'completed' WHERE id = ? AND status = 'approved'").run(id)
+  const result = getCodingChangeSet(db, workspace, id)
+  if (!result) throw new Error('CHANGE_SET_NOT_FOUND')
+  return result
 }

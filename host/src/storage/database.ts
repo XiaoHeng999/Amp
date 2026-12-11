@@ -419,5 +419,9 @@ export function openDatabase(dataDir: string): DatabaseSync {
     )`)
     db.exec('INSERT INTO schema_migrations (version) VALUES (32)')
   }
+  if (!db.prepare('SELECT 1 FROM schema_migrations WHERE version = 33').get()) {
+    db.exec('ALTER TABLE coding_change_sets ADD COLUMN approved_by TEXT')
+    db.exec('INSERT INTO schema_migrations (version) VALUES (33)')
+  }
   return db
 }
