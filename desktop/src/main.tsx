@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import type { HostStatus } from '../shared/host-status'
 import type { TaskEvent, TaskSnapshot } from '../shared/task-types'
 import { readRecentTaskId, saveRecentTaskId } from '../shared/recent-task'
+import { mergeEvents } from '../shared/event-feed'
 
 
 function App(): React.JSX.Element {
@@ -12,6 +13,7 @@ function App(): React.JSX.Element {
   const [message, setMessage] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [latestEvent, setLatestEvent] = useState<TaskEvent | null>(null)
+  const [events, setEvents] = useState<TaskEvent[]>([])
   const [tasks, setTasks] = useState<TaskSnapshot[]>([])
   useEffect(() => {
     if (status.state !== 'ready' || !workspace) { setTasks([]); return }
@@ -26,7 +28,8 @@ function App(): React.JSX.Element {
       if (!task) throw new Error('最近任务不存在')
       const events = await window.amp.getEvents(workspace, taskId, 0)
       if (active) {
-        setLatestEvent(events.at(-1) ?? null)
+        setEvents(mergeEvents([], events))
+        setLatestEvent(mergeEvents([], events).at(-1) ?? null)
         setMessage('')
       }
     }).catch((error: unknown) => { if (active) { setLatestEvent(null); setMessage(String(error)) } })
@@ -56,7 +59,7 @@ function App(): React.JSX.Element {
     <h1>Amp</h1>
     <p role="status">{status.state === 'starting' ? '正在连接 Host…' : status.state === 'ready' ? 'Host 已连接' : `Host 连接失败：${status.message}`}</p>
     <p>工作区：{workspace || '未选择'}</p>
-    <button type="button" onClick={() => { window.amp.chooseWorkspace().then(value => { if (value) { localStorage.setItem('amp.workspace', value); setWorkspace(value); setTaskId(''); setLatestEvent(null) } }).catch((error: unknown) => { setMessage(String(error)) }) }}>选择工作区</button>
+    <button type="button" onClick={() => { window.amp.chooseWorkspace().then(value => { if (value) { localStorage.setItem('amp.workspace', value); setWorkspace(value); setTaskId(''); setEvents([]); setLatestEvent(null) } }).catch((error: unknown) => { setMessage(String(error)) }) }}>选择工作区</button>
     <h2>任务</h2>
     <ul>{tasks.map(task => <li key={task.id}><button type="button" onClick={() => { setTaskId(task.id); saveRecentTaskId(localStorage, task.id) }}>{task.goal} · {task.status}</button></li>)}</ul>
     <form onSubmit={(event) => { create(event).catch((error: unknown) => { setMessage(String(error)) }) }}>
@@ -66,6 +69,8 @@ function App(): React.JSX.Element {
     </form>
     {taskId && <p>Task ID: <code>{taskId}</code></p>}
     {latestEvent && <p>最新事件 #{latestEvent.seq}：{latestEvent.text}</p>}
+    <h2>步骤时间线</h2>
+    <ol>{events.map(event => <li key={event.seq}>#{event.seq} · {event.kind} · {event.text}</li>)}</ol>
     {message && <p role="alert">{message}</p>}
   </main>
 }
