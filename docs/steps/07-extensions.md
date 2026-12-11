@@ -135,8 +135,7 @@
 ## 实现与交接记录（2026-12-12）
 
 - Host 入口：`host/src/config.ts`、`host/src/tasks/model-routing.ts`、`host/src/pi-runner.ts`；模型切换沿用 Pi 的已确认工具记录。
-- 平台输入样例：`host/test/channel-adapter.test.ts` 中 `07.09` 和 `07.10` 的签名消息，包含平台账号、会话和消息 ID；`07.05` 的附件从 Task 关联的快照取回。
-- 工具调用样例：`host/test/mcp.test.ts` 中 `07.24` 的 `mcp.server.read` 和 `mcp.server.write`，分别记录只读事件和待审批动作；`07.25` 的超时动作进入 `verify`。
-- 成果引用样例：`host/test/model-context.test.ts` 中 `07.15` 的真实审批写入、新进程重开数据库、成果版本 ID 与内容摘要断言。协议形状还可参见 `contracts/examples/workbench-artifact-flow.json`。
-- 复现：在 `host/` 使用仓库的 Node 22 执行 `npm run check`，依次完成 TypeScript 静态检查、ESLint、Node 单元/集成测试及生成 JavaScript 语法检查。本次结果为 100 项测试、99 通过、1 项需真实模型凭据而跳过，零失败。
+- 同一 Task 的实际样例保存在 `contracts/examples/07-extension-flow.json`，由 `host/test/extension-flow.test.ts` 的签名平台输入、MCP 工具调用、双领域包调用及审批写入生成，含真实 Task、Run、动作和成果引用。可在 `host/` 运行 `AMP_EXTENSION_EVIDENCE_PATH=../contracts/examples/07-extension-flow.json node --test dist/test/extension-flow.test.js` 重新生成。协议形状还可参见 `contracts/examples/workbench-artifact-flow.json`。
+- 其他样例：`host/test/channel-adapter.test.ts` 的附件与通知重试；`host/test/mcp.test.ts` 的写入审批和超时待核实；`host/test/model-context.test.ts` 的新进程成果引用重建。
+- 复现：在 `host/` 使用仓库的 Node 22 执行 `npm run check`，依次完成 TypeScript 静态检查、ESLint、Node 单元/集成测试及生成 JavaScript 语法检查。本次结果为 101 项测试、100 通过、1 项需真实模型凭据而跳过，零失败。
 - IM、MCP、Skill 和领域包通过 Host 适配器与用例 API 提供；具体平台的公网回调接入、服务器凭据配置、Desktop 管理界面及真实领域软件联调需要在使用对应平台或领域包时接线验证。

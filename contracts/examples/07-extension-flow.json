@@ -1,0 +1,32 @@
+{
+  "platformInput": {
+    "platform": "sample-im",
+    "accountId": "user-1",
+    "conversationId": "chat-1",
+    "messageId": "message-1",
+    "text": "生成图和报告"
+  },
+  "taskId": "4e9c095e-43a3-49ab-bb9c-8ba8ddc30e39",
+  "runId": "9a83468a-0b72-425b-a3bb-24f6d3306e67",
+  "toolCall": {
+    "id": "mcp.sample.read",
+    "input": {
+      "topic": "sample"
+    }
+  },
+  "toolResult": {
+    "status": "completed",
+    "result": "source:sample"
+  },
+  "packages": [
+    "diagram",
+    "report"
+  ],
+  "actionId": "6c22eee0-3243-45f6-bcda-b18362cbfaf7",
+  "artifact": {
+    "id": "7eb4eaea-983c-413c-be9f-b1c5be66f656",
+    "version": 1,
+    "target": "result.txt",
+    "actualDigest": "118a33a7bcaa490ccd9def2bff7482a97a50fdf9850bbed2744b28783aafa0e3"
+  }
+}
