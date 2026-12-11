@@ -120,7 +120,7 @@ function App(): React.JSX.Element {
       <button type="submit" disabled={status.state !== 'ready' || submitting || !goal.trim() || !workspace}>创建任务</button>
     </form>
     {taskId && <p>Task ID: <code>{taskId}</code></p>}
-    {selectedTask?.status === 'ready' && <button disabled={busy} onClick={() => { command('task.start', { taskId }).catch((error: unknown) => { setMessage(String(error)) }) }}>开始任务</button>}
+    {(selectedTask?.status === 'ready' || selectedTask?.status === 'completed') && <button disabled={busy} onClick={() => { command('task.start', { taskId }).catch((error: unknown) => { setMessage(String(error)) }) }}>{selectedTask.status === 'completed' ? '再次运行' : '开始任务'}</button>}
     {selectedTask && ['ready', 'running', 'waiting'].includes(selectedTask.status) && <button disabled={busy} onClick={() => { command('task.cancel', { taskId }).catch((error: unknown) => { setMessage(String(error)) }) }}>取消任务</button>}
     {selectedTask?.status === 'waiting' && <section><h2>等待处理</h2>{questions.map(question => <p key={question.id}>{question.text}</p>)}{action?.status === 'pending' && <p>等待审批：{action.target}</p>}</section>}
     {action && <section><h2>动作 {action.actionId}</h2><p>{action.target} · {action.status}</p>{action.result && <p role="status">处理结果：{action.result}</p>}<pre>{preview}</pre>{action.status === 'pending' && <><button disabled={busy} onClick={() => { command('action.approve', { actionId: action.actionId }).catch((error: unknown) => { setMessage(String(error)) }) }}>批准</button><button disabled={busy} onClick={() => { command('action.reject', { actionId: action.actionId }).catch((error: unknown) => { setMessage(String(error)) }) }}>拒绝</button></>}</section>}

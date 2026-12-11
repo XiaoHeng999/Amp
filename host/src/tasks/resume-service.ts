@@ -9,7 +9,7 @@ export function startRun(db: DatabaseSync, workspace: string, taskId: string, re
   db.exec('BEGIN IMMEDIATE')
   try {
     const task = db.prepare('SELECT id, goal, version, status FROM tasks WHERE id = ? AND workspace = ?').get(taskId, workspace)
-    if (!task || task.status !== 'ready') throw new Error('TASK_NOT_READY')
+    if (!task || (task.status !== 'ready' && task.status !== 'completed')) throw new Error('TASK_NOT_READY')
     const stepId = randomUUID()
     const runId = randomUUID()
     db.prepare('INSERT INTO steps (id, task_id, goal, status) VALUES (?, ?, ?, ?)').run(stepId, taskId, String(task.goal), 'running')
