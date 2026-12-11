@@ -10,6 +10,20 @@ export interface Action {
   status: string; attemptCount: number; result: string | null
 }
 
+export function previewAction(action: Action): string {
+  const old = action.original.bytes?.toString('utf8') ?? ''
+  const next = action.proposed.bytes?.toString('utf8') ?? ''
+  if (old === next && action.original.kind === 'bytes') return ''
+  const lines = (value: string): string[] => value.length ? value.replace(/\n$/, '').split('\n') : []
+  return [
+    `--- ${action.original.kind === 'missing' ? '/dev/null' : `a/${action.target}`}`,
+    `+++ b/${action.target}`,
+    `@@ -1,${lines(old).length} +1,${lines(next).length} @@`,
+    ...lines(old).map(line => `-${line}`),
+    ...lines(next).map(line => `+${line}`),
+  ].join('\n') + '\n'
+}
+
 export function getAction(db: DatabaseSync, workspace: string, actionId: string): Action | null {
   const row = db.prepare(`SELECT a.*, t.workspace FROM actions a JOIN tasks t ON t.id = a.task_id
     WHERE a.id = ? AND t.workspace = ?`).get(actionId, workspace)

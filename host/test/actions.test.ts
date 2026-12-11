@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { openDatabase } from '../src/storage/database.js'
 import { createTask } from '../src/tasks/task-service.js'
 import { startRun } from '../src/tasks/resume-service.js'
-import { getAction, proposeAction } from '../src/tools/actions.js'
+import { getAction, previewAction, proposeAction } from '../src/tools/actions.js'
 
 await test('04.06 action binds target and exact original and proposed snapshots', () => {
   const dir = mkdtempSync(join(tmpdir(), 'amp-action-'))
@@ -23,6 +23,24 @@ await test('04.06 action binds target and exact original and proposed snapshots'
     assert.equal(found?.original.id, action.original.id)
     assert.equal(found?.proposed.id, action.proposed.id)
     assert.equal(getAction(db, 'other', action.id), null)
+    db.close()
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
+await test('04.08 preview remains tied to immutable action snapshots', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'amp-preview-'))
+  try {
+    const db = openDatabase(dir)
+    writeFileSync(join(dir, 'source.txt'), 'old\n')
+    const { taskId } = createTask(db, dir, 'create', 'write file')
+    const run = startRun(db, dir, taskId, 'fixture')
+    const action = proposeAction(db, dir, run.runId, 'source.txt', Buffer.from('new\n'), 'alice', new Date(Date.now() + 60000).toISOString())
+    const before = previewAction(action)
+    writeFileSync(join(dir, 'source.txt'), 'other\n')
+    const after = getAction(db, dir, action.id)
+    assert.ok(after)
+    assert.equal(previewAction(after), before)
+    assert.match(before, /-old\n\+new/)
     db.close()
   } finally { rmSync(dir, { recursive: true, force: true }) }
 })
