@@ -1,6 +1,6 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
 import type { AmpBridge, HostStatus } from '../shared/host-status'
-import type { CreateResult, TaskEvent, TaskSnapshot } from '../shared/task-types'
+import { parseTask, type CreateResult, type TaskEvent } from '../shared/task-types'
 
 function record(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -9,11 +9,6 @@ function record(value: unknown): value is Record<string, unknown> {
 function parseCreateResult(value: unknown): CreateResult {
   if (!record(value) || typeof value.taskId !== 'string' || !value.taskId || value.version !== 1) throw new Error('Invalid create response')
   return { taskId: value.taskId, version: 1 }
-}
-
-function parseTask(value: unknown): TaskSnapshot {
-  if (!record(value) || typeof value.id !== 'string' || typeof value.workspace !== 'string' || typeof value.goal !== 'string' || typeof value.version !== 'number') throw new Error('Invalid task response')
-  return { id: value.id, workspace: value.workspace, goal: value.goal, version: value.version }
 }
 
 function parseEvents(value: unknown): TaskEvent[] {
@@ -57,6 +52,11 @@ const bridge: AmpBridge = {
   getTask: async (workspace, taskId) => {
     const result: unknown = await ipcRenderer.invoke('amp:get-task', workspace, taskId)
     return result === null ? null : parseTask(result)
+  },
+  listTasks: async workspace => {
+    const result: unknown = await ipcRenderer.invoke('amp:list-tasks', workspace)
+    if (!Array.isArray(result)) throw new Error('Invalid task list')
+    return result.map(parseTask)
   },
   getEvents: async (workspace, taskId, afterSeq) => {
     const result: unknown = await ipcRenderer.invoke('amp:get-events', workspace, taskId, afterSeq)

@@ -8,7 +8,7 @@ import { launchHost, waitForHost, stopHost } from './host-process'
 import type { ChildProcess } from 'node:child_process'
 
 import type { HostStatus } from '../shared/host-status'
-import { createRemoteTask, getRemoteEvents, getRemoteTask } from './task-client'
+import { createRemoteTask, getRemoteEvents, getRemoteTask, listRemoteTasks } from './task-client'
 
 let status: HostStatus = { state: 'starting' }
 ipcMain.handle('amp:host-status', () => status)
@@ -31,6 +31,10 @@ ipcMain.handle('amp:get-task', async (_event, workspace: unknown, taskId: unknow
   if (typeof workspace !== 'string' || !workspace) throw new Error('Invalid workspace')
   if (typeof taskId !== 'string' || !/^[0-9a-f-]{36}$/.test(taskId)) throw new Error('Invalid task ID')
   return getRemoteTask(hostUrl(), workspace, hostToken, taskId)
+})
+ipcMain.handle('amp:list-tasks', async (_event, workspace: unknown) => {
+  if (typeof workspace !== 'string' || !workspace) throw new Error('Invalid workspace')
+  return listRemoteTasks(hostUrl(), workspace, hostToken)
 })
 ipcMain.handle('amp:get-events', async (_event, workspace: unknown, taskId: unknown, afterSeq: unknown) => {
   if (typeof workspace !== 'string' || !workspace) throw new Error('Invalid workspace')

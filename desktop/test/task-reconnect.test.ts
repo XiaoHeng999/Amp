@@ -4,7 +4,7 @@ import { mkdtemp, rm, mkdir } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { launchHost, waitForHost, stopHost } from '../electron/host-process'
-import { createRemoteTask, getRemoteTask, getRemoteEvents } from '../electron/task-client'
+import { createRemoteTask, getRemoteTask, getRemoteEvents, listRemoteTasks } from '../electron/task-client'
 
 test('02.16 recent task and last event survive Host restart', { timeout: 15000 }, async () => {
   const dataDir = await mkdtemp(path.join(tmpdir(), 'amp-reconnect-'))
@@ -38,5 +38,7 @@ test('06.01 task creation binds each selected directory', { timeout: 15000 }, as
     assert.equal((await getRemoteTask(host.url, a, 'test-token', first.taskId))?.workspace, a)
     assert.equal((await getRemoteTask(host.url, b, 'test-token', second.taskId))?.workspace, b)
     assert.equal(await getRemoteTask(host.url, b, 'test-token', first.taskId), null)
+    assert.deepEqual((await listRemoteTasks(host.url, a, 'test-token')).map(task => task.id), [first.taskId])
+    assert.deepEqual((await listRemoteTasks(host.url, b, 'test-token')).map(task => task.id), [second.taskId])
   } finally { await stopHost(child); await rm(dir, { recursive: true, force: true }) }
-})
+}).catch((error: unknown) => { throw error })

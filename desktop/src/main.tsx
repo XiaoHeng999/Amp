@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import type { HostStatus } from '../shared/host-status'
-import type { TaskEvent } from '../shared/task-types'
+import type { TaskEvent, TaskSnapshot } from '../shared/task-types'
 import { readRecentTaskId, saveRecentTaskId } from '../shared/recent-task'
 
 
@@ -12,6 +12,13 @@ function App(): React.JSX.Element {
   const [message, setMessage] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [latestEvent, setLatestEvent] = useState<TaskEvent | null>(null)
+  const [tasks, setTasks] = useState<TaskSnapshot[]>([])
+  useEffect(() => {
+    if (status.state !== 'ready' || !workspace) { setTasks([]); return }
+    let active = true
+    window.amp.listTasks(workspace).then(value => { if (active) setTasks(value) }).catch((error: unknown) => { if (active) setMessage(String(error)) })
+    return () => { active = false }
+  }, [status.state, workspace, taskId])
   useEffect(() => {
     if (status.state !== 'ready' || !taskId || !workspace) return
     let active = true
@@ -50,6 +57,8 @@ function App(): React.JSX.Element {
     <p role="status">{status.state === 'starting' ? '正在连接 Host…' : status.state === 'ready' ? 'Host 已连接' : `Host 连接失败：${status.message}`}</p>
     <p>工作区：{workspace || '未选择'}</p>
     <button type="button" onClick={() => { window.amp.chooseWorkspace().then(value => { if (value) { localStorage.setItem('amp.workspace', value); setWorkspace(value); setTaskId(''); setLatestEvent(null) } }).catch((error: unknown) => { setMessage(String(error)) }) }}>选择工作区</button>
+    <h2>任务</h2>
+    <ul>{tasks.map(task => <li key={task.id}><button type="button" onClick={() => { setTaskId(task.id); saveRecentTaskId(localStorage, task.id) }}>{task.goal} · {task.status}</button></li>)}</ul>
     <form onSubmit={(event) => { create(event).catch((error: unknown) => { setMessage(String(error)) }) }}>
       <label htmlFor="goal">目标</label>
       <input id="goal" value={goal} onChange={event => { setGoal(event.target.value) }} maxLength={10000} />

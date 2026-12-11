@@ -1,4 +1,4 @@
-export interface TaskSnapshot { id: string; workspace: string; goal: string; version: number }
+export interface TaskSnapshot { id: string; workspace: string; goal: string; version: number; status: string }
 export interface TaskEvent { taskId: string; seq: number; kind: string; text: string }
 export interface CreateResult { taskId: string; version: number }
 
@@ -12,8 +12,8 @@ export function parseCreateResult(value: unknown): CreateResult {
 }
 
 export function parseTask(value: unknown): TaskSnapshot {
-  if (!record(value) || typeof value.id !== 'string' || typeof value.workspace !== 'string' || typeof value.goal !== 'string' || typeof value.version !== 'number') throw new Error('Invalid task response')
-  return { id: value.id, workspace: value.workspace, goal: value.goal, version: value.version }
+  if (!record(value) || typeof value.id !== 'string' || typeof value.workspace !== 'string' || typeof value.goal !== 'string' || typeof value.version !== 'number' || typeof value.status !== 'string') throw new Error('Invalid task response')
+  return { id: value.id, workspace: value.workspace, goal: value.goal, version: value.version, status: value.status }
 }
 
 export function parseEvents(value: unknown): TaskEvent[] {
@@ -28,5 +28,6 @@ export interface TaskBridge {
   chooseWorkspace: () => Promise<string | null>
   createTask: (workspace: string, goal: string, requestId: string) => Promise<CreateResult>
   getTask: (workspace: string, taskId: string) => Promise<TaskSnapshot | null>
+  listTasks: (workspace: string) => Promise<TaskSnapshot[]>
   getEvents: (workspace: string, taskId: string, afterSeq: number) => Promise<TaskEvent[]>
 }

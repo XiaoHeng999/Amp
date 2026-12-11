@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { DatabaseSync } from 'node:sqlite'
-import { createTask, getEvents, getTask, TaskConflictError } from './tasks/task-service.js'
+import { createTask, getEvents, getTask, listTasks, TaskConflictError } from './tasks/task-service.js'
 import { fixedQuestion } from './tasks/fixed-executor.js'
 import { cancelTask, failRun, finishRun, getTaskRuns, getWaitingQuestions, replyToQuestion, startRun, waitForQuestion } from './tasks/resume-service.js'
 import { approveAction, getAction, previewAction, proposeAction, rejectAction, type Action } from './tools/actions.js'
@@ -54,10 +54,15 @@ function workspaceAllowed(workspace: string, root: string | undefined): boolean 
 
 export async function handleTaskApi(db: DatabaseSync, request: IncomingMessage, response: ServerResponse, token?: string, workspaceRoot?: string, modelConfig?: ModelConfig): Promise<boolean> {
   const url = new URL(request.url ?? '/', 'http://127.0.0.1')
-  if (url.pathname !== '/commands' && !url.pathname.startsWith('/tasks/') && !url.pathname.startsWith('/actions/')) return false
+  if (url.pathname !== '/commands' && url.pathname !== '/tasks' && !url.pathname.startsWith('/tasks/') && !url.pathname.startsWith('/actions/')) return false
   if (token && request.headers.authorization !== `Bearer ${token}`) { send(response, 401, { code: 'UNAUTHORIZED' }); return true }
   const workspace = workspaceOf(request)
   if (!workspace) { send(response, 400, { code: 'INVALID_WORKSPACE' }); return true }
+  if (url.pathname === '/tasks') {
+    if (request.method !== 'GET') send(response, 405, { code: 'METHOD_NOT_ALLOWED' })
+    else send(response, 200, { tasks: listTasks(db, workspace) })
+    return true
+  }
   if (url.pathname === '/commands') {
     if (request.method !== 'POST') { send(response, 405, { code: 'METHOD_NOT_ALLOWED' }); return true }
     let input: unknown

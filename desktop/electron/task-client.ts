@@ -22,6 +22,12 @@ export async function getRemoteTask(url: string, workspace: string, token: strin
   return parseTask(body.task)
 }
 
+export async function listRemoteTasks(url: string, workspace: string, token: string): Promise<TaskSnapshot[]> {
+  const body = await requestHost(url, workspace, token, '/tasks')
+  if (typeof body !== 'object' || body === null || !('tasks' in body) || !Array.isArray(body.tasks)) throw new Error('Invalid task list')
+  return body.tasks.map(parseTask)
+}
+
 export async function getRemoteEvents(url: string, workspace: string, token: string, taskId: string, afterSeq: number): Promise<TaskEvent[]> {
   const body = await requestHost(url, workspace, token, `/tasks/${encodeURIComponent(taskId)}/events?after=${afterSeq}`)
   if (typeof body !== 'object' || body === null || !('events' in body)) throw new Error('Invalid event response')

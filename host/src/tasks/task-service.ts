@@ -38,6 +38,12 @@ export function getTask(db: DatabaseSync, workspace: string, taskId: string): Ta
   return { id: String(row.id), workspace: String(row.workspace), goal: String(row.goal), version: Number(row.version), status: String(row.status) }
 }
 
+export function listTasks(db: DatabaseSync, workspace: string): TaskSnapshot[] {
+  return db.prepare('SELECT id, workspace, goal, version, status FROM tasks WHERE workspace = ? ORDER BY rowid DESC').all(workspace).map(row => ({
+    id: String(row.id), workspace: String(row.workspace), goal: String(row.goal), version: Number(row.version), status: String(row.status),
+  }))
+}
+
 export function getEvents(db: DatabaseSync, workspace: string, taskId: string, afterSeq: number): TaskEvent[] | null {
   if (!getTask(db, workspace, taskId)) return null
   const rows = db.prepare('SELECT task_id, seq, kind, text FROM task_events WHERE task_id = ? AND seq > ? ORDER BY seq').all(taskId, afterSeq)
