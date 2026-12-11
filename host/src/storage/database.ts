@@ -25,5 +25,13 @@ export function openDatabase(dataDir: string): DatabaseSync {
     reason TEXT NOT NULL
   )`)
   db.exec('INSERT OR IGNORE INTO schema_migrations (version) VALUES (4)')
+  db.exec(`CREATE TABLE IF NOT EXISTS task_events (
+    task_id TEXT NOT NULL REFERENCES tasks(id),
+    seq INTEGER NOT NULL CHECK (seq > 0),
+    kind TEXT NOT NULL,
+    text TEXT NOT NULL,
+    PRIMARY KEY (task_id, seq)
+  )`)
+  db.exec('INSERT OR IGNORE INTO schema_migrations (version) VALUES (5)')
   return db
 }
