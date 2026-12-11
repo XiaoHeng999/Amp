@@ -1,0 +1,31 @@
+export interface TaskSnapshot { id: string; workspace: string; goal: string; version: number }
+export interface TaskEvent { taskId: string; seq: number; kind: string; text: string }
+export interface CreateResult { taskId: string; version: number }
+
+function record(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+export function parseCreateResult(value: unknown): CreateResult {
+  if (!record(value) || typeof value.taskId !== 'string' || !value.taskId || value.version !== 1) throw new Error('Invalid create response')
+  return { taskId: value.taskId, version: 1 }
+}
+
+export function parseTask(value: unknown): TaskSnapshot {
+  if (!record(value) || typeof value.id !== 'string' || typeof value.workspace !== 'string' || typeof value.goal !== 'string' || typeof value.version !== 'number') throw new Error('Invalid task response')
+  return { id: value.id, workspace: value.workspace, goal: value.goal, version: value.version }
+}
+
+export function parseEvents(value: unknown): TaskEvent[] {
+  if (!Array.isArray(value)) throw new Error('Invalid event response')
+  return value.map((item: unknown) => {
+    if (!record(item) || typeof item.taskId !== 'string' || !Number.isSafeInteger(item.seq) || typeof item.seq !== 'number' || typeof item.kind !== 'string' || typeof item.text !== 'string') throw new Error('Invalid event response')
+    return { taskId: item.taskId, seq: item.seq, kind: item.kind, text: item.text }
+  })
+}
+
+export interface TaskBridge {
+  createTask: (goal: string, requestId: string) => Promise<CreateResult>
+  getTask: (taskId: string) => Promise<TaskSnapshot | null>
+  getEvents: (taskId: string, afterSeq: number) => Promise<TaskEvent[]>
+}

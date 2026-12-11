@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
 import type { AmpBridge, HostStatus } from '../shared/host-status'
+import { parseCreateResult, parseEvents, parseTask } from '../shared/task-types'
 
 function parseStatus(value: unknown): HostStatus {
   if (typeof value !== 'object' || value === null || !('state' in value)) throw new Error('Invalid Host status')
@@ -21,6 +22,18 @@ const bridge: AmpBridge = {
     const handler = (_event: IpcRendererEvent, status: unknown): void => { listener(parseStatus(status)) }
     ipcRenderer.on('amp:host-status', handler)
     return () => { ipcRenderer.removeListener('amp:host-status', handler) }
+  },
+  createTask: async (goal, requestId) => {
+    const result: unknown = await ipcRenderer.invoke('amp:create-task', goal, requestId)
+    return parseCreateResult(result)
+  },
+  getTask: async (taskId) => {
+    const result: unknown = await ipcRenderer.invoke('amp:get-task', taskId)
+    return result === null ? null : parseTask(result)
+  },
+  getEvents: async (taskId, afterSeq) => {
+    const result: unknown = await ipcRenderer.invoke('amp:get-events', taskId, afterSeq)
+    return parseEvents(result)
   },
 }
 contextBridge.exposeInMainWorld('amp', bridge)
