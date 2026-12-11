@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { openDatabase } from '../src/storage/database.js'
 import { createTask } from '../src/tasks/task-service.js'
-import { cancelTask, failRun, finishRun, getWaitingQuestions, replyToQuestion, startRun, waitForQuestion } from '../src/tasks/resume-service.js'
+import { cancelTask, failRun, finishRun, getWaitingQuestions, recoverInterruptedRuns, replyToQuestion, startRun, waitForQuestion } from '../src/tasks/resume-service.js'
 import { fixedQuestion } from '../src/tasks/fixed-executor.js'
 import { startHost } from '../src/server.js'
 
@@ -181,6 +181,25 @@ await test('03.11 executor failure leaves a queryable run and reason', async () 
     assert.equal(failed?.status, 'failed')
     assert.equal(failed.result, 'FIXED_EXECUTOR_FAILURE')
     assert.equal(db.prepare('SELECT kind FROM task_events WHERE task_id = ? ORDER BY seq DESC LIMIT 1').get(taskId)?.kind, 'run.failed')
+    db.close()
+  } finally { await rm(dir, { recursive: true, force: true }) }
+})
+
+await test('03.12 restart resumes the confirmed checkpoint without duplicating completed steps', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'amp-checkpoint-'))
+  try {
+    let db = openDatabase(dir)
+    const { taskId } = createTask(db, 'one', 'create-1', 'Write report')
+    const first = startRun(db, 'one', taskId, 'initial')
+    const { questionId } = waitForQuestion(db, 'one', first.runId, fixedQuestion('Write report'))
+    const second = replyToQuestion(db, 'one', 'reply-1', questionId, '交付内容：正文')
+    db.close()
+    db = openDatabase(dir)
+    recoverInterruptedRuns(db)
+    recoverInterruptedRuns(db)
+    assert.equal(db.prepare('SELECT status FROM runs WHERE id = ?').get(second.runId)?.status, 'completed')
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM steps WHERE task_id = ? AND status = 'completed'").get(taskId)?.count, 1)
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM task_events WHERE task_id = ? AND kind = 'task.completed'").get(taskId)?.count, 1)
     db.close()
   } finally { await rm(dir, { recursive: true, force: true }) }
 })

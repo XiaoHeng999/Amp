@@ -145,3 +145,19 @@ export function failRun(db: DatabaseSync, workspace: string, runId: string, reas
     return { taskId, version }
   } catch (error) { db.exec('ROLLBACK'); throw error }
 }
+
+export function recoverInterruptedRuns(db: DatabaseSync): void {
+  const rows = db.prepare(`SELECT r.id, r.reason, t.workspace, t.goal FROM runs r
+    JOIN steps s ON s.id = r.step_id JOIN tasks t ON t.id = s.task_id
+    WHERE r.status = 'running' AND t.status = 'running' ORDER BY r.rowid`).all()
+  for (const row of rows) {
+    const runId = String(row.id)
+    const workspace = String(row.workspace)
+    if (typeof row.reason === 'string' && row.reason.startsWith('reply:')) {
+      finishRun(db, workspace, runId)
+    } else {
+      try { waitForQuestion(db, workspace, runId, fixedQuestion(String(row.goal))) }
+      catch (error) { failRun(db, workspace, runId, error instanceof Error ? error.message : 'UNKNOWN_EXECUTOR_FAILURE') }
+    }
+  }
+}
