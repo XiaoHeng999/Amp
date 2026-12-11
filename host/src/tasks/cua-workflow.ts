@@ -27,6 +27,19 @@ export class CuaWindow {
     return this.binding
   }
 
+  focusBoundWindow(): void {
+    const binding = this.getBinding()
+    this.command(['windowfocus', '--sync', binding.id])
+  }
+
+  typeText(value: string, authorized: boolean): void {
+    if (!authorized) throw new Error('CUA_INPUT_NOT_AUTHORIZED')
+    if (!value) throw new Error('INVALID_CUA_INPUT')
+    const binding = this.getBinding()
+    if (this.command(['getwindowname', binding.id]) !== binding.title || this.command(['getwindowfocus']) !== binding.id) throw new Error('CUA_WINDOW_LOST_FOCUS')
+    this.command(['type', '--clearmodifiers', '--delay', '20', value])
+  }
+
   capture(): Buffer {
     if (!this.binding) throw new Error('WINDOW_NOT_BOUND')
     const result = spawnSync('import', ['-window', this.binding.id, 'png:-'], { timeout: 5000, maxBuffer: 10 * 1024 * 1024, env: { ...process.env, DISPLAY: this.config.display } })
