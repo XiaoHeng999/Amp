@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import type { DatabaseSync } from 'node:sqlite'
 import { appendTaskEvent } from '../storage/task-events.js'
+import { acceptsOutput, fixedQuestion } from './fixed-executor.js'
 
 export interface RunResult { taskId: string; stepId: string; runId: string; version: number }
 
@@ -76,5 +77,37 @@ export function replyToQuestion(db: DatabaseSync, workspace: string, requestId: 
     db.prepare('INSERT INTO reply_receipts (workspace, request_id, question_id, answer, task_id, run_id, version) VALUES (?, ?, ?, ?, ?, ?, ?)').run(workspace, requestId, questionId, answer, taskId, runId, version)
     db.exec('COMMIT')
     return { taskId, stepId, runId, version }
+  } catch (error) { db.exec('ROLLBACK'); throw error }
+}
+
+export function finishRun(db: DatabaseSync, workspace: string, runId: string): { status: 'waiting' | 'completed'; version: number; questionId?: string } {
+  db.exec('BEGIN IMMEDIATE')
+  try {
+    const row = db.prepare(`SELECT r.status AS run_status, r.reason, r.step_id, s.task_id, t.goal, t.version
+      FROM runs r JOIN steps s ON s.id = r.step_id JOIN tasks t ON t.id = s.task_id
+      WHERE r.id = ? AND t.workspace = ?`).get(runId, workspace)
+    if (!row || row.run_status !== 'running' || typeof row.reason !== 'string' || !row.reason.startsWith('reply:')) throw new Error('RUN_NOT_ACTIVE')
+    const questionId = row.reason.slice('reply:'.length)
+    const question = db.prepare('SELECT answer FROM questions WHERE id = ? AND step_id = ? AND status = ?').get(questionId, String(row.step_id), 'consumed')
+    if (!question || typeof question.answer !== 'string') throw new Error('MISSING_ANSWER')
+    const taskId = String(row.task_id)
+    const stepId = String(row.step_id)
+    const version = Number(row.version) + 1
+    const accepted = acceptsOutput(question.answer)
+    db.prepare('UPDATE runs SET status = ?, ended_at = ?, result = ? WHERE id = ?').run(accepted ? 'completed' : 'waiting', new Date().toISOString(), accepted ? 'accepted' : 'missing_output', runId)
+    if (accepted) {
+      db.prepare("UPDATE steps SET status = 'completed', checkpoint = 'completed', output = ? WHERE id = ?").run(question.answer, stepId)
+      db.prepare("UPDATE tasks SET status = 'completed', version = ? WHERE id = ?").run(version, taskId)
+      appendTaskEvent(db, taskId, 'task.completed', `步骤 ${stepId} 验收通过：已提供交付内容`)
+      db.exec('COMMIT')
+      return { status: 'completed', version }
+    }
+    const newQuestionId = randomUUID()
+    db.prepare("INSERT INTO questions (id, step_id, run_id, text, status) VALUES (?, ?, ?, ?, 'open')").run(newQuestionId, stepId, runId, fixedQuestion(String(row.goal)))
+    db.prepare("UPDATE steps SET status = 'waiting', checkpoint = 'awaiting_reply' WHERE id = ?").run(stepId)
+    db.prepare("UPDATE tasks SET status = 'waiting', version = ? WHERE id = ?").run(version, taskId)
+    appendTaskEvent(db, taskId, 'task.waiting', `步骤 ${stepId} 缺少规定输出，等待回复，问题 ${newQuestionId}`)
+    db.exec('COMMIT')
+    return { status: 'waiting', version, questionId: newQuestionId }
   } catch (error) { db.exec('ROLLBACK'); throw error }
 }

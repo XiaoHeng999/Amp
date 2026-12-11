@@ -86,5 +86,9 @@ export function openDatabase(dataDir: string): DatabaseSync {
     )`)
     db.exec('INSERT INTO schema_migrations (version) VALUES (9)')
   }
+  if (!db.prepare('SELECT 1 FROM schema_migrations WHERE version = 10').get()) {
+    db.exec('ALTER TABLE steps ADD COLUMN output TEXT')
+    db.exec('INSERT INTO schema_migrations (version) VALUES (10)')
+  }
   return db
 }

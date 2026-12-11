@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { openDatabase } from '../src/storage/database.js'
 import { createTask } from '../src/tasks/task-service.js'
-import { getWaitingQuestions, replyToQuestion, startRun, waitForQuestion } from '../src/tasks/resume-service.js'
+import { finishRun, getWaitingQuestions, replyToQuestion, startRun, waitForQuestion } from '../src/tasks/resume-service.js'
 import { fixedQuestion } from '../src/tasks/fixed-executor.js'
 import { startHost } from '../src/server.js'
 
@@ -132,6 +132,26 @@ await test('03.08 a new request cannot consume an old question or change task ve
     assert.throws(() => replyToQuestion(db, 'one', 'reply-2', questionId, '交付内容：其他'), /QUESTION_NOT_OPEN/)
     assert.equal(db.prepare('SELECT version FROM tasks WHERE id = ?').get(taskId)?.version, before)
     assert.equal(db.prepare('SELECT COUNT(*) AS count FROM runs').get()?.count, 2)
+    db.close()
+  } finally { await rm(dir, { recursive: true, force: true }) }
+})
+
+await test('03.09 step completes only when the required output is present', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'amp-accept-'))
+  try {
+    const db = openDatabase(dir)
+    const { taskId } = createTask(db, 'one', 'create-1', 'Write report')
+    const first = startRun(db, 'one', taskId, 'initial')
+    const { questionId } = waitForQuestion(db, 'one', first.runId, fixedQuestion('Write report'))
+    const invalid = replyToQuestion(db, 'one', 'reply-1', questionId, '没有正文')
+    assert.equal(finishRun(db, 'one', invalid.runId).status, 'waiting')
+    assert.equal(db.prepare('SELECT status FROM steps WHERE id = ?').get(first.stepId)?.status, 'waiting')
+    const nextQuestion = getWaitingQuestions(db, 'one', taskId)[0]
+    assert.ok(nextQuestion)
+    const valid = replyToQuestion(db, 'one', 'reply-2', nextQuestion.id, '交付内容：正文')
+    assert.equal(finishRun(db, 'one', valid.runId).status, 'completed')
+    assert.equal(db.prepare('SELECT status FROM tasks WHERE id = ?').get(taskId)?.status, 'completed')
+    assert.equal(db.prepare('SELECT output FROM steps WHERE id = ?').get(first.stepId)?.output, '交付内容：正文')
     db.close()
   } finally { await rm(dir, { recursive: true, force: true }) }
 })
