@@ -1,7 +1,7 @@
 import { _electron } from 'playwright-core'
 import assert from 'node:assert/strict'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { homedir, tmpdir } from 'node:os'
 import path from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 
@@ -10,6 +10,7 @@ async function main(): Promise<void> {
   const reportPath = process.argv[3]
   if (!executable || !reportPath) throw new Error('Usage: smoke-task <executable> <report.json>')
   const dir = await mkdtemp(path.join(tmpdir(), 'amp-task-smoke-'))
+  const workspace = await mkdtemp(path.join(homedir(), '.amp-task-smoke-'))
   const profile = path.join(dir, 'profile')
   const report: Record<string, unknown> = { executable, passed: false }
   try {
@@ -20,6 +21,9 @@ async function main(): Promise<void> {
     try {
       const page = await first.firstWindow()
       await page.getByRole('status').filter({ hasText: 'Host 已连接' }).waitFor({ timeout: 20000 })
+      await page.evaluate(value => { localStorage.setItem('amp.workspace', value) }, workspace)
+      await page.reload()
+      await page.getByText(`工作区：${workspace}`).waitFor()
       await page.getByLabel('目标').fill('打包重启恢复验收')
       await page.getByRole('button', { name: '创建任务' }).click()
       taskId = await page.locator('code').innerText({ timeout: 10000 })
@@ -45,6 +49,7 @@ async function main(): Promise<void> {
   } finally {
     await writeFile(path.resolve(reportPath), `${JSON.stringify(report, null, 2)}\n`)
     await rm(dir, { recursive: true, force: true })
+    await rm(workspace, { recursive: true, force: true })
   }
   console.log(`Task smoke passed: ${path.resolve(reportPath)}`)
 }

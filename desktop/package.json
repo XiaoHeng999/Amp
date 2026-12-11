@@ -21,7 +21,8 @@
     "pack:linux": "npm run build && npm run stage:host && electron-builder --linux --x64 --dir",
     "smoke:package": "tsc -p tsconfig.electron.json && node dist-electron/scripts/smoke-package.js",
     "smoke:task": "tsc -p tsconfig.electron.json && node dist-electron/scripts/smoke-task.js",
-    "smoke:workbench": "tsc -p tsconfig.electron.json && node dist-electron/scripts/smoke-workbench.js"
+    "smoke:workbench": "tsc -p tsconfig.electron.json && node dist-electron/scripts/smoke-workbench.js",
+    "smoke:workbench:cases": "tsc -p tsconfig.electron.json && node dist-electron/scripts/smoke-workbench-cases.js"
   },
   "dependencies": {
     "react": "^18.3.1",

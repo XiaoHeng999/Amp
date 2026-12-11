@@ -1,0 +1,64 @@
+import { _electron } from 'playwright-core'
+import assert from 'node:assert/strict'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { homedir, tmpdir } from 'node:os'
+import path from 'node:path'
+
+async function main(): Promise<void> {
+  const executable = process.argv[2]
+  const reportPath = process.argv[3]
+  if (!executable || !reportPath) throw new Error('Usage: smoke-workbench-cases <executable> <report.json>')
+  const dir = await mkdtemp(path.join(tmpdir(), 'amp-workbench-cases-'))
+  const workspace = await mkdtemp(path.join(homedir(), '.amp-workbench-cases-'))
+  const report: Record<string, unknown> = { executable, passed: false }
+  try {
+    const app = await _electron.launch({ executablePath: path.resolve(executable), args: [`--user-data-dir=${path.join(dir, 'profile')}`, ...(process.platform === 'linux' ? ['--no-sandbox'] : [])], timeout: 30000 })
+    try {
+      const page = await app.firstWindow()
+      await page.getByRole('status').filter({ hasText: 'Host 已连接' }).waitFor({ timeout: 20000 })
+      await page.evaluate(value => { localStorage.setItem('amp.workspace', value) }, workspace)
+      await page.reload()
+      await page.getByText(`工作区：${workspace}`).waitFor()
+      const createAndStart = async (target: string, bytes: string): Promise<void> => {
+        await page.getByLabel('目标').fill(`fixture:write:${target}:${Buffer.from(bytes).toString('base64')}`)
+        await page.getByRole('button', { name: '创建任务' }).click()
+        await page.getByRole('button', { name: '开始任务' }).click()
+        await page.getByRole('button', { name: '批准' }).waitFor({ timeout: 15000 })
+      }
+      await writeFile(path.join(workspace, 'reject.txt'), 'original')
+      await createAndStart('reject.txt', 'proposal')
+      await page.getByRole('button', { name: '拒绝' }).click()
+      await page.getByText('处理结果：user_rejected').waitFor({ timeout: 15000 })
+      assert.equal(await readFile(path.join(workspace, 'reject.txt'), 'utf8'), 'original')
+      report.reject = 'file unchanged'
+
+      await writeFile(path.join(workspace, 'conflict.txt'), 'original')
+      await createAndStart('conflict.txt', 'proposal')
+      await writeFile(path.join(workspace, 'conflict.txt'), 'manual')
+      await page.getByRole('button', { name: '批准' }).click()
+      await page.getByText('处理结果：preflight_conflict').waitFor({ timeout: 15000 })
+      assert.equal(await readFile(path.join(workspace, 'conflict.txt'), 'utf8'), 'manual')
+      report.conflict = 'manual edit retained'
+
+      await createAndStart('versions.txt', 'version one')
+      await page.getByRole('button', { name: '批准' }).click()
+      await page.getByRole('button', { name: /版本 1 · versions.txt/ }).waitFor({ timeout: 15000 })
+      await page.getByRole('button', { name: '再次运行' }).click()
+      await page.getByRole('button', { name: '批准' }).waitFor({ timeout: 15000 })
+      await page.getByRole('button', { name: '批准' }).click()
+      await page.getByRole('button', { name: /版本 2 · versions.txt/ }).waitFor({ timeout: 15000 })
+      await page.getByRole('button', { name: /版本 1 · versions.txt/ }).click()
+      await page.getByText('成果 ID：', { exact: false }).waitFor()
+      await page.getByRole('button', { name: /版本 2 · versions.txt/ }).click()
+      await page.getByText('成果 ID：', { exact: false }).waitFor()
+      report.versions = 2
+      report.passed = true
+    } finally { await app.close() }
+  } finally {
+    await writeFile(path.resolve(reportPath), `${JSON.stringify(report, null, 2)}\n`)
+    await rm(dir, { recursive: true, force: true })
+    await rm(workspace, { recursive: true, force: true })
+  }
+  console.log(`Workbench cases passed: ${path.resolve(reportPath)}`)
+}
+main().catch((error: unknown) => { console.error(error); process.exitCode = 1 })
