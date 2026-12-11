@@ -56,5 +56,22 @@ export function openDatabase(dataDir: string): DatabaseSync {
       db.exec('COMMIT')
     } catch (error) { db.exec('ROLLBACK'); throw error }
   }
+  if (!db.prepare('SELECT 1 FROM schema_migrations WHERE version = 8').get()) {
+    db.exec('BEGIN IMMEDIATE')
+    try {
+      db.exec('ALTER TABLE steps ADD COLUMN checkpoint TEXT')
+      db.exec(`CREATE TABLE questions (
+        id TEXT PRIMARY KEY,
+        step_id TEXT NOT NULL REFERENCES steps(id),
+        run_id TEXT NOT NULL REFERENCES runs(id),
+        text TEXT NOT NULL,
+        status TEXT NOT NULL CHECK (status IN ('open', 'consumed')),
+        answer TEXT
+      )`)
+      db.exec("CREATE UNIQUE INDEX one_open_question_per_step ON questions(step_id) WHERE status = 'open'")
+      db.exec('INSERT INTO schema_migrations (version) VALUES (8)')
+      db.exec('COMMIT')
+    } catch (error) { db.exec('ROLLBACK'); throw error }
+  }
   return db
 }

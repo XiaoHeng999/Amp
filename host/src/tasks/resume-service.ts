@@ -19,3 +19,23 @@ export function startRun(db: DatabaseSync, workspace: string, taskId: string, re
     return { taskId, stepId, runId, version: Number(task.version) + 1 }
   } catch (error) { db.exec('ROLLBACK'); throw error }
 }
+
+export function waitForQuestion(db: DatabaseSync, workspace: string, runId: string, question: string): { questionId: string; version: number } {
+  db.exec('BEGIN IMMEDIATE')
+  try {
+    const row = db.prepare(`SELECT r.status AS run_status, r.step_id, s.task_id, t.version
+      FROM runs r JOIN steps s ON s.id = r.step_id JOIN tasks t ON t.id = s.task_id
+      WHERE r.id = ? AND t.workspace = ?`).get(runId, workspace)
+    if (!row || row.run_status !== 'running') throw new Error('RUN_NOT_ACTIVE')
+    const stepId = String(row.step_id)
+    const taskId = String(row.task_id)
+    const questionId = randomUUID()
+    db.prepare("INSERT INTO questions (id, step_id, run_id, text, status) VALUES (?, ?, ?, ?, 'open')").run(questionId, stepId, runId, question)
+    db.prepare("UPDATE runs SET status = 'waiting', ended_at = ?, result = 'question' WHERE id = ?").run(new Date().toISOString(), runId)
+    db.prepare("UPDATE steps SET status = 'waiting', checkpoint = 'awaiting_reply' WHERE id = ?").run(stepId)
+    db.prepare("UPDATE tasks SET status = 'waiting', version = version + 1 WHERE id = ?").run(taskId)
+    appendTaskEvent(db, taskId, 'task.waiting', `步骤 ${stepId} 等待回复，问题 ${questionId}：${question}`)
+    db.exec('COMMIT')
+    return { questionId, version: Number(row.version) + 1 }
+  } catch (error) { db.exec('ROLLBACK'); throw error }
+}

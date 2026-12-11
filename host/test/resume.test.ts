@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { openDatabase } from '../src/storage/database.js'
 import { createTask } from '../src/tasks/task-service.js'
-import { startRun } from '../src/tasks/resume-service.js'
+import { startRun, waitForQuestion } from '../src/tasks/resume-service.js'
 import { fixedQuestion } from '../src/tasks/fixed-executor.js'
 
 await test('03.01 starts a run with its reason and active state', async () => {
@@ -39,4 +39,20 @@ await test('03.02 a step has only one active run', async () => {
 await test('03.03 fixed executor asks the same question on independent runs', () => {
   assert.equal(fixedQuestion('Write report'), fixedQuestion('Write report'))
   assert.match(fixedQuestion('Write report'), /交付内容/)
+})
+
+await test('03.04 waiting saves question, checkpoint and transition in one transaction', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'amp-wait-'))
+  try {
+    const db = openDatabase(dir)
+    const { taskId } = createTask(db, 'one', 'create-1', 'Write report')
+    const run = startRun(db, 'one', taskId, 'initial')
+    const waiting = waitForQuestion(db, 'one', run.runId, fixedQuestion('Write report'))
+    assert.equal(db.prepare('SELECT status FROM runs WHERE id = ?').get(run.runId)?.status, 'waiting')
+    assert.equal(db.prepare('SELECT status FROM tasks WHERE id = ?').get(taskId)?.status, 'waiting')
+    assert.equal(db.prepare('SELECT checkpoint FROM steps WHERE id = ?').get(run.stepId)?.checkpoint, 'awaiting_reply')
+    assert.equal(db.prepare('SELECT step_id FROM questions WHERE id = ?').get(waiting.questionId)?.step_id, run.stepId)
+    assert.equal(db.prepare('SELECT kind FROM task_events WHERE task_id = ? ORDER BY seq DESC LIMIT 1').get(taskId)?.kind, 'task.waiting')
+    db.close()
+  } finally { await rm(dir, { recursive: true, force: true }) }
 })
