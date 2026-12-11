@@ -4,6 +4,12 @@ import { spawn, spawnSync, type ChildProcess } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { CuaWindow } from '../src/tasks/cua-workflow.js'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { openDatabase } from '../src/storage/database.js'
+import { createTask } from '../src/tasks/task-service.js'
+import { startRun } from '../src/tasks/resume-service.js'
+import { getCuaObservation, observeCuaWindow } from '../src/tasks/cua-observations.js'
 
 const xdotool = join(process.cwd(), '..', '.tools/cua/usr/bin/xdotool')
 const libraryPath = join(process.cwd(), '..', '.tools/cua/usr/lib/x86_64-linux-gnu')
@@ -27,4 +33,19 @@ await test('08.14 binds the user selected test window', { skip: !existsSync(xdot
     assert.match(binding.id, /^\d+$/)
     assert.equal(spawnSync(xdotool, ['getwindowname', binding.id], { encoding: 'utf8', env: { ...process.env, DISPLAY: sample.display, LD_LIBRARY_PATH: libraryPath } }).stdout.trim(), binding.title)
   } finally { sample.close() }
+})
+
+await test('08.15 pre-input screenshot is readable from its Run', { skip: !existsSync(xdotool) }, async () => {
+  const sample = await fixture()
+  const dir = mkdtempSync(join(tmpdir(), 'amp-cua-'))
+  const db = openDatabase(dir)
+  try {
+    const { taskId } = createTask(db, dir, 'cua-observe', 'observe window')
+    const run = startRun(db, dir, taskId, 'fixture')
+    const cua = new CuaWindow({ display: sample.display, xdotool, libraryPath })
+    cua.bind('Amp CUA Fixture')
+    const observation = observeCuaWindow(db, run.runId, cua)
+    assert.ok(observation.before.length > 100)
+    assert.deepEqual(getCuaObservation(db, run.runId)?.before, observation.before)
+  } finally { sample.close(); db.close(); rmSync(dir, { recursive: true, force: true }) }
 })

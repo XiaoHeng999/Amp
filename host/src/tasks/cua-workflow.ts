@@ -21,4 +21,16 @@ export class CuaWindow {
     this.binding = { id, title }
     return this.binding
   }
+
+  getBinding(): WindowBinding {
+    if (!this.binding) throw new Error('WINDOW_NOT_BOUND')
+    return this.binding
+  }
+
+  capture(): Buffer {
+    if (!this.binding) throw new Error('WINDOW_NOT_BOUND')
+    const result = spawnSync('import', ['-window', this.binding.id, 'png:-'], { timeout: 5000, maxBuffer: 10 * 1024 * 1024, env: { ...process.env, DISPLAY: this.config.display } })
+    if (result.error || result.status !== 0 || !result.stdout) throw new Error(`CUA_CAPTURE_FAILED:${result.error?.message ?? String(result.stderr)}`)
+    return result.stdout
+  }
 }

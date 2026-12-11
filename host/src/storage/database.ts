@@ -448,5 +448,15 @@ export function openDatabase(dataDir: string): DatabaseSync {
     )`)
     db.exec('INSERT INTO schema_migrations (version) VALUES (35)')
   }
+  if (!db.prepare('SELECT 1 FROM schema_migrations WHERE version = 36').get()) {
+    db.exec(`CREATE TABLE cua_observations (
+      run_id TEXT PRIMARY KEY REFERENCES runs(id),
+      window_id TEXT NOT NULL,
+      window_title TEXT NOT NULL,
+      before_id TEXT NOT NULL REFERENCES snapshots(id),
+      after_id TEXT REFERENCES snapshots(id)
+    )`)
+    db.exec('INSERT INTO schema_migrations (version) VALUES (36)')
+  }
   return db
 }
