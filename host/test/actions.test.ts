@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { openDatabase } from '../src/storage/database.js'
@@ -27,3 +27,18 @@ await test('04.06 action binds target and exact original and proposed snapshots'
   } finally { rmSync(dir, { recursive: true, force: true }) }
 })
 
+await test('04.07 pending event has readable inputs and leaves target unchanged', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'amp-pending-'))
+  try {
+    const db = openDatabase(dir)
+    writeFileSync(join(dir, 'source.txt'), 'old')
+    const { taskId } = createTask(db, dir, 'create', 'write file')
+    const run = startRun(db, dir, taskId, 'fixture')
+    const action = proposeAction(db, dir, run.runId, 'source.txt', Buffer.from('new'), 'alice', new Date(Date.now() + 60000).toISOString())
+    assert.equal(db.prepare('SELECT kind FROM task_events WHERE task_id = ? ORDER BY seq DESC LIMIT 1').get(taskId)?.kind, 'action.pending')
+    assert.ok(getAction(db, dir, action.id)?.original)
+    assert.ok(getAction(db, dir, action.id)?.proposed)
+    assert.equal(readFileSync(join(dir, 'source.txt'), 'utf8'), 'old')
+    db.close()
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
