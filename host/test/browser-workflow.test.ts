@@ -22,3 +22,20 @@ await test('08.08 two tasks have isolated browser storage', async () => {
     await sessions.close()
   } finally { await browser.close(); await new Promise<void>(resolve => { server.close(() => resolve()) }) }
 })
+
+await test('08.09 navigation returns the page actually reached', async () => {
+  const server = createServer((request, response) => {
+    if (request.url === '/start') { response.writeHead(302, { Location: '/final' }).end(); return }
+    response.end('<html><body>final</body></html>')
+  })
+  await new Promise<void>(resolve => { server.listen(0, '127.0.0.1', resolve) })
+  const address = server.address()
+  if (!address || typeof address === 'string') throw new Error('Missing address')
+  const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', headless: true, args: ['--no-sandbox'] })
+  try {
+    const sessions = new BrowserSessions(browser)
+    await sessions.create('task-a')
+    assert.equal(await sessions.navigate('task-a', `http://127.0.0.1:${address.port}/start`), `http://127.0.0.1:${address.port}/final`)
+    await sessions.close()
+  } finally { await browser.close(); await new Promise<void>(resolve => { server.close(() => resolve()) }) }
+})
