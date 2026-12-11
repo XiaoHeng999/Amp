@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { openDatabase } from '../src/storage/database.js'
-import { captureOriginal, getSnapshot } from '../src/storage/snapshots.js'
+import { captureOriginal, getSnapshot, saveBytes } from '../src/storage/snapshots.js'
 
 await test('04.03 original snapshot remains immutable after editing the file', () => {
   const dir = mkdtempSync(join(tmpdir(), 'amp-snapshot-'))
@@ -32,3 +32,13 @@ await test('04.04 missing target is distinct from a zero-byte file', () => {
   } finally { rmSync(dir, { recursive: true, force: true }) }
 })
 
+await test('04.05 proposed UTF-8 bytes round trip including newline', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'amp-proposal-'))
+  try {
+    const db = openDatabase(dir)
+    const bytes = Buffer.from('第一行\n第二行\n')
+    const proposal = saveBytes(db, bytes)
+    assert.deepEqual(getSnapshot(db, proposal.id)?.bytes, bytes)
+    db.close()
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
