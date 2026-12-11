@@ -3,6 +3,8 @@ import type { DatabaseSync } from 'node:sqlite'
 import { createTask, getEvents, getTask, TaskConflictError } from './tasks/task-service.js'
 import { fixedQuestion } from './tasks/fixed-executor.js'
 import { cancelTask, failRun, finishRun, getTaskRuns, getWaitingQuestions, replyToQuestion, startRun, waitForQuestion } from './tasks/resume-service.js'
+import { approveAction, getAction, previewAction, proposeAction, rejectAction, type Action } from './tools/actions.js'
+import { armWriteFault, consumeWriteFault } from './tools/faults.js'
 
 function send(response: ServerResponse, status: number, data: unknown): void {
   response.writeHead(status).end(JSON.stringify(data))
@@ -11,6 +13,20 @@ function send(response: ServerResponse, status: number, data: unknown): void {
 function workspaceOf(request: IncomingMessage): string | null {
   const value = request.headers['x-amp-workspace']
   return typeof value === 'string' && value.length > 0 && value.length <= 200 ? value : null
+}
+
+function actorOf(request: IncomingMessage): string | null {
+  const value = request.headers['x-amp-user']
+  return typeof value === 'string' && value.length > 0 && value.length <= 200 ? value : null
+}
+
+function actionPayload(action: Action): object {
+  return {
+    actionId: action.id, taskId: action.taskId, target: action.target,
+    original: { kind: action.original.kind, digest: action.original.id, base64: action.original.bytes?.toString('base64') ?? null },
+    proposed: { digest: action.proposed.id, base64: action.proposed.bytes?.toString('base64') ?? null },
+    status: action.status, result: action.result, attemptCount: action.attemptCount, expiresAt: action.expiresAt,
+  }
 }
 
 async function readJson(request: IncomingMessage): Promise<unknown> {
@@ -24,7 +40,7 @@ async function readJson(request: IncomingMessage): Promise<unknown> {
 
 export async function handleTaskApi(db: DatabaseSync, request: IncomingMessage, response: ServerResponse, token?: string): Promise<boolean> {
   const url = new URL(request.url ?? '/', 'http://127.0.0.1')
-  if (url.pathname !== '/commands' && !url.pathname.startsWith('/tasks/')) return false
+  if (url.pathname !== '/commands' && !url.pathname.startsWith('/tasks/') && !url.pathname.startsWith('/actions/')) return false
   if (token && request.headers.authorization !== `Bearer ${token}`) { send(response, 401, { code: 'UNAUTHORIZED' }); return true }
   const workspace = workspaceOf(request)
   if (!workspace) { send(response, 400, { code: 'INVALID_WORKSPACE' }); return true }
@@ -42,6 +58,16 @@ export async function handleTaskApi(db: DatabaseSync, request: IncomingMessage, 
         if (!task) { send(response, 404, { code: 'NOT_FOUND' }); return true }
         const run = startRun(db, workspace, input.taskId, 'user_start')
         try {
+          const fixture = /^fixture:write:([^:]+):([A-Za-z0-9+/]*={0,2})$/.exec(task.goal)
+          if (fixture) {
+            const target = fixture[1]
+            const encoded = fixture[2]
+            const actor = actorOf(request)
+            if (!target || encoded === undefined || !actor || Buffer.from(encoded, 'base64').toString('base64') !== encoded) throw new Error('INVALID_FIXTURE')
+            const action = proposeAction(db, workspace, run.runId, target, Buffer.from(encoded, 'base64'), actor, new Date(Date.now() + 3600000).toISOString())
+            send(response, 200, { ...run, actionId: action.id, status: 'waiting' })
+            return true
+          }
           const waiting = waitForQuestion(db, workspace, run.runId, fixedQuestion(task.goal))
           send(response, 200, { ...run, questionId: waiting.questionId })
         } catch (error) {
@@ -55,13 +81,39 @@ export async function handleTaskApi(db: DatabaseSync, request: IncomingMessage, 
         send(response, 200, run)
       } else if (input.command === 'task.cancel' && 'taskId' in input && typeof input.taskId === 'string') {
         send(response, 200, cancelTask(db, workspace, input.taskId))
+      } else if (input.command === 'action.approve' && 'actionId' in input && typeof input.actionId === 'string') {
+        const actor = actorOf(request)
+        if (!actor) { send(response, 400, { code: 'INVALID_ACTOR' }); return true }
+        const actionId = input.actionId
+        const action = approveAction(db, workspace, actionId, actor, () => { if (consumeWriteFault(db, actionId)) process.exit(87) })
+        send(response, 200, actionPayload(action))
+      } else if (input.command === 'action.reject' && 'actionId' in input && typeof input.actionId === 'string') {
+        const actor = actorOf(request)
+        if (!actor) { send(response, 400, { code: 'INVALID_ACTOR' }); return true }
+        send(response, 200, actionPayload(rejectAction(db, workspace, input.actionId, actor)))
+      } else if (input.command === 'action.armFault' && 'actionId' in input && typeof input.actionId === 'string') {
+        armWriteFault(db, workspace, input.actionId)
+        send(response, 200, { armed: true })
       } else send(response, 400, { code: 'INVALID_REQUEST' })
     } catch (error) {
       if (error instanceof TaskConflictError) send(response, 409, { code: error.code })
       else if (error instanceof Error && ['REQUEST_CONFLICT', 'QUESTION_NOT_OPEN', 'TASK_NOT_READY', 'TASK_NOT_ACTIVE'].includes(error.message)) send(response, 409, { code: error.message })
+      else if (error instanceof Error && ['ACTION_NOT_PENDING', 'FORBIDDEN_APPROVER', 'TARGET_BUSY', 'ACTION_CONFLICT'].includes(error.message)) send(response, 409, { code: error.message })
+      else if (error instanceof Error && ['ACTION_NOT_FOUND'].includes(error.message)) send(response, 404, { code: error.message })
+      else if (error instanceof Error && ['TEST_FAULTS_DISABLED'].includes(error.message)) send(response, 403, { code: error.message })
       else if (error instanceof Error && error.message === 'TASK_NOT_FOUND') send(response, 404, { code: error.message })
       else throw error
     }
+    return true
+  }
+  const actionMatch = /^\/actions\/([0-9a-f-]{36})(\/preview)?$/.exec(url.pathname)
+  if (actionMatch) {
+    if (request.method !== 'GET') { send(response, 405, { code: 'METHOD_NOT_ALLOWED' }); return true }
+    const actionId = actionMatch[1]
+    const action = actionId ? getAction(db, workspace, actionId) : null
+    if (!action) send(response, 404, { code: 'NOT_FOUND' })
+    else if (actionMatch[2]) send(response, 200, { actionId: action.id, diff: previewAction(action) })
+    else send(response, 200, actionPayload(action))
     return true
   }
   const match = /^\/tasks\/([0-9a-f-]{36})(\/events|\/questions|\/runs)?$/.exec(url.pathname)

@@ -162,5 +162,16 @@ export function openDatabase(dataDir: string): DatabaseSync {
       db.exec('COMMIT')
     } catch (error) { db.exec('ROLLBACK'); throw error }
   }
+  if (!db.prepare('SELECT 1 FROM schema_migrations WHERE version = 16').get()) {
+    db.exec('BEGIN IMMEDIATE')
+    try {
+      db.exec(`CREATE TABLE fault_actions (
+        action_id TEXT PRIMARY KEY REFERENCES actions(id),
+        fired INTEGER NOT NULL DEFAULT 0 CHECK (fired IN (0, 1))
+      )`)
+      db.exec('INSERT INTO schema_migrations (version) VALUES (16)')
+      db.exec('COMMIT')
+    } catch (error) { db.exec('ROLLBACK'); throw error }
+  }
   return db
 }
