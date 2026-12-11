@@ -7,6 +7,7 @@ import { openDatabase } from '../src/storage/database.js'
 import { createTask } from '../src/tasks/task-service.js'
 import { createPreviewJob, getPreviewJob, runPreviewJob } from '../src/tasks/preview-jobs.js'
 import { getSnapshot } from '../src/storage/snapshots.js'
+import { startHost } from '../src/server.js'
 
 await test('08.01 a preview job retains its specified input and project version', () => {
   const dir = mkdtempSync(join(tmpdir(), 'amp-preview-'))
@@ -18,6 +19,27 @@ await test('08.01 a preview job retains its specified input and project version'
     assert.equal(getPreviewJob(db, job.id)?.input.toString(), 'version two')
     assert.deepEqual(getPreviewJob(db, job.id)?.parameters, { width: 320 })
   } finally { db.close(); rmSync(dir, { recursive: true, force: true }) }
+})
+
+await test('08.03 Host lists preview results by project version for Desktop', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'amp-preview-'))
+  const db = openDatabase(dir)
+  const { taskId } = createTask(db, dir, 'preview-list', 'preview fixture')
+  const job = createPreviewJob(db, taskId, 3, Buffer.from('scene'), {})
+  await runPreviewJob(db, job.id, () => Promise.resolve(Buffer.from('image')))
+  db.close()
+  const host = await startHost({ dataDir: dir, port: 0, workspaceRoot: dir })
+  try {
+    const response = await fetch(`${host.url}/tasks/${taskId}/previews`, { headers: { 'x-amp-workspace': dir } })
+    assert.equal(response.status, 200)
+    const body: unknown = await response.json()
+    assert.ok(body && typeof body === 'object' && 'previews' in body && Array.isArray(body.previews))
+    const previews: unknown[] = body.previews
+    const first = previews[0]
+    assert.ok(first && typeof first === 'object' && 'projectVersion' in first && 'status' in first)
+    assert.equal(first.projectVersion, 3)
+    assert.equal(first.status, 'completed')
+  } finally { await host.close(); rmSync(dir, { recursive: true, force: true }) }
 })
 
 await test('08.02 rendering runs asynchronously and saves a result reference', async () => {

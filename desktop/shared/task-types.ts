@@ -5,6 +5,7 @@ export interface WaitingQuestion { id: string; text: string }
 export interface ActionView { actionId: string; taskId: string; target: string; status: string; result: string | null; attemptCount: number; original: { kind: string; digest: string; base64: string | null }; proposed: { digest: string; base64: string | null } }
 export interface ArtifactView { id: string; taskId: string; stepId: string; runId: string; actionId: string; target: string; originalId: string; actualId: string; version: number; createdAt: string }
 export interface ArtifactDetail extends ArtifactView { diff: string; original: { kind: string; digest: string; base64: string | null }; actual: { digest: string; base64: string } }
+export interface PreviewJobView { id: string; projectVersion: number; status: string; resultId: string | null; error: string | null }
 
 function record(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -39,6 +40,7 @@ export interface TaskBridge {
   getActionPreview: (workspace: string, actionId: string) => Promise<string>
   sendCommand: (workspace: string, command: string, fields: Record<string, string>) => Promise<void>
   listArtifacts: (workspace: string, taskId: string) => Promise<ArtifactView[]>
+  listPreviews: (workspace: string, taskId: string) => Promise<PreviewJobView[]>
   getArtifact: (workspace: string, artifactId: string) => Promise<ArtifactDetail | null>
   openArtifact: (workspace: string, artifactId: string) => Promise<void>
 }

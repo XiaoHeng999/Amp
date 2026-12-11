@@ -36,6 +36,10 @@ export function getPreviewJob(db: DatabaseSync, id: string): PreviewJob | null {
   return { id, taskId: String(row.task_id), projectVersion: Number(row.project_version), inputId, input, parameters: parameters as PreviewJob['parameters'], status: row.status as PreviewJob['status'], resultId: row.result_id === null ? null : String(row.result_id), error: row.error === null ? null : String(row.error) }
 }
 
+export function listPreviewJobs(db: DatabaseSync, taskId: string): PreviewJob[] {
+  return db.prepare('SELECT id FROM preview_jobs WHERE task_id = ? ORDER BY created_at, rowid').all(taskId).map(row => getPreviewJob(db, String(row.id))).filter((job): job is PreviewJob => job !== null)
+}
+
 export async function runPreviewJob(db: DatabaseSync, id: string, render: (input: Buffer, parameters: PreviewJob['parameters']) => Promise<Buffer>): Promise<PreviewJob> {
   const job = getPreviewJob(db, id)
   if (!job) throw new Error('PREVIEW_JOB_NOT_FOUND')

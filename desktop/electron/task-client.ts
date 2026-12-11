@@ -1,4 +1,4 @@
-import { parseCreateResult, parseEvents, parseTask, type ActionView, type ArtifactDetail, type ArtifactView, type CreateResult, type TaskEvent, type TaskSnapshot, type WaitingQuestion } from '../shared/task-types'
+import { parseCreateResult, parseEvents, parseTask, type ActionView, type ArtifactDetail, type ArtifactView, type CreateResult, type PreviewJobView, type TaskEvent, type TaskSnapshot, type WaitingQuestion } from '../shared/task-types'
 
 async function requestHost(url: string, workspace: string, token: string, path: string, init?: RequestInit): Promise<unknown> {
   const response = await fetch(`${url}${path}`, { ...init, headers: { 'x-amp-workspace': workspace, authorization: `Bearer ${token}`, ...init?.headers } })
@@ -77,6 +77,16 @@ export async function listRemoteArtifacts(url: string, workspace: string, token:
     for (const key of ['id', 'taskId', 'stepId', 'runId', 'actionId', 'target', 'originalId', 'actualId', 'createdAt']) if (typeof item[key] !== 'string') throw new Error('Invalid artifact')
     if (typeof item.version !== 'number') throw new Error('Invalid artifact')
     return item as unknown as ArtifactView
+  })
+}
+
+export async function listRemotePreviews(url: string, workspace: string, token: string, taskId: string): Promise<PreviewJobView[]> {
+  const body = object(await requestHost(url, workspace, token, `/tasks/${encodeURIComponent(taskId)}/previews`))
+  if (!Array.isArray(body.previews)) throw new Error('Invalid previews')
+  return body.previews.map((value: unknown) => {
+    const item = object(value)
+    if (typeof item.id !== 'string' || typeof item.projectVersion !== 'number' || typeof item.status !== 'string' || !(item.resultId === null || typeof item.resultId === 'string') || !(item.error === null || typeof item.error === 'string')) throw new Error('Invalid preview')
+    return { id: item.id, projectVersion: item.projectVersion, status: item.status, resultId: item.resultId, error: item.error }
   })
 }
 
