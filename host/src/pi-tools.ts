@@ -2,12 +2,27 @@ import type { AgentTool } from '@earendil-works/pi-agent-core'
 import type { DatabaseSync } from 'node:sqlite'
 import { appendTaskEvent } from './storage/task-events.js'
 import { readWorkspaceFile } from './tools/file-tools.js'
+import { proposeAction } from './tools/actions.js'
 
 function argument(params: unknown, key: string): string {
   if (typeof params !== 'object' || params === null) throw new Error('INVALID_TOOL_ARGUMENT')
   const value: unknown = (params as Record<string, unknown>)[key]
   if (typeof value !== 'string') throw new Error('INVALID_TOOL_ARGUMENT')
   return value
+}
+
+export function piProposeTool(db: DatabaseSync, workspace: string, runId: string, approver: string): AgentTool {
+  return {
+    name: 'propose_file', label: 'Propose file', description: 'Propose exact UTF-8 content for approval. This does not write the file.',
+    parameters: { type: 'object', properties: { path: { type: 'string' }, content: { type: 'string' } }, required: ['path', 'content'], additionalProperties: false },
+    execute(_id, params) {
+      const path = argument(params, 'path')
+      const content = argument(params, 'content')
+      const action = proposeAction(db, workspace, runId, path, Buffer.from(content, 'utf8'), approver, new Date(Date.now() + 3600000).toISOString())
+      return Promise.resolve({ content: [{ type: 'text' as const, text: `actionId: ${action.id}; awaiting approval` }], details: { actionId: action.id }, terminate: true })
+    },
+    replay: 'never', executionMode: 'sequential',
+  }
 }
 
 export function piReadTool(db: DatabaseSync, workspace: string, taskId: string, runId: string): AgentTool {

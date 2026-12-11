@@ -6,7 +6,9 @@ import { join } from 'node:path'
 import { openDatabase } from '../src/storage/database.js'
 import { createTask, getEvents } from '../src/tasks/task-service.js'
 import { startRun } from '../src/tasks/resume-service.js'
-import { piReadTool } from '../src/pi-tools.js'
+import { piReadTool, piProposeTool } from '../src/pi-tools.js'
+import { getAction } from '../src/tools/actions.js'
+import { readFileSync } from 'node:fs'
 
 await test('05.04 Pi read delegates to Host and records the same Run', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'amp-pi-read-'))
@@ -19,5 +21,20 @@ await test('05.04 Pi read delegates to Host and records the same Run', async () 
     assert.equal(result.content[0]?.type, 'text')
     assert.deepEqual(result.details, { runId: run.runId, path: 'source.txt' })
     assert.match(getEvents(db, dir, task.taskId, 0)?.find(event => event.kind === 'tool.read')?.text ?? '', new RegExp(run.runId))
+  } finally { db.close(); rmSync(dir, { recursive: true, force: true }) }
+})
+
+await test('05.05 Pi proposal creates a pending action without changing the target', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'amp-pi-propose-'))
+  const db = openDatabase(dir)
+  try {
+    writeFileSync(join(dir, 'source.txt'), '原内容\n')
+    const task = createTask(db, dir, 'propose-1', '修改样例')
+    const run = startRun(db, dir, task.taskId, 'model')
+    const result = await piProposeTool(db, dir, run.runId, 'owner').execute('call-2', { path: 'source.txt', content: '新内容\n' })
+    const detail = result.details as { actionId: string }
+    assert.equal(getAction(db, dir, detail.actionId)?.status, 'pending')
+    assert.equal(readFileSync(join(dir, 'source.txt'), 'utf8'), '原内容\n')
+    assert.equal(result.terminate, true)
   } finally { db.close(); rmSync(dir, { recursive: true, force: true }) }
 })
