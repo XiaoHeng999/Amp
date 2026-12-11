@@ -14,9 +14,14 @@ function App(): React.JSX.Element {
   useEffect(() => {
     if (status.state !== 'ready' || !taskId) return
     let active = true
-    window.amp.getEvents(taskId, 0).then(events => {
-      if (active) setLatestEvent(events.at(-1) ?? null)
-    }).catch((error: unknown) => { if (active) setMessage(String(error)) })
+    window.amp.getTask(taskId).then(async task => {
+      if (!task) throw new Error('最近任务不存在')
+      const events = await window.amp.getEvents(taskId, 0)
+      if (active) {
+        setLatestEvent(events.at(-1) ?? null)
+        setMessage('')
+      }
+    }).catch((error: unknown) => { if (active) { setLatestEvent(null); setMessage(String(error)) } })
     return () => { active = false }
   }, [status.state, taskId])
   const create = async (event: React.FormEvent<HTMLFormElement>): Promise<void> => {
