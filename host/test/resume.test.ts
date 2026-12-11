@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { openDatabase } from '../src/storage/database.js'
 import { createTask } from '../src/tasks/task-service.js'
 import { startRun } from '../src/tasks/resume-service.js'
+import { fixedQuestion } from '../src/tasks/fixed-executor.js'
 
 await test('03.01 starts a run with its reason and active state', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'amp-resume-'))
@@ -33,4 +34,9 @@ await test('03.02 a step has only one active run', async () => {
     assert.equal(count?.count, 1)
     db.close()
   } finally { await rm(dir, { recursive: true, force: true }) }
+})
+
+await test('03.03 fixed executor asks the same question on independent runs', () => {
+  assert.equal(fixedQuestion('Write report'), fixedQuestion('Write report'))
+  assert.match(fixedQuestion('Write report'), /交付内容/)
 })
