@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { openDatabase } from '../src/storage/database.js'
 import { createTask } from '../src/tasks/task-service.js'
 import { startRun } from '../src/tasks/resume-service.js'
-import { approveCodingChangeSet, createCodingChangeSet, executeCodingChangeSet, getCodingChangeSet } from '../src/tasks/coding-change-sets.js'
+import { approveCodingChangeSet, createCodingChangeSet, executeCodingChangeSet, getCodingChangeSet, runCodingProjectTests } from '../src/tasks/coding-change-sets.js'
 
 await test('08.04 one change set retains original and proposed bytes for two files', () => {
   const dir = mkdtempSync(join(tmpdir(), 'amp-coding-'))
@@ -19,6 +19,23 @@ await test('08.04 one change set retains original and proposed bytes for two fil
     const set = createCodingChangeSet(db, dir, run.runId, [{ target: 'a.txt', proposed: Buffer.from('new a') }, { target: 'b.txt', proposed: Buffer.from('new b') }])
     const found = getCodingChangeSet(db, dir, set.id)
     assert.deepEqual(found?.files.map(file => [file.target, file.original.bytes?.toString(), file.proposed.bytes?.toString()]), [['a.txt', 'old a', 'new a'], ['b.txt', 'old b', 'new b']])
+  } finally { db.close(); rmSync(dir, { recursive: true, force: true }) }
+})
+
+await test('08.06 project test saves exit code and failure item for its change set', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'amp-coding-'))
+  const db = openDatabase(dir)
+  try {
+    writeFileSync(join(dir, 'a.txt'), 'old')
+    const { taskId } = createTask(db, dir, 'coding-test', 'run tests')
+    const run = startRun(db, dir, taskId, 'fixture')
+    const set = createCodingChangeSet(db, dir, run.runId, [{ target: 'a.txt', proposed: Buffer.from('new') }])
+    approveCodingChangeSet(db, dir, set.id, 'alice')
+    executeCodingChangeSet(db, dir, set.id)
+    const result = runCodingProjectTests(db, dir, set.id, { command: process.execPath, args: ['-e', "console.error('FAIL sample'); process.exit(1)"] })
+    assert.equal(result.exitCode, 1)
+    assert.deepEqual(result.failures, ['FAIL sample'])
+    assert.equal(result.changeSetId, set.id)
   } finally { db.close(); rmSync(dir, { recursive: true, force: true }) }
 })
 

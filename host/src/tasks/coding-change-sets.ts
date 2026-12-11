@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { spawnSync } from 'node:child_process'
 import type { DatabaseSync } from 'node:sqlite'
 import { captureOriginal, getSnapshot, saveBytes, type Snapshot } from '../storage/snapshots.js'
 import { resolveWorkspaceTarget, writeWorkspaceFile } from '../tools/file-tools.js'
@@ -69,4 +70,20 @@ export function executeCodingChangeSet(db: DatabaseSync, workspace: string, id: 
   const result = getCodingChangeSet(db, workspace, id)
   if (!result) throw new Error('CHANGE_SET_NOT_FOUND')
   return result
+}
+
+export interface CodingTestRun { id: string; changeSetId: string; exitCode: number | null; stdout: string; stderr: string; failures: string[] }
+
+export function runCodingProjectTests(db: DatabaseSync, workspace: string, changeSetId: string, config: { command: string; args: string[] }): CodingTestRun {
+  const set = getCodingChangeSet(db, workspace, changeSetId)
+  if (!set) throw new Error('CHANGE_SET_NOT_FOUND')
+  if (set.status !== 'completed' || set.files.some(file => file.status !== 'completed' || captureOriginal(db, workspace, file.target).id !== file.actual?.id)) throw new Error('PROJECT_VERSION_MISMATCH')
+  if (!config.command || config.args.some(arg => typeof arg !== 'string')) throw new Error('INVALID_TEST_CONFIG')
+  const result = spawnSync(config.command, config.args, { cwd: workspace, shell: false, encoding: 'utf8', timeout: 30_000, maxBuffer: 1024 * 1024, env: { ...process.env, CI: '1' } })
+  const stdout = result.stdout ?? ''
+  const stderr = result.stderr ?? (result.error?.message ?? '')
+  const failures = `${stdout}\n${stderr}`.split(/\r?\n/).map(line => line.trim()).filter(line => /^FAIL\b|^not ok\b/i.test(line))
+  const run: CodingTestRun = { id: randomUUID(), changeSetId, exitCode: result.status, stdout, stderr, failures }
+  db.prepare('INSERT INTO coding_test_runs (id, change_set_id, command, args_json, exit_code, stdout, stderr, failures_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)').run(run.id, changeSetId, config.command, JSON.stringify(config.args), run.exitCode, stdout, stderr, JSON.stringify(failures), new Date().toISOString())
+  return run
 }

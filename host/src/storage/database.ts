@@ -423,5 +423,19 @@ export function openDatabase(dataDir: string): DatabaseSync {
     db.exec('ALTER TABLE coding_change_sets ADD COLUMN approved_by TEXT')
     db.exec('INSERT INTO schema_migrations (version) VALUES (33)')
   }
+  if (!db.prepare('SELECT 1 FROM schema_migrations WHERE version = 34').get()) {
+    db.exec(`CREATE TABLE coding_test_runs (
+      id TEXT PRIMARY KEY,
+      change_set_id TEXT NOT NULL REFERENCES coding_change_sets(id),
+      command TEXT NOT NULL,
+      args_json TEXT NOT NULL,
+      exit_code INTEGER,
+      stdout TEXT NOT NULL,
+      stderr TEXT NOT NULL,
+      failures_json TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    )`)
+    db.exec('INSERT INTO schema_migrations (version) VALUES (34)')
+  }
   return db
 }
