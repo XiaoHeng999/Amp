@@ -16,4 +16,8 @@ export class ToolCatalog {
   }
 
   resolve(id: string): CatalogTool | null { return this.tools.get(id) ?? null }
+
+  listVisible(permissions: ReadonlySet<string>, environment: string): CatalogTool[] {
+    return [...this.tools.values()].filter(tool => (!tool.permission || permissions.has(tool.permission)) && (!tool.environment || tool.environment === environment))
+  }
 }

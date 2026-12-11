@@ -10,3 +10,14 @@ await test('07.19 stable tool ID resolves to exactly one controlled adapter and 
   assert.deepEqual(catalog.resolve('file.read')?.parameters, { path: 'string' })
   assert.throws(() => catalog.register({ id: 'file.read', parameters: {}, execute: adapter }), /DUPLICATE_TOOL_ID/)
 })
+
+await test('07.20 visible tools vary by Run permissions and environment', () => {
+  const catalog = new ToolCatalog()
+  const execute = (): Promise<unknown> => Promise.resolve('ok')
+  catalog.register({ id: 'file.read', parameters: {}, execute, permission: 'read', environment: 'local' })
+  catalog.register({ id: 'file.write', parameters: {}, execute, permission: 'write', environment: 'local' })
+  catalog.register({ id: 'cloud.read', parameters: {}, execute, permission: 'read', environment: 'cloud' })
+  assert.deepEqual(catalog.listVisible(new Set(['read']), 'local').map(tool => tool.id), ['file.read'])
+  assert.deepEqual(catalog.listVisible(new Set(['read', 'write']), 'local').map(tool => tool.id), ['file.read', 'file.write'])
+  assert.deepEqual(catalog.listVisible(new Set(['read']), 'cloud').map(tool => tool.id), ['cloud.read'])
+})
