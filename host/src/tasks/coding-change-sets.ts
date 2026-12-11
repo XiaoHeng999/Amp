@@ -1,0 +1,41 @@
+import { randomUUID } from 'node:crypto'
+import type { DatabaseSync } from 'node:sqlite'
+import { captureOriginal, getSnapshot, saveBytes, type Snapshot } from '../storage/snapshots.js'
+import { resolveWorkspaceTarget } from '../tools/file-tools.js'
+
+export interface CodingFile { target: string; original: Snapshot; proposed: Snapshot; status: string; actual: Snapshot | null }
+export interface CodingChangeSet { id: string; taskId: string; runId: string; status: string; files: CodingFile[] }
+
+export function createCodingChangeSet(db: DatabaseSync, workspace: string, runId: string, files: { target: string; proposed: Buffer }[]): CodingChangeSet {
+  if (files.length === 0 || new Set(files.map(file => file.target)).size !== files.length) throw new Error('INVALID_CHANGE_SET')
+  for (const file of files) resolveWorkspaceTarget(workspace, file.target)
+  db.exec('BEGIN IMMEDIATE')
+  try {
+    const run = db.prepare(`SELECT r.status, s.task_id FROM runs r JOIN steps s ON s.id = r.step_id JOIN tasks t ON t.id = s.task_id WHERE r.id = ? AND t.workspace = ?`).get(runId, workspace)
+    if (!run || run.status !== 'running') throw new Error('RUN_NOT_ACTIVE')
+    const id = randomUUID()
+    db.prepare("INSERT INTO coding_change_sets (id, task_id, run_id, status, created_at) VALUES (?, ?, ?, 'proposed', ?)").run(id, String(run.task_id), runId, new Date().toISOString())
+    files.forEach((file, ordinal) => {
+      const original = captureOriginal(db, workspace, file.target)
+      const proposed = saveBytes(db, file.proposed)
+      db.prepare("INSERT INTO coding_change_files (change_set_id, ordinal, target, original_id, proposed_id, status) VALUES (?, ?, ?, ?, ?, 'pending')").run(id, ordinal, file.target, original.id, proposed.id)
+    })
+    db.exec('COMMIT')
+    const set = getCodingChangeSet(db, workspace, id)
+    if (!set) throw new Error('CHANGE_SET_NOT_FOUND')
+    return set
+  } catch (error) { db.exec('ROLLBACK'); throw error }
+}
+
+export function getCodingChangeSet(db: DatabaseSync, workspace: string, id: string): CodingChangeSet | null {
+  const row = db.prepare('SELECT c.* FROM coding_change_sets c JOIN tasks t ON t.id = c.task_id WHERE c.id = ? AND t.workspace = ?').get(id, workspace)
+  if (!row) return null
+  const files = db.prepare('SELECT * FROM coding_change_files WHERE change_set_id = ? ORDER BY ordinal').all(id).map(file => {
+    const original = getSnapshot(db, String(file.original_id))
+    const proposed = getSnapshot(db, String(file.proposed_id))
+    const actual = file.actual_id === null ? null : getSnapshot(db, String(file.actual_id))
+    if (!original || !proposed || (file.actual_id !== null && !actual)) throw new Error('MISSING_SNAPSHOT')
+    return { target: String(file.target), original, proposed, status: String(file.status), actual }
+  })
+  return { id, taskId: String(row.task_id), runId: String(row.run_id), status: String(row.status), files }
+}
