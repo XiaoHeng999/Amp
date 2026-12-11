@@ -162,6 +162,7 @@ export function recoverInterruptedRuns(db: DatabaseSync): void {
   for (const row of rows) {
     const runId = String(row.id)
     const workspace = String(row.workspace)
+    if (typeof row.reason === 'string' && row.reason.startsWith('approval:')) continue
     if (typeof row.reason === 'string' && row.reason.startsWith('reply:')) {
       finishRun(db, workspace, runId)
     } else {

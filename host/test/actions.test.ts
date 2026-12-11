@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { openDatabase } from '../src/storage/database.js'
 import { createTask } from '../src/tasks/task-service.js'
 import { startRun } from '../src/tasks/resume-service.js'
+import { recoverActions } from '../src/tools/recover-actions.js'
 import { approveAction, authorizeApproval, claimTarget, expireAction, getAction, preflightAction, previewAction, proposeAction, recordIntent, rejectAction, releaseTarget, writeApprovedAction } from '../src/tools/actions.js'
 
 await test('04.06 action binds target and exact original and proposed snapshots', () => {
@@ -23,6 +24,28 @@ await test('04.06 action binds target and exact original and proposed snapshots'
     assert.equal(found?.original.id, action.original.id)
     assert.equal(found?.proposed.id, action.proposed.id)
     assert.equal(getAction(db, 'other', action.id), null)
+    db.close()
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
+await test('04.18 recovery verifies an already written result without retrying', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'amp-recover-'))
+  try {
+    let db = openDatabase(dir)
+    const { taskId } = createTask(db, dir, 'create', 'write file')
+    const run = startRun(db, dir, taskId, 'fixture')
+    const action = proposeAction(db, dir, run.runId, 'source.txt', Buffer.from('approved'), 'alice', new Date(Date.now() + 60000).toISOString())
+    claimTarget(db, action)
+    preflightAction(db, dir, action)
+    writeApprovedAction(dir, recordIntent(db, dir, action))
+    db.close()
+    db = openDatabase(dir)
+    recoverActions(db)
+    recoverActions(db)
+    assert.equal(getAction(db, dir, action.id)?.status, 'completed')
+    assert.equal(getAction(db, dir, action.id)?.result, 'verified_recovery')
+    assert.equal(getAction(db, dir, action.id)?.attemptCount, 1)
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM task_events WHERE kind = 'action.completed'").get()?.count, 1)
     db.close()
   } finally { rmSync(dir, { recursive: true, force: true }) }
 })

@@ -5,6 +5,7 @@ import type { HostConfig } from './config.js'
 import { openDatabase } from './storage/database.js'
 import { handleTaskApi } from './task-api.js'
 import { recoverInterruptedRuns } from './tasks/resume-service.js'
+import { recoverActions } from './tools/recover-actions.js'
 
 export async function startHost(config: HostConfig): Promise<{ url: string; close: () => Promise<void> }> {
   const pi = loadPi()
@@ -12,6 +13,7 @@ export async function startHost(config: HostConfig): Promise<{ url: string; clos
   if (typeof metadata !== 'object' || metadata === null || !('version' in metadata) || typeof metadata.version !== 'string') throw new Error('Invalid Host version')
   const health = { service: 'amp-host', version: metadata.version, pid: process.pid, piVersion: pi.version }
   const db = openDatabase(config.dataDir)
+  recoverActions(db)
   recoverInterruptedRuns(db)
   const server = createServer((request, response) => {
     response.setHeader('Content-Type', 'application/json')
