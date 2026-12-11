@@ -30,3 +30,9 @@ export class TaskConflictError extends Error {
   readonly code = 'REQUEST_CONFLICT'
   constructor() { super('Request ID was already used with a different goal') }
 }
+
+export function getTask(db: DatabaseSync, workspace: string, taskId: string): TaskSnapshot | null {
+  const row = db.prepare('SELECT id, workspace, goal, version FROM tasks WHERE id = ? AND workspace = ?').get(taskId, workspace)
+  if (!row) return null
+  return { id: String(row.id), workspace: String(row.workspace), goal: String(row.goal), version: Number(row.version) }
+}
