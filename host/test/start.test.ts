@@ -8,4 +8,6 @@ await test('standalone entry reports its PID', () => {
   const record: unknown = JSON.parse(output.trim())
   assert.ok(typeof record === 'object' && record !== null && 'pid' in record)
   assert.ok(typeof record.pid === 'number' && record.pid > 0)
+  assert.ok('piVersion' in record)
+  assert.equal(record.piVersion, '1.9.1')
 })

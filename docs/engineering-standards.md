@@ -70,7 +70,7 @@ def read_task_id(value: object) -> str:
 
 ## 本地检查
 
-Desktop 使用 Node 22.13 或更高的 22.x。首次在 `desktop/` 执行 `npm ci`，随后运行：
+Desktop 使用 Node 22.19 或更高的 22.x。首次在 `desktop/` 执行 `npm ci`，随后运行：
 
 ```sh
 npm run check

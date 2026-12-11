@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "engines": {
-    "node": ">=22.13 <23"
+    "node": ">=22.19 <23"
   },
   "main": "dist-electron/electron/main.js",
   "scripts": {

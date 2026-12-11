@@ -5,7 +5,7 @@ Windows desktop starter: Python 3.12 backend managed by uv, and an Electron + Re
 ## Requirements
 
 - uv
-- Node.js 22.13 or later in the 22.x series, and npm
+- Node.js 22.19 or later in the 22.x series, and npm
 
 ## Windows PowerShell
 

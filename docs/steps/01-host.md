@@ -13,7 +13,7 @@
 - [x] **01.01 独立 Host**（host/ 入口）。建立最小 TS 启动脚本。
   - 前置　现有仓库
   - 验收　从仓库运行该脚本，输出 Host PID。
-- [ ] **01.02 Pi 包加载**（Host 依赖）。锁定并导入 Pi Agent Core。
+- [x] **01.02 Pi 包加载**（Host 依赖）。锁定并导入 Pi Agent Core。
   - 前置　01.01
   - 验收　按锁文件重新安装后，进程输出加载的版本。
 - [ ] **01.03 数据目录**（Host 启动配置）。从启动参数解析持久化目录。
@@ -58,3 +58,4 @@ A 从仓库按实际命令启动，能读到 Amp Host 与锁定的 Pi 版本。B
 ## 本次实施记录
 
 - 01.01：先运行入口进程测试，因缺少入口失败；实现后 `cd host && npm ci && npm run check && npm start` 通过。Node 22.15.0 / Linux，输出 JSON 含 Host PID。
+- 01.02：版本断言先失败，随后引入并锁定 `@earendil-works/pi-agent-core@1.9.1`，加载 Agent 类后输出已安装包的版本。`npm ci` 重装及 `npm run check` 通过；Node 基线提高到 22.19。旧命名空间已弃用。
