@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { openDatabase } from '../src/storage/database.js'
-import { discoverSkill, getSkill, setSkillRegistration, listSkillsForRun, loadSkillForRun, listSkillReferences } from '../src/tasks/skills.js'
+import { discoverSkill, getSkill, setSkillRegistration, listSkillsForRun, loadSkillForRun, listSkillReferences, saveSkillDraft, getSkillDraft } from '../src/tasks/skills.js'
 import { createTask } from '../src/tasks/task-service.js'
 import { startRun } from '../src/tasks/resume-service.js'
 
@@ -19,6 +19,19 @@ await test('07.27 indexes SKILL.md name, source and immutable version', () => {
     assert.equal(skill.source, 'project')
     assert.match(skill.activeVersion, /^[0-9a-f]{64}$/)
     assert.deepEqual(getSkill(db, root, skill.id), skill)
+  } finally { db.close(); rmSync(root, { recursive: true, force: true }) }
+})
+
+await test('07.30 draft keeps active Skill version unchanged', () => {
+  const root = mkdtempSync(join(tmpdir(), 'amp-skill-draft-'))
+  const db = openDatabase(root)
+  try {
+    const path = join(root, 'SKILL.md')
+    writeFileSync(path, '# Writer\n\nOriginal.\n')
+    const skill = discoverSkill(db, root, 'project', path)
+    const draft = saveSkillDraft(db, root, skill.id, '# Writer\n\nImproved.\n')
+    assert.equal(getSkillDraft(db, root, draft.id)?.body, '# Writer\n\nImproved.\n')
+    assert.equal(getSkill(db, root, skill.id)?.activeVersion, skill.activeVersion)
   } finally { db.close(); rmSync(root, { recursive: true, force: true }) }
 })
 

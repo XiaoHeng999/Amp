@@ -66,3 +66,20 @@ export function loadSkillForRun(db: DatabaseSync, workspace: string, runId: stri
   db.prepare('INSERT OR IGNORE INTO skill_run_refs (run_id, skill_id, version) VALUES (?, ?, ?)').run(runId, skillId, version)
   return { version, body: String(row.body) }
 }
+
+export interface SkillDraft { id: string; skillId: string; version: string; body: string; status: 'draft' | 'reviewed' | 'published' }
+
+export function saveSkillDraft(db: DatabaseSync, workspace: string, skillId: string, body: string): SkillDraft {
+  if (!getSkill(db, workspace, skillId)) throw new Error('SKILL_NOT_FOUND')
+  if (!/^#\s+.+/m.test(body)) throw new Error('INVALID_SKILL_DOCUMENT')
+  const draft: SkillDraft = { id: randomUUID(), skillId, version: createHash('sha256').update(body).digest('hex'), body, status: 'draft' }
+  db.prepare("INSERT INTO skill_drafts (id, skill_id, version, body, status) VALUES (?, ?, ?, ?, 'draft')").run(draft.id, skillId, draft.version, body)
+  return draft
+}
+
+export function getSkillDraft(db: DatabaseSync, workspace: string, id: string): SkillDraft | null {
+  const row = db.prepare(`SELECT d.* FROM skill_drafts d JOIN skills s ON s.id = d.skill_id
+    WHERE d.id = ? AND s.workspace = ?`).get(id, workspace)
+  if (!row) return null
+  return { id, skillId: String(row.skill_id), version: String(row.version), body: String(row.body), status: row.status === 'published' ? 'published' : row.status === 'reviewed' ? 'reviewed' : 'draft' }
+}
