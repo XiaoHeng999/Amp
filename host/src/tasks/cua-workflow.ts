@@ -44,6 +44,16 @@ export class CuaWindow {
     this.command(['type', '--clearmodifiers', '--delay', '20', value])
   }
 
+  runSequence(actions: string[], authorized: boolean, canceled: () => boolean): string[] {
+    const executed: string[] = []
+    for (const action of actions) {
+      if (canceled()) break
+      this.typeText(action, authorized)
+      executed.push(action)
+    }
+    return executed
+  }
+
   capture(): Buffer {
     if (!this.binding) throw new Error('WINDOW_NOT_BOUND')
     const result = spawnSync('import', ['-window', this.binding.id, 'png:-'], { timeout: 5000, maxBuffer: 10 * 1024 * 1024, env: { ...process.env, DISPLAY: this.config.display } })

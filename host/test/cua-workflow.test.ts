@@ -44,6 +44,21 @@ await test('08.17 focus change pauses input before the new window receives text'
   } finally { other.kill(); sample.close(); rmSync(dir, { recursive: true, force: true }) }
 })
 
+await test('08.18 cancellation stops later input actions', { skip: !existsSync(xdotool) }, async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'amp-cua-cancel-'))
+  const output = join(dir, 'entry.txt')
+  const sample = await fixture(output)
+  try {
+    const cua = new CuaWindow({ display: sample.display, xdotool, libraryPath })
+    cua.bind('Amp CUA Fixture')
+    cua.focusBoundWindow()
+    let checks = 0
+    const result = cua.runSequence(['hello', 'world'], true, () => ++checks > 1)
+    assert.deepEqual(result, ['hello'])
+    assert.equal(readFileSync(output, 'utf8'), 'hello')
+  } finally { sample.close(); rmSync(dir, { recursive: true, force: true }) }
+})
+
 await test('08.14 binds the user selected test window', { skip: !existsSync(xdotool) }, async () => {
   const sample = await fixture()
   try {
