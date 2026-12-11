@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type { DatabaseSync } from 'node:sqlite'
-import { resolveWorkspaceTarget, writeWorkspaceFile } from './file-tools.js'
+import { readWorkspaceFile, resolveWorkspaceTarget, writeWorkspaceFile } from './file-tools.js'
 import { captureOriginal, getSnapshot, saveBytes, type Snapshot } from '../storage/snapshots.js'
 import { appendTaskEvent } from '../storage/task-events.js'
 
@@ -166,4 +166,40 @@ export function writeApprovedAction(workspace: string, action: Action): void {
   if (action.status !== 'intent' || !action.proposed.bytes) throw new Error('ACTION_NOT_READY')
   if (resolveWorkspaceTarget(workspace, action.target) !== action.resolvedPath) throw new Error('ACTION_CONFLICT')
   writeWorkspaceFile(workspace, action.target, action.proposed.bytes, action.original.kind === 'missing')
+}
+
+export function completeAction(db: DatabaseSync, workspace: string, actionId: string, recovered = false): Action {
+  const action = getAction(db, workspace, actionId)
+  if (!action) throw new Error('ACTION_NOT_FOUND')
+  if (action.status === 'completed') return action
+  if (action.status !== 'intent' || !action.proposed.bytes || !action.executionRunId) throw new Error('ACTION_NOT_READY')
+  if (resolveWorkspaceTarget(workspace, action.target) !== action.resolvedPath) throw new Error('ACTION_RESULT_MISMATCH')
+  if (!readWorkspaceFile(workspace, action.target).equals(action.proposed.bytes)) throw new Error('ACTION_RESULT_MISMATCH')
+  db.exec('BEGIN IMMEDIATE')
+  try {
+    db.prepare("UPDATE actions SET status = 'completed', result = ? WHERE id = ? AND status = 'intent'").run(recovered ? 'verified_recovery' : 'verified_write', actionId)
+    db.prepare("UPDATE runs SET status = 'completed', ended_at = ?, result = ? WHERE id = ? AND status = 'running'").run(new Date().toISOString(), recovered ? 'verified_recovery' : 'verified_write', action.executionRunId)
+    db.prepare("UPDATE steps SET status = 'completed', checkpoint = 'completed' WHERE id = ?").run(action.stepId)
+    db.prepare("UPDATE tasks SET status = 'completed', version = version + 1 WHERE id = ?").run(action.taskId)
+    appendTaskEvent(db, action.taskId, 'action.completed', `动作 ${actionId} 已核实完成`)
+    releaseTarget(db, action)
+    db.exec('COMMIT')
+    const updated = getAction(db, workspace, actionId)
+    if (!updated) throw new Error('MISSING_ACTION')
+    return updated
+  } catch (error) { db.exec('ROLLBACK'); throw error }
+}
+
+export function approveAction(db: DatabaseSync, workspace: string, actionId: string, actor: string, afterWrite?: () => void): Action {
+  const existing = getAction(db, workspace, actionId)
+  if (existing && existing.approver !== actor) throw new Error('FORBIDDEN_APPROVER')
+  if (existing?.status === 'completed') return existing
+  const action = authorizeApproval(db, workspace, actionId, actor)
+  if (Date.now() >= Date.parse(action.expiresAt)) return expireAction(db, workspace, actionId)
+  claimTarget(db, action)
+  preflightAction(db, workspace, action)
+  const intent = recordIntent(db, workspace, action)
+  writeApprovedAction(workspace, intent)
+  afterWrite?.()
+  return completeAction(db, workspace, actionId)
 }

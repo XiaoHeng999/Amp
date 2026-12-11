@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { openDatabase } from '../src/storage/database.js'
 import { createTask } from '../src/tasks/task-service.js'
 import { startRun } from '../src/tasks/resume-service.js'
-import { authorizeApproval, claimTarget, expireAction, getAction, preflightAction, previewAction, proposeAction, recordIntent, rejectAction, releaseTarget, writeApprovedAction } from '../src/tools/actions.js'
+import { approveAction, authorizeApproval, claimTarget, expireAction, getAction, preflightAction, previewAction, proposeAction, recordIntent, rejectAction, releaseTarget, writeApprovedAction } from '../src/tools/actions.js'
 
 await test('04.06 action binds target and exact original and proposed snapshots', () => {
   const dir = mkdtempSync(join(tmpdir(), 'amp-action-'))
@@ -23,6 +23,22 @@ await test('04.06 action binds target and exact original and proposed snapshots'
     assert.equal(found?.original.id, action.original.id)
     assert.equal(found?.proposed.id, action.proposed.id)
     assert.equal(getAction(db, 'other', action.id), null)
+    db.close()
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
+await test('04.16 duplicate approval has one success record and one write attempt', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'amp-complete-'))
+  try {
+    const db = openDatabase(dir)
+    writeFileSync(join(dir, 'source.txt'), 'old')
+    const { taskId } = createTask(db, dir, 'create', 'write file')
+    const run = startRun(db, dir, taskId, 'fixture')
+    const action = proposeAction(db, dir, run.runId, 'source.txt', Buffer.from('new'), 'alice', new Date(Date.now() + 60000).toISOString())
+    assert.equal(approveAction(db, dir, action.id, 'alice').status, 'completed')
+    assert.equal(approveAction(db, dir, action.id, 'alice').attemptCount, 1)
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM task_events WHERE task_id = ? AND kind = 'action.completed'").get(taskId)?.count, 1)
+    assert.equal(readFileSync(join(dir, 'source.txt'), 'utf8'), 'new')
     db.close()
   } finally { rmSync(dir, { recursive: true, force: true }) }
 })
