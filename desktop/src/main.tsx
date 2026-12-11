@@ -24,16 +24,30 @@ function App(): React.JSX.Element {
   useEffect(() => {
     if (status.state !== 'ready' || !taskId || !workspace) return
     let active = true
+    let cursor = 0
+    let inFlight = false
+    const refresh = async (): Promise<void> => {
+      if (inFlight) return
+      inFlight = true
+      try {
+        const next = await window.amp.getEvents(workspace, taskId, cursor)
+        if (active) {
+          setEvents(current => mergeEvents(current, next))
+          cursor = Math.max(cursor, ...next.map(event => event.seq))
+          if (next.length) setLatestEvent(mergeEvents([], next).at(-1) ?? null)
+        }
+      } catch (error) { if (active) setMessage(String(error)) }
+      finally { inFlight = false }
+    }
+    setEvents([])
+    setLatestEvent(null)
     window.amp.getTask(workspace, taskId).then(async task => {
       if (!task) throw new Error('最近任务不存在')
-      const events = await window.amp.getEvents(workspace, taskId, 0)
-      if (active) {
-        setEvents(mergeEvents([], events))
-        setLatestEvent(mergeEvents([], events).at(-1) ?? null)
-        setMessage('')
-      }
+      await refresh()
+      if (active) setMessage('')
     }).catch((error: unknown) => { if (active) { setLatestEvent(null); setMessage(String(error)) } })
-    return () => { active = false }
+    const timer = window.setInterval(() => { refresh().catch((error: unknown) => { if (active) setMessage(String(error)) }) }, 1500)
+    return () => { active = false; window.clearInterval(timer) }
   }, [status.state, taskId, workspace])
   const create = async (event: React.FormEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault()
