@@ -1,7 +1,15 @@
 import { app, BrowserWindow } from 'electron'
 import path from 'node:path'
+import { launchHost } from './host-process'
+import type { ChildProcess } from 'node:child_process'
+
+let host: ChildProcess | undefined
 
 async function createWindow(): Promise<void> {
+  host = launchHost({ executable: process.execPath, entry: path.resolve(__dirname, '../../../host/dist/src/main.js'), dataDir: app.getPath('userData') })
+  host.on('error', (error: Error) => { console.error('Host 启动失败', error) })
+  host.stdout?.on('data', (chunk: Buffer) => { console.log(chunk.toString()) })
+  host.stderr?.on('data', (chunk: Buffer) => { console.error(chunk.toString()) })
   const window = new BrowserWindow({
     width: 1100,
     height: 720,
@@ -24,3 +32,5 @@ app.whenReady().then(createWindow).catch((error: unknown) => {
   app.exit(1)
 })
 app.on('window-all-closed', () => app.quit())
+
+app.on('will-quit', () => { host?.kill() })

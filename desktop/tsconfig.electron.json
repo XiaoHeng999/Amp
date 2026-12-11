@@ -8,7 +8,12 @@
     "rootDir": ".",
     "skipLibCheck": true,
     "esModuleInterop": true,
-    "types": ["node"]
+    "types": [
+      "node"
+    ]
   },
-  "include": ["electron"]
+  "include": [
+    "electron",
+    "test"
+  ]
 }

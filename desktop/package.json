@@ -10,9 +10,11 @@
     "dev": "vite",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.electron.json && tsc -p tsconfig.tools.json",
     "build": "npm run typecheck && vite build && tsc -p tsconfig.electron.json",
-    "electron:dev": "concurrently -k \"vite\" \"tsc -w -p tsconfig.electron.json\" \"wait-on tcp:127.0.0.1:5173 && electron .\"",
+    "electron:dev": "npm --prefix ../host run build && tsc -p tsconfig.electron.json && concurrently -k \"vite\" \"tsc -w -p tsconfig.electron.json\" \"wait-on tcp:127.0.0.1:5173 && electron .\"",
     "lint": "eslint . --max-warnings=0",
-    "check": "npm run typecheck && npm run lint"
+    "check": "npm run typecheck && npm run lint",
+    "test": "tsc -p tsconfig.electron.json && node --test dist-electron/test/*.test.js",
+    "syntax": "node --check dist-electron/electron/main.js && node --check eslint.config.mjs"
   },
   "dependencies": {
     "react": "^18.3.1",

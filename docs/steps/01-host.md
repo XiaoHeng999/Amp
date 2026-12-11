@@ -25,7 +25,7 @@
 
 ### 桌面进程
 
-- [ ] **01.05 启动子进程**（Electron 主进程）。按开发路径拉起 Host。
+- [x] **01.05 启动子进程**（Electron 主进程）。按开发路径拉起 Host。
   - 前置　01.04
   - 验收　从 Desktop 启动一次可观察到一个属于该实例的 Host。
 - [ ] **01.06 就绪通知**（Electron 连接）。健康检查通过后通知页面。
@@ -61,3 +61,4 @@ A 从仓库按实际命令启动，能读到 Amp Host 与锁定的 Pi 版本。B
 - 01.02：版本断言先失败，随后引入并锁定 `@earendil-works/pi-agent-core@1.9.1`，加载 Agent 类后输出已安装包的版本。`npm ci` 重装及 `npm run check` 通过；Node 基线提高到 22.19。旧命名空间已弃用。
 - 01.03：先增加目录测试（缺少模块失败），实现严格参数解析、绝对路径和自动建目录后通过。同目录重复解析、缺参数、未知参数、非法端口均已覆盖。启动参数：`npm start -- --data-dir <目录> --port 0`。
 - 01.04：健康测试先因缺少服务模块失败。实现后通过真实 HTTP/子进程测试：回环随机端口、服务与 Pi 版本、PID 一致、404/405、端口冲突和 IPC 退出。`npm run check` 全通过。日志首行包含 dataDir 与健康 URL；无模型请求或凭据要求。
+- 01.05：先写独立 PID 测试（缺少启动器失败），随后接入 Electron 主进程启动器；两实例子进程 PID 不同，使用 Electron Node 模式与 IPC。Desktop check/test/build/syntax 通过。开发命令 `cd desktop && npm run electron:dev`。
