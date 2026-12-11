@@ -1,6 +1,7 @@
 import { app, BrowserWindow, ipcMain } from 'electron'
 import path from 'node:path'
 import { mkdir } from 'node:fs/promises'
+import { randomBytes } from 'node:crypto'
 import { hostEntry } from './host-paths'
 import { launchHost, waitForHost, stopHost } from './host-process'
 import type { ChildProcess } from 'node:child_process'
@@ -16,24 +17,25 @@ function hostUrl(): string {
   return status.health.url
 }
 const workspace = 'default'
+const hostToken = randomBytes(32).toString('hex')
 ipcMain.handle('amp:create-task', async (_event, goal: unknown, requestId: unknown) => {
   if (typeof goal !== 'string' || !goal.trim() || goal.length > 10000 || typeof requestId !== 'string' || !requestId.trim() || requestId.length > 200) throw new Error('Invalid create request')
-  return createRemoteTask(hostUrl(), workspace, goal, requestId)
+  return createRemoteTask(hostUrl(), workspace, hostToken, goal, requestId)
 })
 ipcMain.handle('amp:get-task', async (_event, taskId: unknown) => {
   if (typeof taskId !== 'string' || !/^[0-9a-f-]{36}$/.test(taskId)) throw new Error('Invalid task ID')
-  return getRemoteTask(hostUrl(), workspace, taskId)
+  return getRemoteTask(hostUrl(), workspace, hostToken, taskId)
 })
 ipcMain.handle('amp:get-events', async (_event, taskId: unknown, afterSeq: unknown) => {
   if (typeof taskId !== 'string' || !/^[0-9a-f-]{36}$/.test(taskId) || typeof afterSeq !== 'number' || !Number.isSafeInteger(afterSeq) || afterSeq < 0) throw new Error('Invalid event query')
-  return getRemoteEvents(hostUrl(), workspace, taskId, afterSeq)
+  return getRemoteEvents(hostUrl(), workspace, hostToken, taskId, afterSeq)
 })
 
 let host: ChildProcess | undefined
 
 async function createWindow(): Promise<void> {
   await mkdir(app.getPath('userData'), { recursive: true })
-  host = launchHost({ executable: process.execPath, entry: hostEntry({ isPackaged: app.isPackaged, resourcesPath: process.resourcesPath, mainDir: __dirname }), dataDir: app.getPath('userData') })
+  host = launchHost({ executable: process.execPath, entry: hostEntry({ isPackaged: app.isPackaged, resourcesPath: process.resourcesPath, mainDir: __dirname }), dataDir: app.getPath('userData'), token: hostToken })
   host.on('error', (error: Error) => { console.error('Host 启动失败', error) })
   host.stdout?.on('data', (chunk: Buffer) => { console.log(chunk.toString()) })
   host.stderr?.on('data', (chunk: Buffer) => { console.error(chunk.toString()) })

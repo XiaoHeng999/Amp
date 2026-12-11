@@ -2,7 +2,7 @@ import { parseArgs } from 'node:util'
 import { resolve } from 'node:path'
 import { mkdir } from 'node:fs/promises'
 
-export interface HostConfig { dataDir: string; port: number }
+export interface HostConfig { dataDir: string; port: number; token?: string }
 
 export async function prepareConfig(args: string[], cwd = process.cwd()): Promise<HostConfig> {
   const { values } = parseArgs({ args, options: {
@@ -16,5 +16,6 @@ export async function prepareConfig(args: string[], cwd = process.cwd()): Promis
   if (!values['data-dir']?.trim()) throw new Error('Data directory must not be empty')
   const dataDir = resolve(cwd, values['data-dir'])
   await mkdir(dataDir, { recursive: true })
-  return { dataDir, port }
+  const token = process.env.AMP_HOST_TOKEN
+  return token ? { dataDir, port, token } : { dataDir, port }
 }

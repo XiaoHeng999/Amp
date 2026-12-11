@@ -1,7 +1,7 @@
 import { parseCreateResult, parseEvents, parseTask, type CreateResult, type TaskEvent, type TaskSnapshot } from '../shared/task-types'
 
-async function requestHost(url: string, workspace: string, path: string, init?: RequestInit): Promise<unknown> {
-  const response = await fetch(`${url}${path}`, { ...init, headers: { 'x-amp-workspace': workspace, ...init?.headers } })
+async function requestHost(url: string, workspace: string, token: string, path: string, init?: RequestInit): Promise<unknown> {
+  const response = await fetch(`${url}${path}`, { ...init, headers: { 'x-amp-workspace': workspace, authorization: `Bearer ${token}`, ...init?.headers } })
   const body: unknown = await response.json()
   if (!response.ok) {
     if (response.status === 404) return null
@@ -11,19 +11,19 @@ async function requestHost(url: string, workspace: string, path: string, init?: 
   return body
 }
 
-export async function createRemoteTask(url: string, workspace: string, goal: string, requestId: string): Promise<CreateResult> {
-  return parseCreateResult(await requestHost(url, workspace, '/commands', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ version: 1, command: 'task.create', requestId, goal }) }))
+export async function createRemoteTask(url: string, workspace: string, token: string, goal: string, requestId: string): Promise<CreateResult> {
+  return parseCreateResult(await requestHost(url, workspace, token, '/commands', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ version: 1, command: 'task.create', requestId, goal }) }))
 }
 
-export async function getRemoteTask(url: string, workspace: string, taskId: string): Promise<TaskSnapshot | null> {
-  const body = await requestHost(url, workspace, `/tasks/${encodeURIComponent(taskId)}`)
+export async function getRemoteTask(url: string, workspace: string, token: string, taskId: string): Promise<TaskSnapshot | null> {
+  const body = await requestHost(url, workspace, token, `/tasks/${encodeURIComponent(taskId)}`)
   if (body === null) return null
   if (typeof body !== 'object' || body === null || !('task' in body)) throw new Error('Invalid task response')
   return parseTask(body.task)
 }
 
-export async function getRemoteEvents(url: string, workspace: string, taskId: string, afterSeq: number): Promise<TaskEvent[]> {
-  const body = await requestHost(url, workspace, `/tasks/${encodeURIComponent(taskId)}/events?after=${afterSeq}`)
+export async function getRemoteEvents(url: string, workspace: string, token: string, taskId: string, afterSeq: number): Promise<TaskEvent[]> {
+  const body = await requestHost(url, workspace, token, `/tasks/${encodeURIComponent(taskId)}/events?after=${afterSeq}`)
   if (typeof body !== 'object' || body === null || !('events' in body)) throw new Error('Invalid event response')
   return parseEvents(body.events)
 }

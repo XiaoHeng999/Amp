@@ -20,9 +20,10 @@ async function readJson(request: IncomingMessage): Promise<unknown> {
   return JSON.parse(body) as unknown
 }
 
-export async function handleTaskApi(db: DatabaseSync, request: IncomingMessage, response: ServerResponse): Promise<boolean> {
+export async function handleTaskApi(db: DatabaseSync, request: IncomingMessage, response: ServerResponse, token?: string): Promise<boolean> {
   const url = new URL(request.url ?? '/', 'http://127.0.0.1')
   if (url.pathname !== '/commands' && !url.pathname.startsWith('/tasks/')) return false
+  if (token && request.headers.authorization !== `Bearer ${token}`) { send(response, 401, { code: 'UNAUTHORIZED' }); return true }
   const workspace = workspaceOf(request)
   if (!workspace) { send(response, 400, { code: 'INVALID_WORKSPACE' }); return true }
   if (url.pathname === '/commands') {
