@@ -23,6 +23,7 @@ export function mapTextMessage(message: PlatformTextMessage, workspace: string):
   }
 }
 import type { DatabaseSync } from 'node:sqlite'
+import { randomUUID } from 'node:crypto'
 import { getSnapshot, saveBytes } from '../storage/snapshots.js'
 
 
@@ -57,9 +58,34 @@ export function registerChannelRoute(db: DatabaseSync, workspace: string, taskId
   db.prepare('INSERT INTO channel_routes (task_id, platform, account_id, conversation_id, message_id) VALUES (?, ?, ?, ?, ?)').run(taskId, source.platform, source.accountId, source.conversationId, source.messageId)
 }
 
-export async function deliverTaskEvent(db: DatabaseSync, workspace: string, taskId: string, text: string, send: (conversationId: string, text: string) => Promise<void>): Promise<void> {
+export async function deliverTaskEvent(db: DatabaseSync, workspace: string, taskId: string, text: string, send: (conversationId: string, text: string, notificationId: string) => Promise<void>): Promise<string> {
   const route = db.prepare(`SELECT r.conversation_id FROM channel_routes r JOIN tasks t ON t.id = r.task_id
     WHERE r.task_id = ? AND t.workspace = ?`).get(taskId, workspace)
   if (!route) throw new Error('CHANNEL_ROUTE_NOT_FOUND')
-  await send(String(route.conversation_id), text)
+  const id = randomUUID()
+  db.prepare("INSERT INTO channel_notifications (id, task_id, conversation_id, text, status) VALUES (?, ?, ?, ?, 'pending')").run(id, taskId, String(route.conversation_id), text)
+  await retryNotification(db, workspace, id, send)
+  return id
+}
+
+export interface ChannelNotification { id: string; taskId: string; conversationId: string; text: string; status: 'pending' | 'delivered'; attempts: number }
+
+export function getNotification(db: DatabaseSync, workspace: string, id: string): ChannelNotification | null {
+  const row = db.prepare(`SELECT n.* FROM channel_notifications n JOIN tasks t ON t.id = n.task_id
+    WHERE n.id = ? AND t.workspace = ?`).get(id, workspace)
+  if (!row) return null
+  return { id, taskId: String(row.task_id), conversationId: String(row.conversation_id), text: String(row.text), status: row.status === 'delivered' ? 'delivered' : 'pending', attempts: Number(row.attempts) }
+}
+
+export async function retryNotification(db: DatabaseSync, workspace: string, id: string, send: (conversationId: string, text: string, notificationId: string) => Promise<void>): Promise<void> {
+  const notification = getNotification(db, workspace, id)
+  if (!notification) throw new Error('NOTIFICATION_NOT_FOUND')
+  if (notification.status === 'delivered') return
+  db.prepare('UPDATE channel_notifications SET attempts = attempts + 1 WHERE id = ?').run(id)
+  try {
+    await send(notification.conversationId, notification.text, id)
+    db.prepare("UPDATE channel_notifications SET status = 'delivered' WHERE id = ?").run(id)
+  } catch {
+    db.prepare("UPDATE channel_notifications SET status = 'pending' WHERE id = ?").run(id)
+  }
 }

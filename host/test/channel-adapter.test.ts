@@ -6,13 +6,30 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { openDatabase } from '../src/storage/database.js'
 import { createTask } from '../src/tasks/task-service.js'
-import { attachChannelFile, getChannelFile, registerChannelRoute, deliverTaskEvent } from '../src/adapters/channel.js'
+import { attachChannelFile, getChannelFile, registerChannelRoute, deliverTaskEvent, getNotification, retryNotification } from '../src/adapters/channel.js'
 
 await test('07.04 maps platform text with identity, conversation and message ID', () => {
   assert.deepEqual(mapTextMessage({ platform: 'sample-im', accountId: 'user-1', conversationId: 'chat-2', messageId: 'msg-3', text: '生成报告' }, '/work'), {
     workspace: '/work', requestId: 'sample-im:msg-3', goal: '生成报告', source: { platform: 'sample-im', accountId: 'user-1', conversationId: 'chat-2', messageId: 'msg-3' },
   })
   assert.throws(() => mapTextMessage({ platform: '', accountId: 'user-1', conversationId: 'chat-2', messageId: 'msg-3', text: 'x' }, '/work'), /INVALID_PLATFORM_MESSAGE/)
+})
+
+await test('07.07 failed delivery retries the same notification without running the task', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'amp-channel-retry-'))
+  const db = openDatabase(root)
+  try {
+    const task = createTask(db, root, 'retry', '任务')
+    registerChannelRoute(db, root, task.taskId, { platform: 'im', accountId: 'user', conversationId: 'chat-a', messageId: 'a' })
+    let calls = 0
+    const sender = (): Promise<void> => { calls += 1; return calls === 1 ? Promise.reject(new Error('offline')) : Promise.resolve() }
+    const id = await deliverTaskEvent(db, root, task.taskId, '完成', sender)
+    assert.deepEqual(getNotification(db, root, id), { id, taskId: task.taskId, conversationId: 'chat-a', text: '完成', status: 'pending', attempts: 1 })
+    await retryNotification(db, root, id, sender)
+    assert.deepEqual(getNotification(db, root, id)?.status, 'delivered')
+    assert.equal(getNotification(db, root, id)?.attempts, 2)
+    assert.equal(db.prepare('SELECT COUNT(*) AS count FROM runs WHERE step_id IN (SELECT id FROM steps WHERE task_id = ?)').get(task.taskId)?.count, 0)
+  } finally { db.close(); rmSync(root, { recursive: true, force: true }) }
 })
 
 await test('07.06 task events reach their source conversation only', async () => {
