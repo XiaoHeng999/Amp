@@ -39,3 +39,18 @@ await test('08.09 navigation returns the page actually reached', async () => {
     await sessions.close()
   } finally { await browser.close(); await new Promise<void>(resolve => { server.close(() => resolve()) }) }
 })
+
+await test('08.10 page reading returns requirement text with its source URL', async () => {
+  const server = createServer((_request, response) => { response.end('<html><body><main>Requirement: use blue</main></body></html>') })
+  await new Promise<void>(resolve => { server.listen(0, '127.0.0.1', resolve) })
+  const address = server.address()
+  if (!address || typeof address === 'string') throw new Error('Missing address')
+  const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', headless: true, args: ['--no-sandbox'] })
+  try {
+    const sessions = new BrowserSessions(browser)
+    await sessions.create('task-a')
+    const url = await sessions.navigate('task-a', `http://127.0.0.1:${address.port}/requirements`)
+    assert.deepEqual(await sessions.readPage('task-a'), { url, text: 'Requirement: use blue' })
+    await sessions.close()
+  } finally { await browser.close(); await new Promise<void>(resolve => { server.close(() => resolve()) }) }
+})

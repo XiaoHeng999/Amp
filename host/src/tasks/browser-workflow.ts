@@ -23,6 +23,12 @@ export class BrowserSessions {
     return page.url()
   }
 
+  async readPage(taskId: string): Promise<{ url: string; text: string }> {
+    const page = this.pages.get(taskId)
+    if (!page || page.url() === 'about:blank') throw new Error('BROWSER_PAGE_NOT_READY')
+    return { url: page.url(), text: (await page.locator('body').innerText()).trim() }
+  }
+
   async close(): Promise<void> {
     await Promise.all([...this.contexts.values()].map(context => context.close()))
     this.contexts.clear()
