@@ -85,3 +85,31 @@ await test('05.08 model failure becomes a queryable Run failure without leaking 
     rmSync(dir, { recursive: true, force: true })
   }
 })
+
+await test('05.02 exhausted budget prevents another provider request', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'amp-pi-budget-'))
+  const previous = process.env.OPENAI_API_KEY
+  process.env.OPENAI_API_KEY = 'test-key'
+  const db = openDatabase(dir)
+  try {
+    writeFileSync(join(dir, 'source.txt'), 'sample')
+    const task = createTask(db, dir, 'pi-budget-1', '读后提案')
+    const run = startRun(db, dir, task.taskId, 'model')
+    let calls = 0
+    const fake: StreamFn = model => {
+      calls += 1
+      const stream = createAssistantMessageEventStream()
+      const message = { role: 'assistant' as const, content: [{ type: 'toolCall' as const, id: 'read-only', name: 'read_file', arguments: { path: 'source.txt' } }], api: model.api, provider: model.provider, model: model.id, usage, stopReason: 'toolUse' as const, timestamp: Date.now() }
+      queueMicrotask(() => { stream.push({ type: 'start', partial: { ...message, content: [] } }); stream.push({ type: 'done', reason: 'toolUse', message }) })
+      return stream
+    }
+    assert.deepEqual(await runPi(db, dir, task.taskId, run.runId, 'owner', { provider: 'openai', model: 'gpt-4.1-mini', credentialRef: 'OPENAI_API_KEY', maxTurns: 1 }, fake), { status: 'failed', reason: 'budget_exhausted' })
+    assert.equal(calls, 1)
+    assert.equal(getTaskRuns(db, dir, task.taskId)[0]?.stopReason, 'budget_exhausted')
+  } finally {
+    db.close()
+    if (previous === undefined) delete process.env.OPENAI_API_KEY
+    else process.env.OPENAI_API_KEY = previous
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
