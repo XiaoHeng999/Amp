@@ -1,0 +1,22 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { openDatabase } from '../src/storage/database.js'
+import { createTask } from '../src/tasks/task-service.js'
+import { startRun } from '../src/tasks/resume-service.js'
+
+await test('03.01 starts a run with its reason and active state', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'amp-resume-'))
+  try {
+    const db = openDatabase(dir)
+    const { taskId } = createTask(db, 'one', 'create-1', 'Write report')
+    const result = startRun(db, 'one', taskId, 'initial')
+    const row = db.prepare('SELECT r.id, r.reason, r.status, s.task_id FROM runs r JOIN steps s ON s.id = r.step_id WHERE r.id = ?').get(result.runId)
+    assert.equal(row?.reason, 'initial')
+    assert.equal(row.status, 'running')
+    assert.equal(row.task_id, taskId)
+    db.close()
+  } finally { await rm(dir, { recursive: true, force: true }) }
+})

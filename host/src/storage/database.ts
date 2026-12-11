@@ -42,5 +42,19 @@ export function openDatabase(dataDir: string): DatabaseSync {
     PRIMARY KEY (workspace, request_id)
   )`)
   db.exec('INSERT OR IGNORE INTO schema_migrations (version) VALUES (6)')
+  if (!db.prepare('SELECT 1 FROM schema_migrations WHERE version = 7').get()) {
+    db.exec('BEGIN IMMEDIATE')
+    try {
+      db.exec("ALTER TABLE tasks ADD COLUMN status TEXT NOT NULL DEFAULT 'ready'")
+      db.exec("ALTER TABLE steps ADD COLUMN status TEXT NOT NULL DEFAULT 'ready'")
+      db.exec("ALTER TABLE runs ADD COLUMN status TEXT NOT NULL DEFAULT 'running'")
+      db.exec('ALTER TABLE runs ADD COLUMN started_at TEXT')
+      db.exec('ALTER TABLE runs ADD COLUMN ended_at TEXT')
+      db.exec('ALTER TABLE runs ADD COLUMN result TEXT')
+      db.exec("CREATE UNIQUE INDEX one_active_run_per_step ON runs(step_id) WHERE status = 'running'")
+      db.exec('INSERT INTO schema_migrations (version) VALUES (7)')
+      db.exec('COMMIT')
+    } catch (error) { db.exec('ROLLBACK'); throw error }
+  }
   return db
 }
