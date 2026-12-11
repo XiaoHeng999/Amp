@@ -26,3 +26,10 @@ export function getTrigger(db: DatabaseSync, workspace: string, id: string): Sch
   if (!row) return null
   return { id, taskId: String(row.task_id), timezone: String(row.timezone), triggerAt: String(row.trigger_at), reason: String(row.reason), status: row.status === 'fired' ? 'fired' : row.status === 'skipped' ? 'skipped' : 'pending', outcome: row.outcome === null ? null : String(row.outcome) }
 }
+
+export function processOverdueTriggers(db: DatabaseSync, now: string): number {
+  if (!Number.isFinite(Date.parse(now)) || new Date(now).toISOString() !== now) throw new Error('INVALID_TRIGGER_TIME')
+  const result = db.prepare(`UPDATE schedule_triggers SET status = 'skipped', outcome = 'missed_during_shutdown'
+    WHERE status = 'pending' AND trigger_at < ?`).run(now)
+  return Number(result.changes)
+}

@@ -6,6 +6,7 @@ import { openDatabase } from './storage/database.js'
 import { handleTaskApi } from './task-api.js'
 import { recoverInterruptedRuns } from './tasks/resume-service.js'
 import { recoverActions } from './tools/recover-actions.js'
+import { processOverdueTriggers } from './tasks/scheduler.js'
 
 export async function startHost(config: HostConfig): Promise<{ url: string; close: () => Promise<void> }> {
   const pi = loadPi()
@@ -15,6 +16,7 @@ export async function startHost(config: HostConfig): Promise<{ url: string; clos
   const db = openDatabase(config.dataDir)
   recoverActions(db)
   recoverInterruptedRuns(db)
+  processOverdueTriggers(db, new Date().toISOString())
   const server = createServer((request, response) => {
     response.setHeader('Content-Type', 'application/json')
     response.setHeader('Cache-Control', 'no-store')
