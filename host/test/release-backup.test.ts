@@ -1,12 +1,14 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, rmSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { openDatabase } from '../src/storage/database.js'
 import { saveBytes } from '../src/storage/snapshots.js'
 import { createReleaseBackup, restoreReleaseBackup } from '../src/storage/release-backup.js'
 import { createTask } from '../src/tasks/task-service.js'
+import { startRun } from '../src/tasks/resume-service.js'
+import { proposeAction } from '../src/tools/actions.js'
 
 await test('09.07 backup contains an exact referenced snapshot with its digest', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'amp-backup-'))
@@ -21,6 +23,29 @@ await test('09.07 backup contains an exact referenced snapshot with its digest',
     assert.deepEqual(Buffer.from(row.content), Buffer.from('historical bytes'))
     copy.close()
     db.close()
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
+await test('09.10 restore marks an approval with a missing snapshot for verification', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'amp-missing-backup-'))
+  try {
+    const source = join(dir, 'source')
+    mkdirSync(source)
+    writeFileSync(join(source, 'target.txt'), 'before')
+    const db = openDatabase(source)
+    const { taskId } = createTask(db, source, 'request', 'edit')
+    const run = startRun(db, source, taskId, 'fixture')
+    const action = proposeAction(db, source, run.runId, 'target.txt', Buffer.from('after'), 'alice', new Date(Date.now() + 60000).toISOString())
+    const backupDir = join(dir, 'backup')
+    await createReleaseBackup(db, backupDir)
+    db.close()
+    const copy = openDatabase(backupDir)
+    copy.exec('PRAGMA foreign_keys = OFF')
+    copy.prepare('DELETE FROM snapshots WHERE id = ?').run(action.proposed.id)
+    copy.close()
+    const restored = await restoreReleaseBackup(backupDir, join(dir, 'restored'))
+    assert.equal(restored.prepare('SELECT status FROM actions WHERE id = ?').get(action.id)?.status, 'verify')
+    restored.close()
   } finally { rmSync(dir, { recursive: true, force: true }) }
 })
 

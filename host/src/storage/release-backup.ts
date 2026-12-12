@@ -39,6 +39,11 @@ export async function restoreReleaseBackup(backupDir: string, dataDir: string): 
       db.close()
       throw new Error('RESTORE_DATABASE_CORRUPT')
     }
+    db.prepare(`UPDATE actions SET status = 'verify', result = 'restore_missing_snapshot'
+      WHERE status IN ('pending', 'intent') AND (
+        NOT EXISTS (SELECT 1 FROM snapshots WHERE snapshots.id = actions.original_id)
+        OR NOT EXISTS (SELECT 1 FROM snapshots WHERE snapshots.id = actions.proposed_id)
+      )`).run()
     return db
   } catch (error) {
     await rm(dataDir, { recursive: true, force: true })
