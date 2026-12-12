@@ -28,3 +28,24 @@ export function getRunDiagnosis(db: DatabaseSync, workspace: string, runId: stri
     actionIds: actions.map(action => String(action.id)),
   }
 }
+
+export interface RunUsage {
+  runId: string
+  inputTokens: number
+  outputTokens: number
+  totalTokens: number
+  durationMs: number | null
+}
+
+export function getRunUsage(db: DatabaseSync, workspace: string, runId: string): RunUsage | null {
+  const row = db.prepare(`SELECT r.input_tokens, r.output_tokens, r.started_at, r.ended_at FROM runs r
+    JOIN steps s ON s.id = r.step_id JOIN tasks t ON t.id = s.task_id
+    WHERE r.id = ? AND t.workspace = ?`).get(runId, workspace)
+  if (!row) return null
+  const inputTokens = Number(row.input_tokens)
+  const outputTokens = Number(row.output_tokens)
+  const start = typeof row.started_at === 'string' ? Date.parse(row.started_at) : NaN
+  const end = typeof row.ended_at === 'string' ? Date.parse(row.ended_at) : NaN
+  return { runId, inputTokens, outputTokens, totalTokens: inputTokens + outputTokens,
+    durationMs: Number.isFinite(start) && Number.isFinite(end) ? Math.max(0, end - start) : null }
+}
