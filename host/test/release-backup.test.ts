@@ -92,6 +92,7 @@ await test('09.10 restore marks an approval with a missing snapshot for verifica
     copy.close()
     const restored = await restoreReleaseBackup(backupDir, join(dir, 'restored'))
     assert.equal(restored.prepare('SELECT status FROM actions WHERE id = ?').get(action.id)?.status, 'verify')
+    assert.throws(() => approveAction(restored, source, action.id, 'alice'), /MISSING_SNAPSHOT/)
     restored.close()
   } finally { rmSync(dir, { recursive: true, force: true }) }
 })
