@@ -152,3 +152,30 @@ await test('07.03 switches provider with the confirmed tool transcript intact', 
     rmSync(dir, { recursive: true, force: true })
   }
 })
+
+await test('DeepSeek provider resolves and executes a proposal through the agent', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'amp-pi-deepseek-'))
+  const previous = process.env.DEEPSEEK_API_KEY
+  process.env.DEEPSEEK_API_KEY = 'test-key'
+  const db = openDatabase(dir)
+  try {
+    const task = createTask(db, dir, 'deepseek-test', '提出文件')
+    const run = startRun(db, dir, task.taskId, 'model')
+    const fake: StreamFn = model => {
+      assert.equal(model.provider, 'deepseek')
+      assert.equal(model.id, 'deepseek-flash')
+      const stream = createAssistantMessageEventStream()
+      const message = { role: 'assistant' as const, content: [{ type: 'toolCall' as const, id: 'write-1', name: 'propose_file', arguments: { path: 'result.txt', content: 'ok' } }], api: model.api, provider: model.provider, model: model.id, usage, stopReason: 'toolUse' as const, timestamp: Date.now() }
+      queueMicrotask(() => { stream.push({ type: 'start', partial: { ...message, content: [] } }); stream.push({ type: 'done', reason: 'toolUse', message }) })
+      return stream
+    }
+    const result = await runPi(db, dir, task.taskId, run.runId, 'owner', { provider: 'deepseek', model: 'deepseek-flash', credentialRef: 'DEEPSEEK_API_KEY', maxTurns: 2 }, fake)
+    assert.equal(result.status, 'waiting')
+    assert.deepEqual(getTaskRuns(db, dir, task.taskId).map(item => [item.modelProvider, item.modelId, item.inputTokens, item.outputTokens]), [['deepseek', 'deepseek-flash', 10, 5]])
+  } finally {
+    db.close()
+    if (previous === undefined) delete process.env.DEEPSEEK_API_KEY
+    else process.env.DEEPSEEK_API_KEY = previous
+    rmSync(dir, { recursive: true, force: true })
+  }
+})

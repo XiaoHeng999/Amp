@@ -56,3 +56,27 @@ await test('07.01 second model declares input and tool capabilities', async () =
     await rm(root, { recursive: true, force: true })
   }
 })
+
+await test('DeepSeek credentials are restricted for primary and secondary models', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'amp-deepseek-config-'))
+  const previous = process.env.DEEPSEEK_API_KEY
+  process.env.DEEPSEEK_API_KEY = 'deepseek-test-secret'
+  try {
+    const config = await prepareConfig([
+      '--model-provider', 'deepseek', '--model-id', 'deepseek-flash', '--credential-ref', 'DEEPSEEK_API_KEY',
+      '--model-secondary-provider', 'deepseek', '--model-secondary-id', 'deepseek-flash',
+      '--model-secondary-credential-ref', 'DEEPSEEK_API_KEY', '--model-secondary-inputs', 'text', '--model-secondary-tools', 'true',
+    ], root)
+    assert.equal(config.model && resolveModelCredential(config.model), 'deepseek-test-secret')
+    assert.equal(config.models?.[0]?.provider, 'deepseek')
+    assert.doesNotMatch(JSON.stringify(config), /deepseek-test-secret/)
+    await assert.rejects(prepareConfig(['--model-provider', 'deepseek', '--model-id', 'deepseek-flash', '--credential-ref', 'OPENAI_API_KEY'], root), /INVALID_CREDENTIAL_REF/)
+    assert.ok(config.model)
+    const model = config.model
+    assert.throws(() => resolveModelCredential(model, {}), /MISSING_CREDENTIAL_REF:DEEPSEEK_API_KEY/)
+  } finally {
+    if (previous === undefined) delete process.env.DEEPSEEK_API_KEY
+    else process.env.DEEPSEEK_API_KEY = previous
+    await rm(root, { recursive: true, force: true })
+  }
+})

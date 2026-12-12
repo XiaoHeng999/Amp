@@ -3,11 +3,11 @@ import { resolve } from 'node:path'
 import { mkdir } from 'node:fs/promises'
 
 export interface ModelCapabilities { inputs: ('text' | 'image')[]; tools: boolean }
-export interface ModelConfig { provider: 'openai' | 'anthropic'; model: string; credentialRef: string; maxTurns: number; capabilities?: ModelCapabilities }
+export interface ModelConfig { provider: 'openai' | 'anthropic' | 'deepseek'; model: string; credentialRef: string; maxTurns: number; capabilities?: ModelCapabilities }
 export interface HostConfig { dataDir: string; port: number; token?: string; workspaceRoot?: string; model?: ModelConfig; models?: ModelConfig[] }
 
 export function resolveModelCredential(config: ModelConfig, environment: NodeJS.ProcessEnv = process.env): string {
-  const expected = config.provider === 'openai' ? 'OPENAI_API_KEY' : 'ANTHROPIC_API_KEY'
+  const expected = { openai: 'OPENAI_API_KEY', anthropic: 'ANTHROPIC_API_KEY', deepseek: 'DEEPSEEK_API_KEY' }[config.provider]
   if (config.credentialRef !== expected) throw new Error('INVALID_CREDENTIAL_REF')
   const credential = environment[config.credentialRef]
   if (!credential?.trim()) throw new Error(`MISSING_CREDENTIAL_REF:${config.credentialRef}`)
@@ -45,7 +45,7 @@ export async function prepareConfig(args: string[], cwd = process.cwd()): Promis
     const id = values['model-id']
     const credentialRef = values['credential-ref']
     const maxTurns = Number(values['model-max-turns'])
-    if ((provider !== 'openai' && provider !== 'anthropic') || !id?.trim() || !credentialRef?.trim() || !Number.isSafeInteger(maxTurns) || maxTurns < 1 || maxTurns > 100) throw new Error('INVALID_MODEL_CONFIG')
+    if ((provider !== 'openai' && provider !== 'anthropic' && provider !== 'deepseek') || !id?.trim() || !credentialRef?.trim() || !Number.isSafeInteger(maxTurns) || maxTurns < 1 || maxTurns > 100) throw new Error('INVALID_MODEL_CONFIG')
     model = { provider, model: id, credentialRef, maxTurns }
     resolveModelCredential(model)
   }
@@ -57,7 +57,7 @@ export async function prepareConfig(args: string[], cwd = process.cwd()): Promis
     const credentialRef = values['model-secondary-credential-ref']
     const inputs = values['model-secondary-inputs']?.split(',')
     const tools = values['model-secondary-tools']
-    if ((provider !== 'openai' && provider !== 'anthropic') || !id?.trim() || !credentialRef?.trim() || !inputs?.length || inputs[0] !== 'text' || inputs.some(input => input !== 'text' && input !== 'image') || (tools !== 'true' && tools !== 'false')) throw new Error('INVALID_MODEL_CONFIG')
+    if ((provider !== 'openai' && provider !== 'anthropic' && provider !== 'deepseek') || !id?.trim() || !credentialRef?.trim() || !inputs?.length || inputs[0] !== 'text' || inputs.some(input => input !== 'text' && input !== 'image') || (tools !== 'true' && tools !== 'false')) throw new Error('INVALID_MODEL_CONFIG')
     secondary = { provider, model: id, credentialRef, maxTurns: 4, capabilities: { inputs: inputs as ('text' | 'image')[], tools: tools === 'true' } }
     resolveModelCredential(secondary)
   }

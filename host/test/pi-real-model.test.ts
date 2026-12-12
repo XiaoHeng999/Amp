@@ -8,11 +8,11 @@ import { startHost } from '../src/server.js'
 import type { ModelConfig } from '../src/config.js'
 
 const provider = process.env.AMP_REAL_MODEL_PROVIDER
-const credentialRef = provider === 'openai' ? 'OPENAI_API_KEY' : provider === 'anthropic' ? 'ANTHROPIC_API_KEY' : undefined
+const credentialRef = provider === 'openai' ? 'OPENAI_API_KEY' : provider === 'anthropic' ? 'ANTHROPIC_API_KEY' : provider === 'deepseek' ? 'DEEPSEEK_API_KEY' : undefined
 const enabled = Boolean(credentialRef && process.env[credentialRef] && process.env.AMP_REAL_MODEL_ID)
 
 await test('05.10 real Pi reads a sample and proposes exact bytes for approval', { skip: enabled ? false : 'Set AMP_REAL_MODEL_PROVIDER, AMP_REAL_MODEL_ID, and its provider API key' }, async () => {
-  if (!credentialRef || (provider !== 'openai' && provider !== 'anthropic')) throw new Error('INVALID_MODEL_CONFIG')
+  if (!credentialRef || (provider !== 'openai' && provider !== 'anthropic' && provider !== 'deepseek')) throw new Error('INVALID_MODEL_CONFIG')
   const root = await mkdtemp(join(tmpdir(), 'amp-real-pi-'))
   const work = join(root, 'work')
   const data = join(root, 'data')
