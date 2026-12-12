@@ -1,11 +1,12 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { openDatabase } from '../src/storage/database.js'
 import { saveBytes } from '../src/storage/snapshots.js'
-import { createReleaseBackup } from '../src/storage/release-backup.js'
+import { createReleaseBackup, restoreReleaseBackup } from '../src/storage/release-backup.js'
+import { createTask } from '../src/tasks/task-service.js'
 
 await test('09.07 backup contains an exact referenced snapshot with its digest', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'amp-backup-'))
@@ -20,5 +21,27 @@ await test('09.07 backup contains an exact referenced snapshot with its digest',
     assert.deepEqual(Buffer.from(row.content), Buffer.from('historical bytes'))
     copy.close()
     db.close()
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
+await test('09.09 restore preserves task ID and historical bytes in another data directory', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'amp-restore-'))
+  try {
+    const source = join(dir, 'source')
+    mkdirSync(source)
+    const db = openDatabase(source)
+    const { taskId } = createTask(db, source, 'request', 'historical goal')
+    const snapshot = saveBytes(db, Buffer.from([0, 1, 2, 255]))
+    const backupDir = join(dir, 'backup')
+    await createReleaseBackup(db, backupDir)
+    db.close()
+    const restored = await restoreReleaseBackup(backupDir, join(dir, 'restored'))
+    const row = restored.prepare('SELECT id, goal FROM tasks WHERE id = ?').get(taskId)
+    assert.equal(row?.id, taskId)
+    assert.equal(row.goal, 'historical goal')
+    const bytes = restored.prepare('SELECT content FROM snapshots WHERE id = ?').get(snapshot.id)?.content
+    assert.ok(bytes instanceof Uint8Array)
+    assert.deepEqual(Buffer.from(bytes), Buffer.from([0, 1, 2, 255]))
+    restored.close()
   } finally { rmSync(dir, { recursive: true, force: true }) }
 })

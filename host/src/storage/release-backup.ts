@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto'
-import { mkdir, rm } from 'node:fs/promises'
+import { copyFile, mkdir, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { backup, DatabaseSync } from 'node:sqlite'
+import { openDatabase } from './database.js'
 
 export async function createReleaseBackup(db: DatabaseSync, backupDir: string): Promise<string> {
   await mkdir(backupDir, { recursive: false })
@@ -24,6 +25,23 @@ export async function createReleaseBackup(db: DatabaseSync, backupDir: string): 
     return target
   } catch (error) {
     await rm(backupDir, { recursive: true, force: true })
+    throw error
+  }
+}
+
+export async function restoreReleaseBackup(backupDir: string, dataDir: string): Promise<DatabaseSync> {
+  await mkdir(dataDir, { recursive: false })
+  try {
+    await copyFile(join(backupDir, 'amp.sqlite'), join(dataDir, 'amp.sqlite'))
+    const db = openDatabase(dataDir)
+    const result = db.prepare('PRAGMA integrity_check').get()
+    if (result?.integrity_check !== 'ok') {
+      db.close()
+      throw new Error('RESTORE_DATABASE_CORRUPT')
+    }
+    return db
+  } catch (error) {
+    await rm(dataDir, { recursive: true, force: true })
     throw error
   }
 }
