@@ -1,0 +1,7 @@
+{
+  "executable": "/home/zjh/project/Amp/desktop/release/linux-unpacked/amp-desktop",
+  "passed": true,
+  "reject": "file unchanged",
+  "conflict": "manual edit retained",
+  "versions": 2
+}
