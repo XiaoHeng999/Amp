@@ -3,12 +3,14 @@ import assert from 'node:assert/strict'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
 import { openDatabase } from '../src/storage/database.js'
 import { saveBytes } from '../src/storage/snapshots.js'
 import { createReleaseBackup, restoreReleaseBackup } from '../src/storage/release-backup.js'
 import { createTask } from '../src/tasks/task-service.js'
 import { startRun } from '../src/tasks/resume-service.js'
-import { proposeAction } from '../src/tools/actions.js'
+import { approveAction, proposeAction } from '../src/tools/actions.js'
+import { listArtifacts } from '../src/storage/artifacts.js'
 
 await test('09.07 backup contains an exact referenced snapshot with its digest', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'amp-backup-'))
@@ -23,6 +25,33 @@ await test('09.07 backup contains an exact referenced snapshot with its digest',
     assert.deepEqual(Buffer.from(row.content), Buffer.from('historical bytes'))
     copy.close()
     db.close()
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
+await test('09.08 migrated backup keeps pending approval and historical artifact usable', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'amp-upgrade-'))
+  try {
+    const source = join(dir, 'source')
+    mkdirSync(source)
+    const db = openDatabase(source)
+    const { taskId } = createTask(db, source, 'request', 'edit')
+    const firstRun = startRun(db, source, taskId, 'first')
+    const first = proposeAction(db, source, firstRun.runId, 'old.txt', Buffer.from('history'), 'alice', new Date(Date.now() + 60000).toISOString())
+    approveAction(db, source, first.id, 'alice')
+    const secondRun = startRun(db, source, taskId, 'second')
+    const pending = proposeAction(db, source, secondRun.runId, 'new.txt', Buffer.from('new'), 'alice', new Date(Date.now() + 60000).toISOString())
+    const backupDir = join(dir, 'backup')
+    await createReleaseBackup(db, backupDir)
+    db.close()
+    const copy = new DatabaseSync(join(backupDir, 'amp.sqlite'))
+    copy.exec('DROP TABLE coding_change_sources; DROP TABLE page_requirements')
+    copy.prepare('DELETE FROM schema_migrations WHERE version = 38').run()
+    copy.close()
+    const restored = await restoreReleaseBackup(backupDir, join(dir, 'restored'))
+    assert.equal(restored.prepare('SELECT 1 FROM schema_migrations WHERE version = 38').get()?.['1'], 1)
+    assert.equal(listArtifacts(restored, taskId).length, 1)
+    assert.equal(approveAction(restored, source, pending.id, 'alice').status, 'completed')
+    restored.close()
   } finally { rmSync(dir, { recursive: true, force: true }) }
 })
 
