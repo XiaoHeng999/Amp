@@ -49,3 +49,15 @@ export function getRunUsage(db: DatabaseSync, workspace: string, runId: string):
   return { runId, inputTokens, outputTokens, totalTokens: inputTokens + outputTokens,
     durationMs: Number.isFinite(start) && Number.isFinite(end) ? Math.max(0, end - start) : null }
 }
+
+export function exportRunDiagnosis(db: DatabaseSync, workspace: string, runId: string): string | null {
+  const diagnosis = getRunDiagnosis(db, workspace, runId)
+  const usage = getRunUsage(db, workspace, runId)
+  if (!diagnosis || !usage) return null
+  const safeCode = (value: string | null): string | null => value && /^[a-zA-Z_]{1,64}$/.test(value) ? value : null
+  return JSON.stringify({ schemaVersion: 1, diagnosis: {
+    taskId: diagnosis.taskId, stepId: diagnosis.stepId, runId: diagnosis.runId,
+    status: safeCode(diagnosis.status), result: safeCode(diagnosis.result),
+    stopReason: safeCode(diagnosis.stopReason), actionIds: diagnosis.actionIds,
+  }, usage })
+}

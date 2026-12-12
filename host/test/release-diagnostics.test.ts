@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { openDatabase } from '../src/storage/database.js'
 import { createTask } from '../src/tasks/task-service.js'
 import { startRun } from '../src/tasks/resume-service.js'
-import { getRunDiagnosis, getRunUsage } from '../src/tasks/release-diagnostics.js'
+import { exportRunDiagnosis, getRunDiagnosis, getRunUsage } from '../src/tasks/release-diagnostics.js'
 
 await test('09.04 diagnosis links a failed run to its task and action without exposing task content', () => {
   const dir = mkdtempSync(join(tmpdir(), 'amp-diagnosis-'))
@@ -21,6 +21,26 @@ await test('09.04 diagnosis links a failed run to its task and action without ex
     assert.equal(diagnosis?.modelProvider, 'openai')
     assert.equal(JSON.stringify(diagnosis).includes('private task text'), false)
     assert.equal(getRunDiagnosis(db, 'other', run.runId), null)
+    db.close()
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
+await test('09.06 diagnosis export excludes credentials and user content', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'amp-export-'))
+  try {
+    const db = openDatabase(dir)
+    const { taskId } = createTask(db, dir, 'request', 'SECRET_USER_CONTENT')
+    const run = startRun(db, dir, taskId, 'SECRET_PROMPT')
+    db.prepare("UPDATE runs SET model_provider = 'openai', model_id = 'sample', result = 'failed' WHERE id = ?").run(run.runId)
+    const exported = exportRunDiagnosis(db, dir, run.runId)
+    assert.ok(exported)
+    assert.equal(exported.includes('SECRET_USER_CONTENT'), false)
+    assert.equal(exported.includes('SECRET_PROMPT'), false)
+    assert.equal(exported.includes('SECRET_CREDENTIAL'), false)
+    const parsed: unknown = JSON.parse(exported)
+    assert.ok(typeof parsed === 'object' && parsed !== null && 'diagnosis' in parsed)
+    assert.ok(typeof parsed.diagnosis === 'object' && parsed.diagnosis !== null && 'runId' in parsed.diagnosis)
+    assert.equal(parsed.diagnosis.runId, run.runId)
     db.close()
   } finally { rmSync(dir, { recursive: true, force: true }) }
 })
