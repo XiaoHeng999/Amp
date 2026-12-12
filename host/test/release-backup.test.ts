@@ -4,6 +4,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
+import { execFileSync } from 'node:child_process'
 import { openDatabase } from '../src/storage/database.js'
 import { saveBytes } from '../src/storage/snapshots.js'
 import { createReleaseBackup, restoreReleaseBackup } from '../src/storage/release-backup.js'
@@ -25,6 +26,23 @@ await test('09.07 backup contains an exact referenced snapshot with its digest',
     assert.deepEqual(Buffer.from(row.content), Buffer.from('historical bytes'))
     copy.close()
     db.close()
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
+await test('release CLI backs up and restores separate directories', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'amp-release-cli-'))
+  try {
+    const source = join(dir, 'source')
+    mkdirSync(source)
+    const db = openDatabase(source)
+    const { taskId } = createTask(db, source, 'request', 'cli task')
+    db.close()
+    const cli = new URL('../src/release-cli.js', import.meta.url)
+    execFileSync(process.execPath, [cli.pathname, 'backup', source, join(dir, 'backup')])
+    execFileSync(process.execPath, [cli.pathname, 'restore', join(dir, 'backup'), join(dir, 'restored')])
+    const restored = openDatabase(join(dir, 'restored'))
+    assert.equal(restored.prepare('SELECT goal FROM tasks WHERE id = ?').get(taskId)?.goal, 'cli task')
+    restored.close()
   } finally { rmSync(dir, { recursive: true, force: true }) }
 })
 
