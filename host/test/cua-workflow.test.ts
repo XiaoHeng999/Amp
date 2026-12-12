@@ -55,6 +55,7 @@ await test('08.18 cancellation stops later input actions', { skip: !existsSync(x
     let checks = 0
     const result = cua.runSequence(['hello', 'world'], true, () => ++checks > 1)
     assert.deepEqual(result, ['hello'])
+    for (let attempt = 0; attempt < 20 && (!existsSync(output) || readFileSync(output, 'utf8') !== 'hello'); attempt++) await pause(50)
     assert.equal(readFileSync(output, 'utf8'), 'hello')
   } finally { sample.close(); rmSync(dir, { recursive: true, force: true }) }
 })
