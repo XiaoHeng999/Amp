@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type { DatabaseSync } from 'node:sqlite'
-import { getSnapshot, saveBytes } from '../storage/snapshots.js'
+import { getSnapshot, saveBytes } from '../../storage/snapshots.js'
 import type { BrowserCapture } from './browser-workflow.js'
 
 export interface BrowserResult extends BrowserCapture { id: string; taskId: string; screenshotId: string }

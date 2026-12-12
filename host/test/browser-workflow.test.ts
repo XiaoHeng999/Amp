@@ -2,13 +2,13 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import { chromium } from 'playwright-core'
-import { BrowserSessions } from '../src/tasks/browser-workflow.js'
+import { BrowserSessions } from '../src/domains/browser/browser-workflow.js'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { openDatabase } from '../src/storage/database.js'
 import { createTask } from '../src/tasks/task-service.js'
-import { registerBrowserResult, listBrowserResults } from '../src/tasks/browser-results.js'
+import { registerBrowserResult, listBrowserResults } from '../src/domains/browser/browser-results.js'
 
 await test('08.08 two tasks have isolated browser storage', async () => {
   const server = createServer((_request, response) => { response.end('<html><body>fixture</body></html>') })

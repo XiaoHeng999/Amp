@@ -3,12 +3,12 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, rmSync, writeFileSync, chmodSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { createSceneCopy, probeBlender, renderScenePreview, setSceneMaterial } from '../src/tasks/blender-workflow.js'
+import { createSceneCopy, probeBlender, renderScenePreview, setSceneMaterial } from '../src/domains/blender/blender-workflow.js'
 import { readFileSync, existsSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import { openDatabase } from '../src/storage/database.js'
 import { createTask } from '../src/tasks/task-service.js'
-import { createPreviewJob, getPreviewJob, runPreviewJob } from '../src/tasks/preview-jobs.js'
+import { createPreviewJob, getPreviewJob, runPreviewJob } from '../src/domains/preview-jobs.js'
 
 await test('08.20 Blender probe reports version or missing environment', () => {
   const dir = mkdtempSync(join(tmpdir(), 'amp-blender-'))

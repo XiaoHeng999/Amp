@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { openDatabase } from '../src/storage/database.js'
 import { createTask } from '../src/tasks/task-service.js'
-import { createPreviewJob, getPreviewJob, runPreviewJob } from '../src/tasks/preview-jobs.js'
+import { createPreviewJob, getPreviewJob, runPreviewJob } from '../src/domains/preview-jobs.js'
 import { getSnapshot } from '../src/storage/snapshots.js'
 import { startHost } from '../src/server.js'
 
@@ -47,10 +47,16 @@ await test('08.24 an old render opens its own input project', async () => {
   const db = openDatabase(dir)
   const { taskId } = createTask(db, dir, 'preview-project', 'open old version')
   const oldJob = createPreviewJob(db, taskId, 1, Buffer.from('old scene'), {})
+  await runPreviewJob(db, oldJob.id, () => Promise.resolve(Buffer.from('old render')))
   createPreviewJob(db, taskId, 2, Buffer.from('new scene'), {})
   db.close()
   const host = await startHost({ dataDir: dir, port: 0, workspaceRoot: dir })
   try {
+    const image = `${host.url}/preview-jobs/${oldJob.id}/image`
+    const denied = await fetch(image, { headers: { 'x-amp-workspace': 'other' } })
+    assert.equal(denied.status, 404)
+    const allowed = await fetch(image, { headers: { 'x-amp-workspace': dir } })
+    assert.deepEqual(await allowed.json(), { base64: Buffer.from('old render').toString('base64') })
     const response = await fetch(`${host.url}/preview-jobs/${oldJob.id}/project`, { headers: { 'x-amp-workspace': dir } })
     assert.equal(response.status, 200)
     const body: unknown = await response.json()
@@ -64,11 +70,14 @@ await test('08.02 rendering runs asynchronously and saves a result reference', a
   const db = openDatabase(dir)
   try {
     const { taskId } = createTask(db, dir, 'preview-async', 'preview fixture')
-    const job = createPreviewJob(db, taskId, 1, Buffer.from('scene'), {})
+    const previous = createPreviewJob(db, taskId, 1, Buffer.from('old'), {})
+    await runPreviewJob(db, previous.id, () => Promise.resolve(Buffer.from('old image')))
+    const job = createPreviewJob(db, taskId, 2, Buffer.from('scene'), {})
     let finish: ((bytes: Buffer) => void) | undefined
     const rendering = runPreviewJob(db, job.id, () => new Promise<Buffer>(resolve => { finish = resolve }))
     assert.equal(getPreviewJob(db, job.id)?.status, 'running')
     assert.equal(getPreviewJob(db, job.id)?.input.toString(), 'scene')
+    assert.equal(getPreviewJob(db, previous.id)?.input.toString(), 'old')
     if (!finish) throw new Error('Renderer did not start')
     finish(Buffer.from('image'))
     await rendering

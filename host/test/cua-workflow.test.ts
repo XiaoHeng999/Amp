@@ -3,13 +3,13 @@ import assert from 'node:assert/strict'
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { CuaWindow } from '../src/tasks/cua-workflow.js'
+import { CuaWindow } from '../src/domains/cua/cua-workflow.js'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { openDatabase } from '../src/storage/database.js'
 import { createTask } from '../src/tasks/task-service.js'
 import { startRun } from '../src/tasks/resume-service.js'
-import { captureCuaResult, getCuaObservation, observeCuaWindow } from '../src/tasks/cua-observations.js'
+import { captureCuaResult, getCuaObservation, observeCuaWindow } from '../src/domains/cua/cua-observations.js'
 
 const xdotool = join(process.cwd(), '..', '.tools/cua/usr/bin/xdotool')
 const libraryPath = join(process.cwd(), '..', '.tools/cua/usr/lib/x86_64-linux-gnu')

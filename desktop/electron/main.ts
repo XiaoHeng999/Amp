@@ -8,7 +8,7 @@ import { launchHost, waitForHost, stopHost } from './host-process'
 import type { ChildProcess } from 'node:child_process'
 
 import type { HostStatus } from '../shared/host-status'
-import { createRemoteTask, getRemoteAction, getRemoteActionPreview, getRemoteArtifact, getRemoteArtifactFile, getRemoteEvents, getRemotePcbDelivery, getRemotePreviewProject, getRemoteQuestions, getRemoteTask, listRemoteArtifacts, listRemoteBrowserResults, listRemoteCuaObservations, listRemotePcbDeliveries, listRemotePreviews, listRemoteTestReports, listRemoteTasks, sendRemoteCommand } from './task-client'
+import { createRemoteTask, getRemoteAction, getRemoteActionPreview, getRemoteArtifact, getRemoteArtifactFile, getRemoteEvents, getRemotePcbDelivery, getRemotePreviewImage, getRemotePreviewProject, getRemoteQuestions, getRemoteTask, listRemoteArtifacts, listRemoteBrowserResults, listRemoteCuaObservations, listRemotePcbDeliveries, listRemotePreviews, listRemoteTestReports, listRemoteTasks, sendRemoteCommand } from './task-client'
 
 let status: HostStatus = { state: 'starting' }
 ipcMain.handle('amp:host-status', () => status)
@@ -50,6 +50,10 @@ ipcMain.handle('amp:send-command', async (_event, workspace: unknown, command: u
 })
 ipcMain.handle('amp:list-artifacts', async (_event, workspace: string, taskId: string) => listRemoteArtifacts(hostUrl(), workspace, hostToken, taskId))
 ipcMain.handle('amp:list-previews', async (_event, workspace: string, taskId: string) => listRemotePreviews(hostUrl(), workspace, hostToken, taskId))
+ipcMain.handle('amp:get-preview-image', async (_event, workspace: unknown, jobId: unknown) => {
+  if (typeof workspace !== 'string' || !workspace || typeof jobId !== 'string' || !/^[0-9a-f-]{36}$/.test(jobId)) throw new Error('Invalid preview image request')
+  return getRemotePreviewImage(hostUrl(), workspace, hostToken, jobId)
+})
 ipcMain.handle('amp:open-preview-project', async (_event, workspace: unknown, jobId: unknown) => {
   if (typeof workspace !== 'string' || !workspace || typeof jobId !== 'string' || !/^[0-9a-f-]{36}$/.test(jobId)) throw new Error('Invalid preview project request')
   const project = await getRemotePreviewProject(hostUrl(), workspace, hostToken, jobId)

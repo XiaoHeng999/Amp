@@ -1,10 +1,10 @@
 import { randomUUID } from 'node:crypto'
 import { spawnSync } from 'node:child_process'
 import type { DatabaseSync } from 'node:sqlite'
-import { captureOriginal, getSnapshot, saveBytes, type Snapshot } from '../storage/snapshots.js'
-import { resolveWorkspaceTarget, writeWorkspaceFile } from '../tools/file-tools.js'
-import { previewAction } from '../tools/actions.js'
-import { getPageRequirement, type PageRequirement } from './page-requirements.js'
+import { captureOriginal, getSnapshot, saveBytes, type Snapshot } from '../../storage/snapshots.js'
+import { resolveWorkspaceTarget, writeWorkspaceFile } from '../../tools/file-tools.js'
+import { previewAction } from '../../tools/actions.js'
+import { getPageRequirement, type PageRequirement } from '../browser/page-requirements.js'
 
 export interface CodingFile { target: string; original: Snapshot; proposed: Snapshot; status: string; actual: Snapshot | null }
 export interface CodingChangeSet { id: string; taskId: string; runId: string; status: string; approvedBy: string | null; files: CodingFile[] }

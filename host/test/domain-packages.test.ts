@@ -1,13 +1,13 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { DomainCatalog } from '../src/tasks/domain-packages.js'
+import { DomainCatalog } from '../src/domains/domain-packages.js'
 import { ToolCatalog } from '../src/tools/catalog.js'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { openDatabase } from '../src/storage/database.js'
 import { createTask } from '../src/tasks/task-service.js'
-import { enableTaskPackages, executeTaskTool, listTaskTools } from '../src/tasks/domain-packages.js'
+import { enableTaskPackages, executeTaskTool, listTaskTools } from '../src/domains/domain-packages.js'
 
 await test('07.32 domain manifest resolves tools, previewer, validator and optional Skill', () => {
   const tools = new ToolCatalog()

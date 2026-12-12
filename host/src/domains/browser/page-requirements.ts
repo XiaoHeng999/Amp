@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type { DatabaseSync } from 'node:sqlite'
-import { getSnapshot, saveBytes } from '../storage/snapshots.js'
+import { getSnapshot, saveBytes } from '../../storage/snapshots.js'
 
 export interface PageRequirement { id: string; taskId: string; url: string; text: string }
 

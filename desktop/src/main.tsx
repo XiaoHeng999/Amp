@@ -6,6 +6,25 @@ import { mergeEvents } from '../shared/event-feed'
 import { archivePreview, selectPreviewVersion, type PreviewSelection } from '../shared/preview-selection'
 
 
+function RenderPreview({ workspace, jobId }: { workspace: string; jobId: string }): React.JSX.Element {
+  const [image, setImage] = useState('')
+  const [error, setError] = useState('')
+  useEffect(() => {
+    let active = true
+    window.amp.getPreviewImage(workspace, jobId).then(value => {
+      if (active) setImage(value)
+    }).catch(() => { if (active) setError('渲染图加载失败') })
+    return () => { active = false }
+  }, [workspace, jobId])
+  return <div>
+    {image ? <img alt="当前版本渲染图" style={{ maxWidth: '100%' }} src={`data:image/png;base64,${image}`} /> : <p>{error || '正在加载渲染图…'}</p>}
+    <button type="button" onClick={() => {
+      window.amp.openPreviewProject(workspace, jobId).catch(() => { setError('工程打开失败') })
+    }}>打开对应工程</button>
+    {image && error && <p role="alert">{error}</p>}
+  </div>
+}
+
 function App(): React.JSX.Element {
   const [status, setStatus] = useState<HostStatus>({ state: 'starting' })
   const [goal, setGoal] = useState('')
@@ -124,6 +143,7 @@ function App(): React.JSX.Element {
     window.amp.getHostStatus().then(value => { if (active && !updated) setStatus(value) }).catch((error: unknown) => { if (active) setStatus({ state: 'failed', message: String(error) }) })
     return () => { active = false; unsubscribe() }
   }, [])
+  const selectedPreview = previewSelection.byVersion[previewSelection.selectedVersion]
   return <main style={{ fontFamily: 'system-ui', padding: 32 }}>
     <h1>Amp</h1>
     <p role="status">{status.state === 'starting' ? '正在连接 Host…' : status.state === 'ready' ? 'Host 已连接' : `Host 连接失败：${status.message}`}</p>
@@ -141,7 +161,7 @@ function App(): React.JSX.Element {
     {selectedTask && ['ready', 'running', 'waiting'].includes(selectedTask.status) && <button disabled={busy} onClick={() => { command('task.cancel', { taskId }).catch((error: unknown) => { setMessage(String(error)) }) }}>取消任务</button>}
     {selectedTask?.status === 'waiting' && <section><h2>等待处理</h2>{questions.map(question => <form key={question.id} onSubmit={event => { event.preventDefault(); command('task.reply', { questionId: question.id, answer }).then(() => { setAnswer('') }).catch((error: unknown) => { setMessage(String(error)) }) }}><p>{question.text}</p><label>回复<input value={answer} onChange={event => { setAnswer(event.target.value) }} /></label><button disabled={busy || !answer.trim()}>提交回复</button></form>)}{action?.status === 'pending' && <p>等待审批：{action.target}</p>}</section>}
     {action && <section><h2>动作 {action.actionId}</h2><p>{action.target} · {action.status}</p>{action.result && <p role="status">处理结果：{action.result}</p>}<pre>{preview}</pre>{action.status === 'pending' && <><button disabled={busy} onClick={() => { command('action.approve', { actionId: action.actionId }).catch((error: unknown) => { setMessage(String(error)) }) }}>批准</button><button disabled={busy} onClick={() => { command('action.reject', { actionId: action.actionId }).catch((error: unknown) => { setMessage(String(error)) }) }}>拒绝</button></>}</section>}
-    <section><h2>预览版本</h2><ul>{previewJobs.map(job => <li key={job.id}><button type="button" onClick={() => { setPreviewSelection(current => selectPreviewVersion(current, job.projectVersion)) }}>版本 {job.projectVersion} · {job.status}</button></li>)}</ul><p>当前选择：版本 {previewSelection.selectedVersion}</p>{previewSelection.byVersion[previewSelection.selectedVersion] && <><p>预览引用：{previewSelection.byVersion[previewSelection.selectedVersion]?.resultId}</p><button type="button" onClick={() => { const selected = previewSelection.byVersion[previewSelection.selectedVersion]; if (selected) window.amp.openPreviewProject(workspace, selected.jobId).catch((error: unknown) => { setMessage(String(error)) }) }}>打开对应工程</button></>}</section>
+    <section><h2>预览版本</h2><ul>{previewJobs.map(job => <li key={job.id}><button type="button" onClick={() => { setPreviewSelection(current => selectPreviewVersion(current, job.projectVersion)) }}>版本 {job.projectVersion} · {job.status}</button></li>)}</ul><p>当前选择：版本 {previewSelection.selectedVersion}</p>{selectedPreview && <RenderPreview key={selectedPreview.jobId} workspace={workspace} jobId={selectedPreview.jobId} />}</section>
     <section><h2>项目测试报告</h2><ul>{testReports.map(report => <li key={report.id}><button type="button" onClick={() => { setSelectedReportId(report.id) }}>变更集 {report.changeSetId} · 退出码 {report.exitCode ?? '无'}</button></li>)}</ul>{testReports.filter(report => report.id === selectedReportId).map(report => <div key={report.id}><p>报告 ID：{report.id}</p><pre>{report.failures.join('\n')}</pre><pre>{report.diff}</pre></div>)}</section>
     <section><h2>浏览器结果</h2><ul>{browserResults.map(result => <li key={result.id}><button type="button" onClick={() => { setSelectedBrowserResultId(result.id) }}>{result.resultUrl}</button></li>)}</ul>{browserResults.filter(result => result.id === selectedBrowserResultId).map(result => <div key={result.id}><p>来源：{result.sourceUrl}</p><img src={`data:image/png;base64,${result.base64}`} alt="提交结果页面快照" /></div>)}</section>
     <section><h2>窗口操作截图</h2>{cuaObservations.map(observation => <div key={observation.runId}><p>Run {observation.runId} · {observation.windowTitle}</p><img src={`data:image/png;base64,${observation.beforeBase64}`} alt="输入前窗口" />{observation.afterBase64 && <img src={`data:image/png;base64,${observation.afterBase64}`} alt="输入后窗口" />}</div>)}</section>

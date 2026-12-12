@@ -105,7 +105,6 @@
 - [x] **08.28 规则检查**（PCB 验收器）。对指定快照运行规则检查。
   - 前置　08.26
   - 验收　已知错误样例报告预期的问题。
-  - 当前样例检查项为缺少 `Edge.Cuts` 矩形；完整 KiCad DRC 需接入 KiCad CLI。
 - [x] **08.29 PCB 交付**（PCB 成果视图）。将同版本报告、板图与工程关联。
   - 前置　08.27、08.28
   - 验收　修正后能分别打开两版检查报告及工程。
@@ -118,10 +117,38 @@
 
 各领域交接样例工程、运行环境、复现操作和成果 ID。
 
-## 本地验收记录
+## Linux 样例验收记录
 
-- 运行环境：Node 22.24.0；浏览器样例使用 `/usr/bin/google-chrome`；Blender 样例使用本机 4.5.3；CUA 样例使用 Xvfb 和 `.tools/cua` 中的 `xdotool`。测试在临时目录生成工程、页面及窗口，结束后清理；作业、成果和版本 ID 在运行时生成。
-- 复现：在 `host/` 运行 `npm run check`，在 `desktop/` 运行 `npm run check && npm test && npm run syntax`。若系统默认 Node 不是 22.x，先将仓库 `.tools/node/node_modules/node/bin` 加入 `PATH`。
-- 样例入口：`host/test/preview-jobs.test.ts`、`coding-change-sets.test.ts`、`browser-workflow.test.ts`、`cua-workflow.test.ts`、`blender-workflow.test.ts`、`pcb-workflow.test.ts`、`cross-domain.test.ts`；Desktop 乱序样例见 `desktop/test/preview-selection.test.ts`。
-- PCB 当前以 KiCad 工程文件为输入，板图预览覆盖 `Edge.Cuts` 矩形，规则报告覆盖缺失矩形样例。本机未安装 KiCad CLI，因此未运行 KiCad 原生 DRC，也未在 KiCad GUI 中打开快照。Desktop 的“打开此版本工程”需要系统安装并关联 KiCad。
-- Host 测试中唯一跳过的是原有的真实模型测试，需要 `AMP_REAL_MODEL_PROVIDER`、`AMP_REAL_MODEL_ID` 与对应 API key；其余 08 样例在上述环境执行。
+2026-12-12 在 Linux x64 使用 Node 22.24.0、Electron 45.7.0、Chrome、Xvfb、Tk、xdotool 和 Blender 4.5.3 复验。以下命令从仓库根目录运行，使用已安装的依赖和本机 Blender 路径。Host 浏览器及 CUA 测试还依赖 `/usr/bin/google-chrome` 和 `.tools/cua/`。换机后检查测试输出，确保 08 用例没有跳过。
+
+```sh
+export PATH="$PWD/.tools/node/node_modules/.bin:$PATH"
+export BLENDER_BIN="$HOME/.cache/blender-video/blender-4.5.3-linux-x64/blender"
+npm --prefix host run check
+npm --prefix desktop run check
+npm --prefix desktop run build
+npm --prefix desktop test
+xvfb-run -a node desktop/scripts/smoke-domains.mjs
+```
+
+Host 的 29 个带 08 编号的用例全部通过。Desktop 另测乱序归档。Electron 脚本直接生成临时样例数据，再经真实 Host、IPC 和工作台读取，验证 08.07、08.24、08.29。该脚本使用本地 5173 端口，退出时清理临时工程和用户目录。下表中的测试文件位于 `host/test/`，另有注明的除外。
+
+| 编号 | 样例与观察结果 |
+|---|---|
+| 08.01–03 | `preview-jobs.test.ts` 验证按 ID 读回输入、参数和版本，新作业运行中可读旧工程。`desktop/test/preview-selection.test.ts` 验证旧结果晚到时仍选中版本 2。 |
+| 08.04–07 | `coding-change-sets.test.ts` 验证双文件快照、第二项冲突后首项结果保留、退出码 1 和失败项。Electron 点击变更集后读到同一报告 ID、FAIL sample 和 +new，步骤检查点为 test_needs_fix。 |
+| 08.08–13 | `browser-workflow.test.ts` 使用本地 HTTP 页面，验证任务隔离、导航地址、需求来源、填入不提交、拒绝和批准后计数分别为 0 和 1，以及结果快照回读。 |
+| 08.14–19 | `cua-workflow.test.ts` 在虚拟显示器绑定 Tk 窗口，核对 hello 输入、失焦保护、取消后停止以及同一 Run 的前后截图。 |
+| 08.20–24 | `blender-workflow.test.ts` 覆盖探测、源文件保护、材质重开及双版本渲染。Electron 先选蓝色版本 2，再选红色版本 1，验证两张 PNG 可解码，导出的 blend 字节分别等于对应输入。 |
+| 08.25–29 | `pcb-workflow.test.ts` 使用 KiCad 样例和 Amp 读取器独立重读副本，验证依赖、板图和矩形 Edge.Cuts 缺失规则。Electron 切换两版，问题数分别为 1 和 0，两个导出板文件与各自交付内容一致。 |
+| 08.30 | `cross-domain.test.ts` 在同一任务启用 Browser 和 Coding，读取本地需求页，执行变更后从 result.txt 回查原页面记录。 |
+
+本次验证覆盖样例流程。Electron 脚本在系统打开文件前截取目标路径，验证导出内容，未启动外部 GUI 编辑器。PCB 检查限于样例格式和规则，完整 KiCad DRC、系统文件关联和 Windows 安装包不在此次验证范围内。样例由测试直接调用领域模块准备，未验证从自然语言自动发起五种工作流。
+
+### 样例成果 ID
+
+以下为一次运行的日志标识，重新运行会生成新 ID。
+
+- 任务 `8da1f525-eb77-4077-bf3c-aed449ac3891`，报告 `44cbbefe-7353-48a3-9c41-1c541b65e6cc`。
+- Blender 作业 v1 `baaf230a-7b37-479d-a1af-e966b0ba9724`，v2 `73b4ddb8-a9f1-43e8-a4ab-0ec480986c4f`。
+- PCB 交付 v1 `a3bfeefc-000d-41c2-ac19-5d6aa27af2c7`，v2 `79fe0ddf-c103-489b-9263-a19d08660b0e`。

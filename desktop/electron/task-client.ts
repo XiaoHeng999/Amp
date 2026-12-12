@@ -90,6 +90,12 @@ export async function listRemotePreviews(url: string, workspace: string, token: 
   })
 }
 
+export async function getRemotePreviewImage(url: string, workspace: string, token: string, jobId: string): Promise<string> {
+  const item = object(await requestHost(url, workspace, token, `/preview-jobs/${encodeURIComponent(jobId)}/image`))
+  if (typeof item.base64 !== 'string' || !item.base64.startsWith('iVBORw0KGgo')) throw new Error('Invalid PNG preview')
+  return item.base64
+}
+
 export async function getRemotePreviewProject(url: string, workspace: string, token: string, jobId: string): Promise<{ projectVersion: number; bytes: Buffer }> {
   const item = object(await requestHost(url, workspace, token, `/preview-jobs/${encodeURIComponent(jobId)}/project`))
   if (typeof item.projectVersion !== 'number' || typeof item.base64 !== 'string') throw new Error('Invalid preview project')

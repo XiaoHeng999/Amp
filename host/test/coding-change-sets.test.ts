@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { openDatabase } from '../src/storage/database.js'
 import { createTask } from '../src/tasks/task-service.js'
 import { startRun } from '../src/tasks/resume-service.js'
-import { approveCodingChangeSet, createCodingChangeSet, executeCodingChangeSet, getCodingChangeSet, listCodingTestReports, runCodingProjectTests } from '../src/tasks/coding-change-sets.js'
+import { approveCodingChangeSet, createCodingChangeSet, executeCodingChangeSet, getCodingChangeSet, listCodingTestReports, runCodingProjectTests } from '../src/domains/coding/coding-change-sets.js'
 
 await test('08.04 one change set retains original and proposed bytes for two files', () => {
   const dir = mkdtempSync(join(tmpdir(), 'amp-coding-'))

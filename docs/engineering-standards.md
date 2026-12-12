@@ -9,12 +9,14 @@
 | `desktop/src/` | 已有 | React 任务页、审批卡片、视图状态。通过窄接口提交命令、读取快照、订阅事件。界面展示 Host 返回的批准结果。 |
 | `desktop/electron/` | 已有 | 主进程负责窗口、Host 子进程和应用退出；preload 按业务操作暴露 IPC，例如查询某个审批。保留上下文隔离和窗口沙箱。 |
 | `backend/app/` | 已有 | Python 服务入口、配置和当前健康检查。新增 Blender、PCB 等 Python 适配器时按领域建子包；将领域计算、文件读写与 HTTP 路由分开。 |
-| `contracts/` | 拟建 | 可跨语言读取的协议模式、版本、错误码及请求/响应样例。TS 和 Python 在各自边界验证同一组样例。 |
-| `host/src/tasks/` | 拟建 | Task、Step、Run 的状态转换和恢复。由 Host 对完成条件作判断。 |
-| `host/src/tools/` | 拟建 | 工具注册、目标解析、权限、审批及执行记录。每次真实执行都进入此处。 |
-| `host/src/adapters/` | 拟建 | Pi、IM、MCP 等协议转换。平台事件映射成 Amp 命令，网络和 SDK 特有类型在此收束。 |
-| `host/src/storage/` | 拟建 | SQLite 迁移、事务与快照存取。历史迁移一经发布，结构变化通过新迁移表达。 |
-| `host/src/artifacts/` | 拟建 | 成果版本、实际内容摘要和预览引用。按动作、Run、Step 关联文件版本。 |
+| `contracts/` | 已有 | 现有 `examples/` 存放协议样例。接入 Python 适配器时应在两端验证同一组样例。 |
+| `host/src/task-api.ts`、`host/src/api/` | 已有 | 入口校验令牌和工作区请求头，再由 commands 处理命令、queries 处理查询。http 存放共享的 HTTP 解析与响应逻辑。 |
+| `host/src/domains/` | 已有 | coding、browser、cua、blender、pcb 各自维护领域操作和结果。领域注册和共享预览作业位于该目录顶层。 |
+| `host/src/tasks/` | 已有 | Task、Step、Run 的状态转换和恢复。由 Host 对完成条件作判断。 |
+| `host/src/tools/` | 已有 | 工具注册、目标解析、权限、审批及执行记录。每次真实执行都进入此处。 |
+| `host/src/adapters/` | 已有 | IM、MCP 等协议转换。Pi 入口在 `host/src/pi-runner.ts`。平台事件映射成 Amp 命令，网络和 SDK 特有类型在此收束。 |
+| `host/src/storage/` | 已有 | SQLite 迁移、事务与快照存取。历史迁移一经发布，结构变化通过新迁移表达。 |
+| `host/src/storage/artifacts.ts` | 已有 | 成果版本、实际内容摘要和预览引用。按动作、Run、Step 关联文件版本。 |
 | `docs/steps/` | 已有 | 功能点、复现入口和验收证据。运行日志、模型凭据、用户文件放入本机运行数据目录。 |
 
 依赖方向为客户端 → Amp 协议 → Host 用例。Host 用例通过明确的工具或存储接口调用外部实现。Electron 和 Python 进程通过经过校验的协议协作，进程之间不导入对方的内部实现。运行时生成的数据库、快照、缓存和构建产物与源文件分开。

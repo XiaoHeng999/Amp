@@ -9,7 +9,7 @@ import { bindVerifiedAccount, receiveChannelText } from '../src/adapters/channel
 import { startRun } from '../src/tasks/resume-service.js'
 import { ToolCatalog } from '../src/tools/catalog.js'
 import { registerMcpTools, invokeMcpTool } from '../src/adapters/mcp.js'
-import { DomainCatalog, enableTaskPackages, executeTaskTool } from '../src/tasks/domain-packages.js'
+import { DomainCatalog, enableTaskPackages, executeTaskTool } from '../src/domains/domain-packages.js'
 import { approveAction, proposeAction } from '../src/tools/actions.js'
 import { listArtifacts } from '../src/storage/artifacts.js'
 import { buildModelContext } from '../src/tasks/model-context.js'

@@ -1,5 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite'
-import { getSnapshot, saveBytes } from '../storage/snapshots.js'
+import { getSnapshot, saveBytes } from '../../storage/snapshots.js'
 import type { CuaWindow } from './cua-workflow.js'
 
 export interface CuaObservation { runId: string; windowId: string; windowTitle: string; beforeId: string; before: Buffer; afterId: string | null; after: Buffer | null }

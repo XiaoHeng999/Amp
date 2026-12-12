@@ -1,0 +1,70 @@
+import type { IncomingMessage, ServerResponse } from 'node:http'
+import type { DatabaseSync } from 'node:sqlite'
+import { createTask, getTask, TaskConflictError } from '../tasks/task-service.js'
+import { cancelTask, finishRun, replyToQuestion } from '../tasks/resume-service.js'
+import { approveAction, rejectAction } from '../tools/actions.js'
+import { armWriteFault, consumeWriteFault } from '../tools/faults.js'
+import type { ModelConfig } from '../config.js'
+import { send, taskHeader, actionPayload, workspaceAllowed } from './http.js'
+import { executeStart } from '../tasks/execute-start.js'
+
+async function readJson(request: IncomingMessage): Promise<unknown> {
+  request.setEncoding('utf8')
+  let body = ''
+  for await (const chunk of request) {
+    body += String(chunk)
+    if (body.length > 16384) throw new Error('Request too large')
+  }
+  return JSON.parse(body) as unknown
+}
+
+export async function handleCommand(db: DatabaseSync, request: IncomingMessage, response: ServerResponse,
+  workspace: string, workspaceRoot: string | undefined, modelConfig: ModelConfig | undefined, modelCandidates: ModelConfig[]): Promise<boolean> {
+  if (request.method !== 'POST') { send(response, 405, { code: 'METHOD_NOT_ALLOWED' }); return true }
+  let input: unknown
+  try { input = await readJson(request) } catch { send(response, 400, { code: 'INVALID_REQUEST' }); return true }
+  if (typeof input !== 'object' || input === null || !('version' in input) || input.version !== 1) { send(response, 400, { code: 'UNSUPPORTED_VERSION' }); return true }
+  if (!('command' in input) || !('requestId' in input) || typeof input.requestId !== 'string' || !input.requestId.trim() || input.requestId.length > 200) { send(response, 400, { code: 'INVALID_REQUEST' }); return true }
+  try {
+    if (input.command === 'task.create' && 'goal' in input && typeof input.goal === 'string' && input.goal.trim() && input.goal.length <= 10000) {
+      send(response, 200, createTask(db, workspace, input.requestId, input.goal))
+    } else if (input.command === 'task.start' && 'taskId' in input && typeof input.taskId === 'string') {
+      const task = getTask(db, workspace, input.taskId)
+      if (!task) { send(response, 404, { code: 'NOT_FOUND' }); return true }
+      const result = await executeStart(db, workspace, task, input, taskHeader(request, 'x-amp-user'),
+        workspaceAllowed(workspace, workspaceRoot), modelConfig, modelCandidates)
+      send(response, 200, result)
+    } else if (input.command === 'task.reply' && 'questionId' in input && typeof input.questionId === 'string' && 'answer' in input && typeof input.answer === 'string' && input.answer.length <= 10000) {
+      const run = replyToQuestion(db, workspace, input.requestId, input.questionId, input.answer)
+      if (db.prepare('SELECT status FROM runs WHERE id = ?').get(run.runId)?.status === 'running') finishRun(db, workspace, run.runId)
+      send(response, 200, run)
+    } else if (input.command === 'task.cancel' && 'taskId' in input && typeof input.taskId === 'string') {
+      send(response, 200, cancelTask(db, workspace, input.taskId))
+    } else if ((input.command === 'action.approve' || input.command === 'action.reject') && 'actionId' in input && typeof input.actionId === 'string') {
+      if (!workspaceAllowed(workspace, workspaceRoot)) { send(response, 403, { code: 'WORKSPACE_NOT_ALLOWED' }); return true }
+      const actor = taskHeader(request, 'x-amp-user')
+      if (!actor) { send(response, 400, { code: 'INVALID_ACTOR' }); return true }
+      const actionId = input.actionId
+      const action = input.command === 'action.approve'
+        ? approveAction(db, workspace, actionId, actor, () => { if (consumeWriteFault(db, actionId)) process.exit(87) })
+        : rejectAction(db, workspace, actionId, actor)
+      send(response, 200, actionPayload(action))
+    } else if (input.command === 'action.armFault' && 'actionId' in input && typeof input.actionId === 'string') {
+      if (!workspaceAllowed(workspace, workspaceRoot)) { send(response, 403, { code: 'WORKSPACE_NOT_ALLOWED' }); return true }
+      armWriteFault(db, workspace, input.actionId)
+      send(response, 200, { armed: true })
+    } else send(response, 400, { code: 'INVALID_REQUEST' })
+  } catch (error) {
+    if (!(error instanceof Error)) throw error
+    const code = error instanceof TaskConflictError ? error.code : error.message
+    if (['REQUEST_CONFLICT', 'QUESTION_NOT_OPEN', 'TASK_NOT_READY', 'TASK_NOT_ACTIVE',
+      'ACTION_NOT_PENDING', 'FORBIDDEN_APPROVER', 'TARGET_BUSY', 'ACTION_CONFLICT'].includes(code)) {
+      send(response, 409, { code })
+    } else if (code === 'ACTION_NOT_FOUND' || code === 'TASK_NOT_FOUND') {
+      send(response, 404, { code })
+    } else if (code === 'TEST_FAULTS_DISABLED' || code === 'WORKSPACE_NOT_ALLOWED') {
+      send(response, 403, { code })
+    } else throw error
+  }
+  return true
+}
