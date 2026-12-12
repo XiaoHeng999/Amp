@@ -7,7 +7,7 @@ import { createAssistantMessageEventStream } from '@earendil-works/pi-ai'
 import type { StreamFn } from '@earendil-works/pi-agent-core'
 import { openDatabase } from '../src/storage/database.js'
 import { createTask, getEvents } from '../src/tasks/task-service.js'
-import { startRun, getTaskRuns } from '../src/tasks/resume-service.js'
+import { startRun, getTaskRuns, cancelTask } from '../src/tasks/resume-service.js'
 import { runPi } from '../src/pi-runner.js'
 import { approveAction, getAction } from '../src/tools/actions.js'
 
@@ -176,6 +176,44 @@ await test('DeepSeek provider resolves and executes a proposal through the agent
     db.close()
     if (previous === undefined) delete process.env.DEEPSEEK_API_KEY
     else process.env.DEEPSEEK_API_KEY = previous
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+await test('cancelling an in-flight model prevents late tools, requests and fallback', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'amp-pi-cancel-'))
+  const previous = process.env.OPENAI_API_KEY
+  process.env.OPENAI_API_KEY = 'test-key'
+  const db = openDatabase(dir)
+  try {
+    writeFileSync(join(dir, 'source.txt'), 'private')
+    const task = createTask(db, dir, 'pi-cancel', 'read source')
+    const run = startRun(db, dir, task.taskId, 'model')
+    let calls = 0
+    let aborted = false
+    const fake: StreamFn = (model, _context, options) => {
+      calls++
+      options?.signal?.addEventListener('abort', () => { aborted = true })
+      const stream = createAssistantMessageEventStream()
+      const message = { role: 'assistant' as const, content: [{ type: 'toolCall' as const, id: 'late-read', name: 'read_file', arguments: { path: 'source.txt' } }], api: model.api, provider: model.provider, model: model.id, usage, stopReason: 'toolUse' as const, timestamp: Date.now() }
+      setImmediate(() => {
+        cancelTask(db, dir, task.taskId)
+        stream.push({ type: 'start', partial: { ...message, content: [] } })
+        stream.push({ type: 'done', reason: 'toolUse', message })
+      })
+      return stream
+    }
+    const config = { provider: 'openai' as const, model: 'gpt-4.1-mini', credentialRef: 'OPENAI_API_KEY', maxTurns: 4 }
+    assert.deepEqual(await runPi(db, dir, task.taskId, run.runId, 'owner', config, fake, config), { status: 'cancelled', reason: 'TASK_CANCELLED' })
+    assert.equal(calls, 1)
+    assert.equal(aborted, true)
+    assert.equal(getEvents(db, dir, task.taskId, 0)?.some(event => event.kind === 'tool.read'), false)
+    assert.equal(db.prepare('SELECT count(*) AS n FROM actions WHERE run_id = ?').get(run.runId)?.n, 0)
+    assert.equal(db.prepare('SELECT status FROM tasks WHERE id = ?').get(task.taskId)?.status, 'cancelled')
+  } finally {
+    db.close()
+    if (previous === undefined) delete process.env.OPENAI_API_KEY
+    else process.env.OPENAI_API_KEY = previous
     rmSync(dir, { recursive: true, force: true })
   }
 })

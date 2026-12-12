@@ -1,3 +1,4 @@
+import { abortActiveModels } from './active-models.js'
 import { randomUUID } from 'node:crypto'
 import type { DatabaseSync } from 'node:sqlite'
 import { appendTaskEvent } from '../storage/task-events.js'
@@ -133,6 +134,7 @@ export function cancelTask(db: DatabaseSync, workspace: string, taskId: string):
     db.prepare("UPDATE tasks SET status = 'cancelled', version = ? WHERE id = ?").run(version, taskId)
     appendTaskEvent(db, taskId, 'task.cancelled', '用户取消任务，执行权已收回')
     db.exec('COMMIT')
+    abortActiveModels(db, taskId)
     return { taskId, version }
   } catch (error) { db.exec('ROLLBACK'); throw error }
 }

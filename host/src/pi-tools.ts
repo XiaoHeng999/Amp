@@ -30,6 +30,8 @@ export function piReadTool(db: DatabaseSync, workspace: string, taskId: string, 
     name: 'read_file', label: 'Read workspace file', description: 'Read a UTF-8 file in the authorized workspace.',
     parameters: { type: 'object', properties: { path: { type: 'string' } }, required: ['path'], additionalProperties: false },
     execute(_id, params) {
+      const active = db.prepare("SELECT 1 FROM runs r JOIN steps s ON s.id = r.step_id JOIN tasks t ON t.id = s.task_id WHERE r.id = ? AND r.status = 'running' AND t.id = ? AND t.workspace = ? AND t.status = 'running'").get(runId, taskId, workspace)
+      if (!active) throw new Error('RUN_NOT_ACTIVE')
       const path = argument(params, 'path')
       const bytes = readWorkspaceFile(workspace, path)
       appendTaskEvent(db, taskId, 'tool.read', `Run ${runId} 读取 ${path}`)
