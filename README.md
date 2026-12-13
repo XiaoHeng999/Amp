@@ -30,6 +30,10 @@ npm start -- --data-dir ./local-data --port 0
 
 首行 JSON 给出 PID、Pi 版本、数据目录和 URL；请求 `<url>/health` 可读取健康信息。`--port 0` 自动分配回环端口；也可指定固定端口。Ctrl+C 退出。当前只加载 Pi，不会请求模型或使用 API key。
 
+## 无头 Ubuntu 专项回归
+
+在根目录运行 `python3 evals/run.py quick` 执行基础白名单，或运行 `python3 evals/run.py all` 加上 Linux 工作台、离线样例、进程中断及并发测评。两者均排除 PCB、Computer Use 和真实模型调用。详见[运行手册](docs/test/07-running.md)和[六层测试计划](docs/test/README.md)。下方通用检查命令的测试范围更广。
+
 ## 检查与打包
 
 ```sh

@@ -13,8 +13,17 @@ async function main(): Promise<void> {
   const report: Record<string, unknown> = { executable, passed: false }
   try {
     const app = await _electron.launch({ executablePath: path.resolve(executable), args: [`--user-data-dir=${path.join(dir, 'profile')}`, ...(process.platform === 'linux' ? ['--no-sandbox'] : [])], timeout: 30000 })
+    const evidence = process.env.AMP_EVAL_EVIDENCE
+    const errors: string[] = []
     try {
       const page = await app.firstWindow()
+      if (evidence) {
+        await app.context().tracing.start({ screenshots: true, snapshots: true })
+        page.on('pageerror', error => errors.push(error.message))
+        page.on('console', message => {
+          if (message.type() === 'error') errors.push(message.text())
+        })
+      }
       await page.getByRole('status').filter({ hasText: 'Host 已连接' }).waitFor({ timeout: 20000 })
       await page.evaluate(value => { localStorage.setItem('amp.workspace', value) }, workspace)
       await page.reload()
@@ -27,6 +36,17 @@ async function main(): Promise<void> {
       }
       await writeFile(path.join(workspace, 'reject.txt'), 'original')
       await createAndStart('reject.txt', 'proposal')
+      if (evidence) {
+        for (const [width, height] of [[1280, 720], [1366, 768], [1920, 1080], [2560, 1440]] as const) {
+          await app.evaluate(({ BrowserWindow }, size) => {
+            BrowserWindow.getAllWindows()[0]?.setContentSize(size.width, size.height)
+          }, { width, height })
+          await page.waitForFunction(w => window.innerWidth === w, width, { timeout: 5000 })
+          await page.getByRole('button', { name: '批准' }).click({ trial: true })
+          await page.screenshot({ path: path.join(evidence, 'approval-' + width + '.png') })
+          assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
+        }
+      }
       await page.getByRole('button', { name: '拒绝' }).click()
       await page.getByText('处理结果：user_rejected').waitFor({ timeout: 15000 })
       assert.equal(await readFile(path.join(workspace, 'reject.txt'), 'utf8'), 'original')
@@ -53,7 +73,15 @@ async function main(): Promise<void> {
       await page.getByText('成果 ID：', { exact: false }).waitFor()
       report.versions = 2
       report.passed = true
-    } finally { await app.close() }
+    } finally {
+      try {
+        if (evidence) {
+          report.errors = errors
+          await app.windows()[0]?.screenshot({ path: path.join(evidence, report.passed ? 'versions.png' : 'failure.png'), timeout: 3000 }).catch(() => undefined)
+          await app.context().tracing.stop({ path: path.join(evidence, 'trace.zip') })
+        }
+      } finally { await app.close() }
+    }
   } finally {
     await writeFile(path.resolve(reportPath), `${JSON.stringify(report, null, 2)}\n`)
     await rm(dir, { recursive: true, force: true })

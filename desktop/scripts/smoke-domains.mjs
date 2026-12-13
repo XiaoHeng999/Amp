@@ -48,12 +48,14 @@ try {
     executeCodingChangeSet(db, dir, set.id)
     report = runCodingProjectTests(db, dir, set.id, { command: process.execPath, args: ['-e', "console.error('FAIL sample'); process.exit(1)"] })
     assert.equal(db.prepare('SELECT checkpoint FROM steps WHERE task_id = ?').get(taskId)?.checkpoint, 'test_needs_fix')
-    writeFileSync(join(dir, 'sample.kicad_pro'), '{}')
-    for (const version of [1, 2]) {
-      const outline = version === 1 ? '' : '(gr_rect (start 0 0) (end 10 10) (layer "Edge.Cuts"))'
-      writeFileSync(join(dir, 'sample.kicad_pcb'), '(kicad_pcb (version 20211014) ' + outline + ')')
-      const snapshot = snapshotPcbProject(readPcbProject(dir, 'sample'), dir, version)
-      deliveries.push(registerPcbDelivery(db, taskId, snapshot))
+    if (!process.argv.includes('--core-only')) {
+      writeFileSync(join(dir, 'sample.kicad_pro'), '{}')
+      for (const version of [1, 2]) {
+        const outline = version === 1 ? '' : '(gr_rect (start 0 0) (end 10 10) (layer "Edge.Cuts"))'
+        writeFileSync(join(dir, 'sample.kicad_pcb'), '(kicad_pcb (version 20211014) ' + outline + ')')
+        const snapshot = snapshotPcbProject(readPcbProject(dir, 'sample'), dir, version)
+        deliveries.push(registerPcbDelivery(db, taskId, snapshot))
+      }
     }
   } finally { db.close() }
   server = await preview({ root: desktop, configFile: false, preview: { host: '127.0.0.1', port: 5173, strictPort: true } })
@@ -78,7 +80,7 @@ try {
   async function waitForProject(target) {
     const deadline = Date.now() + 5000
     while (await app.evaluate(() => globalThis.lastProject) !== target) {
-      if (Date.now() > deadline) throw new Error('PCB handoff failed')
+      if (Date.now() > deadline) throw new Error('project handoff failed')
       await new Promise(resolve => setTimeout(resolve, 100))
     }
   }

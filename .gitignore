@@ -14,5 +14,7 @@ host/.amp/
 desktop/release/
 desktop/.amp/
 desktop/.host-stage/
+/evals/reports/
+/evals/__pycache__/
 
 /.env
