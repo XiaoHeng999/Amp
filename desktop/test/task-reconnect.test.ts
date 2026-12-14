@@ -42,3 +42,40 @@ test('06.01 task creation binds each selected directory', { timeout: 15000 }, as
     assert.deepEqual((await listRemoteTasks(host.url, b, 'test-token')).map(task => task.id), [second.taskId])
   } finally { await stopHost(child); await rm(dir, { recursive: true, force: true }) }
 }).catch((error: unknown) => { throw error })
+
+import { Workspaces } from '../electron/workspaces'
+import { realpath } from 'node:fs/promises'
+import { sendRemoteCommand } from '../electron/task-client'
+
+test('14 desktop grants support long Unicode paths and expire on Host restart', async () => {
+  const dataDir = await mkdtemp(path.join(tmpdir(),'amp-profile-'))
+  const dir = await mkdtemp(path.join(tmpdir(),'amp-项目 空格-'))
+  const project = path.join(dir,...Array<string>(9).fill('project-0123456789012'))
+  const token = 'test-token'
+  const options = { executable:process.execPath, entry:path.resolve(__dirname,'../../../host/dist/src/main.js'), dataDir, token, desktopWorkspaces:true }
+  let child = launchHost(options)
+  try {
+    await mkdir(project,{recursive:true})
+    const first = await waitForHost(child)
+    const registry = new Workspaces(child,dataDir)
+    assert.throws(() => registry.id(project))
+    await assert.rejects(listRemoteTasks(first.url,'unauthorized',token),/WORKSPACE_NOT_ALLOWED/)
+    const root = await registry.select(project)
+    assert.equal(root,await realpath(project))
+    assert.ok(root.length>200)
+    const id = registry.id(root)
+    const {taskId} = await createRemoteTask(first.url,id,token,'fixture:write:示例.txt:YQ==','one')
+    await sendRemoteCommand(first.url,id,token,'task.start',{taskId})
+    assert.equal((await getRemoteTask(first.url,id,token,taskId))?.status,'waiting')
+    await stopHost(child)
+    child = launchHost(options)
+    const second = await waitForHost(child)
+    await assert.rejects(listRemoteTasks(second.url,id,token),/WORKSPACE_NOT_ALLOWED/)
+    const restored = new Workspaces(child,dataDir)
+    await restored.restore()
+    assert.equal((await getRemoteTask(second.url,restored.id(root),token,taskId))?.workspace,root)
+  } finally {
+    await stopHost(child)
+    for (const folder of [dir,dataDir]) await rm(folder,{recursive:true,force:true})
+  }
+}).catch((error: unknown) => { throw error })
