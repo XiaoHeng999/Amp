@@ -30,6 +30,12 @@ npm start -- --data-dir ./local-data --port 0
 
 首行 JSON 给出 PID、Pi 版本、数据目录和 URL；请求 `<url>/health` 可读取健康信息。`--port 0` 自动分配回环端口；也可指定固定端口。Ctrl+C 退出。当前只加载 Pi，不会请求模型或使用 API key。
 
+## 桌面工作台
+
+使用顶部的助手、工作台和创作室切换同一任务，也可在输入框外使用 Ctrl/Cmd + 1、2、3。选择工作区后输入目标，创建任务，再点击开始任务。助手查看进度，工作台审阅文件和测试结果，创作室查看和比较渲染版本。查看历史成果时先返回待审批提案才能写入。用“布局”切换主题、折叠侧栏或重置当前布局。
+
+参见[设计说明](docs/12-ui-design.md)、[执行记录](docs/steps/12-ui-report.md)和[真实桌面测评](docs/test/07-running.md#三模式工作台验收)。
+
 ## 无头 Ubuntu 专项回归
 
 在根目录运行 `python3 evals/run.py quick` 执行基础白名单，或运行 `python3 evals/run.py all` 加上 Linux 工作台、离线样例、进程中断及并发测评。两者均排除 PCB、Computer Use 和真实模型调用。详见[运行手册](docs/test/07-running.md)和[六层测试计划](docs/test/README.md)。下方通用检查命令的测试范围更广。

@@ -16,7 +16,7 @@ python3 evals/run.py all
 | 子命令 | 实际执行内容 | 证据 |
 |---|---|---|
 | quick | 编译、类型、Lint、语法和两端白名单，跳过也报失败 | host.log、desktop.log |
-| ui | Linux 重新打包、启动退出、任务重开、审批、写后中断、领域界面 | 各脚本 JSON、四张审批图、versions.png、ui.mp4、trace.zip |
+| ui | Linux 重新打包、启动退出、任务重开、审批、写后中断、领域界面 | 各脚本 JSON、三模式共十二张审批图、versions.png、ui.mp4、trace.zip |
 | agent | 30 个固定样例，分 Pi、领域、保护逻辑 | agent.json、tape.json、渲染 PNG |
 | recovery | 默认 100 次独立子进程强制中断，默认种子 42 | recovery.json |
 | stress | 默认 1,000 个本地 HTTP 创建请求，按并发 1、5、10、20 分组 | stress.json |
@@ -36,7 +36,7 @@ python3 evals/run.py stress --tasks 100 --seconds 60
 
 ## 边界和判分
 
-- 界面录像和 Trace 针对 workbench-cases。测试检查审批按钮可操作和横向溢出，失败尽量保留现场。四个尺寸是审批态，未覆盖每个页面的像素回归。领域脚本使用 --core-only，只准备 Coding 和 Blender，需空闲端口 5173。录制只采集独立 Xvfb。
+- 界面录像和 Trace 针对 workbench-cases。测试检查审批按钮可操作和横向溢出，失败尽量保留现场。三种模式的四个尺寸是审批态，未覆盖每个页面的像素回归。领域脚本使用 --core-only，只准备 Coding 和 Blender，需空闲端口 5173。录制只采集独立 Xvfb。
 - F01–F05、C01–C07、A01–A02、X03 使用固定工具序列，走真实 Pi、提案、审批和文件系统。代码题使用固定参考补丁和本地断言，C04、C05、C07、X03 等为简化样例，尚未覆盖完整题面。只运行与内置参考字节一致的脚本。
 - B01–B05、D01–D05、X01、X02、X04 使用本地站点和领域工具脚本。部分素材由脚本准备，例如 D05 高度已预设，验证重开后尺寸保持。A03、A04 只检查缺文件和取消后的保护。30 题均不计为真实模型自主完成。
 - 恢复测试只终止本轮子进程。首五次依次覆盖创建事务提交前、待审批、意图持久化、写入后、完成后，其余按种子抽取。每次重开两遍，检查 SQLite 完整性、状态、尝试次数、成果数量和文件内容。意图存在但尚未写入时期待 verify。完整 Electron 崩溃链路另由 UI05 验证。
@@ -63,3 +63,20 @@ python3 evals/compare.py "$MODEL_A/live.json" "$MODEL_B/live.json" --rates "$PRI
 ## 故障定位
 
 首先查看 summary.json 失败阶段，再打开同名日志。真实凭据未配置时 Live 返回 BLOCKED 和非零退出码。若 UI 提前退出，检查 workbench-cases.json 的 errors 和 failure.png。报告默认忽略提交，包含本地绝对路径和测试截图，分享前先复核。可以用 `python3 evals/report.py 报告目录` 从 JSON 重建 HTML。
+
+
+## 三模式工作台验收
+
+在 Linux 上运行 `python3 evals/run.py ui`。workbench-cases.json 记录布局数、模式切换耗时、偏好恢复、冲突和历史保护。approval-宽度.png、approval-宽度-1.png、approval-宽度-2.png 分别对应助手、工作台和创作室。layout.json 记录任务切换与缩放。布局脚本延迟一次本地查询并中断一次报告读取。domains 额外延迟真实渲染图返回，检查选中版本与工程文件。
+
+对已经打包的 Linux 应用执行真实 DeepSeek 测试时，从根目录运行下列命令。该脚本使用隔离的用户配置和合成文件，显式开启 AMP_DESKTOP_LIVE=deepseek，调用 deepseek-flash。它会产生真实请求费用，每题至多 5 轮，每次上限 512 输出 Token，单次请求超时 30 秒，SDK 重试为零。按供应商账单核算费用。
+
+~~~bash
+export PATH="$PWD/.tools/node/node_modules/.bin:$PATH"
+mkdir -p evals/reports
+AMP_EVAL_EVIDENCE="$(mktemp -d "$PWD/evals/reports/desktop-live-XXXXXXXX")"
+export AMP_EVAL_EVIDENCE
+xvfb-run -a node --env-file=.env desktop/scripts/smoke-live.mjs
+~~~
+
+查看该目录中的 desktop-live.json。首题按任务关联核实模型、实际用量和读取记录，三模式切换后比较模型请求次数，校验提案后批准。第二题在收到请求事件后通过 UI 取消，检查后续读取、模型请求、提案和文件。正常 UI 回归无需配置凭据。不要将真实工作区作为验收数据。
