@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { Badge } from './Controls'
 import type { TaskSnapshot } from '../../shared/task-types'
 
@@ -9,6 +9,11 @@ export function Composer({ drafts, scope, reply, submit, disabled }: {
   drafts: Drafts; scope: string; reply?: boolean; disabled: boolean; submit: (text: string) => Promise<boolean>
 }) {
   const [text, setText] = useState(drafts.get(scope)?.text ?? '')
+  const input = useRef<HTMLTextAreaElement>(null)
+  useLayoutEffect(() => {
+    const saved = drafts.get(scope)
+    if (saved) input.current?.setSelectionRange(saved.start,saved.end)
+  }, [drafts, scope])
   const submitting = useRef(false)
   const [sending, setSending] = useState(false)
   const remember = (el: HTMLTextAreaElement) => {
@@ -27,9 +32,8 @@ export function Composer({ drafts, scope, reply, submit, disabled }: {
     } finally { submitting.current = false; setSending(false) }
   }
   return <form className="composer" onSubmit={e => { e.preventDefault(); send().catch(console.error) }}>
-    <textarea rows={2} maxLength={10000} value={text} aria-label={reply ? '回复' : '目标'}
+    <textarea ref={input} rows={2} maxLength={10000} value={text} aria-label={reply ? '回复' : '目标'}
       placeholder={reply ? '输入回复…' : '描述你想完成的任务…'}
-      onFocus={e => { const saved = drafts.get(scope); if (saved) e.target.setSelectionRange(saved.start, saved.end) }}
       onSelect={e => remember(e.currentTarget)}
       onChange={e => { remember(e.target); setText(e.target.value) }} />
     <div className="row"><small>{reply ? '回复当前问题' : '创建后可单独开始执行'}</small>
