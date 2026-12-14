@@ -1,6 +1,6 @@
 # 15 · 从任务工作台到多轮对话的差距分析
 
-基线为本地提交 `23e451b`。本文记录静态代码检查与产品取舍，所有目标均待开发。沿用[早期讨论稿](conversation.md)的 CONV 编号，具体实现以[总体设计](../design/15-conversation-system.md)与[实施工单](../steps/15-conversation-system.md)为准。另见 [Codex 参考与扩展](15-codex-extensions.md)。
+基线为本地提交 `23e451b`。本文记录静态代码检查与产品取舍，所有目标均待开发。沿用本地讨论稿 `docs/planning/conversation.md` 的 CONV 编号，具体实现以[总体设计](../design/15-conversation-system.md)与[实施工单](../steps/15-conversation-system.md)为准。另见 [Codex 参考与扩展](15-codex-extensions.md)。
 
 ## 1. 用一句追问判断是否做对了
 
