@@ -98,6 +98,7 @@ def run(name, cmd, timeout=240, tap=False, cwd=root):
         "workbench",
         "fault",
         "workbench-cases",
+        "layout",
     ):
         result = out / (name + ".json")
         if not result.exists() or not json.loads(result.read_text()).get("passed"):
@@ -193,6 +194,7 @@ def main():
                 ]
                 + (["--fault"] if name == "fault" else []),
             )
+        run("layout", xvfb + ["node", "desktop/scripts/smoke-layout.mjs"])
         run(
             "domains",
             xvfb + ["node", "desktop/scripts/smoke-domains.mjs", "--core-only"],
