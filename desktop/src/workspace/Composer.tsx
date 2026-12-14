@@ -32,7 +32,7 @@ export function Composer({ drafts, scope, reply, submit, disabled }: {
       }
     } finally { submitting.current = false; setSending(false) }
   }
-  return <form className="composer" onSubmit={e => { e.preventDefault(); send().catch(console.error) }}>
+  return <form className={reply ? 'composer reply' : 'composer new-task'} onSubmit={e => { e.preventDefault(); send().catch(console.error) }}>
     <textarea ref={input} rows={2} maxLength={10000} value={text} aria-label={reply ? '回复' : '目标'}
       placeholder={reply ? '输入回复…' : '描述你想完成的任务…'}
       onSelect={e => remember(e.currentTarget)}

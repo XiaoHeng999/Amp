@@ -49,7 +49,7 @@ export function Review({ action, mode, disabled, respond, inspect }: {
   if (action.status !== 'pending') {
     const result = action.result
     return <div className="card stack"><b>{action.status === 'completed' ? <span aria-hidden="true">🎉 </span> : <Icon name="file" />}{action.target}</b>
-      {result && <p role="status">{result === 'user_rejected' ? '已拒绝，原件保留' : result === 'preflight_conflict' ? '文件已改变，未写入。请重新检查。' : '操作已处理'} · 处理结果：{result}</p>}</div>
+      {result && <p className={action.status === 'completed' ? 'completed' : 'waiting'} role="status">{result === 'user_rejected' ? '已拒绝，原件保留' : result === 'preflight_conflict' ? '文件已改变，未写入。请重新检查。' : '操作已处理'} · 处理结果：{result}</p>}</div>
   }
   let before: string, after: string
   try {
@@ -58,7 +58,7 @@ export function Review({ action, mode, disabled, respond, inspect }: {
   } catch { return <p role="alert">文件无法按 UTF-8 显示，已停用审批。</p> }
   const missing = action.original.kind === 'missing'
   const large = before.length + after.length > 50000
-  return <section className="card stack" aria-label="审批提案">
+  return <section className="card stack proposal" aria-label="审批提案">
     <div className="row"><span className="pill waiting"><Icon name="clock" />待审批 · 尚未写入</span>
       <h2>{missing ? '新建' : '修改'} {action.target}</h2>
       {mode === 'assistant' && <button className="push" onClick={inspect}><Icon name="diff" />查看差异</button>}
@@ -66,7 +66,7 @@ export function Review({ action, mode, disabled, respond, inspect }: {
     {large && !full ? <button onClick={() => expand(true)}>加载完整提案后审阅</button> :
       <Compare before={before} after={after} split={mode !== 'assistant'} missing={missing} complete />}
     <div className="row"><small>仅此文件 · {new TextEncoder().encode(after).length} 字节</small>
-      <button className="push" disabled={disabled} onClick={() => respond('action.reject')}><Icon name="close" />拒绝提案</button>
+      <button className="push danger" disabled={disabled} onClick={() => respond('action.reject')}><Icon name="close" />拒绝提案</button>
       <button className="primary" disabled={disabled || (large && !full)} onClick={() => respond('action.approve')}><Icon name="check" />批准并写入</button>
     </div>
   </section>

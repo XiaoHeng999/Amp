@@ -60,7 +60,7 @@ function App(): React.JSX.Element {
   }
   const timeline = <Timeline events={events} />
   return <Shell workspace={workspace} scope={sessionKey + JSON.stringify(view.selection)} mode={view.mode} change={mode => dispatch({mode})} connection={
-    <p className="host" role="status">{status.state === 'starting' ? '正在连接 Host…' : status.state === 'ready' ? 'Host 已连接' : `Host 连接失败：${status.message}`}</p>
+    <p data-connection={status.state} className="host" role="status">{status.state === 'starting' ? '正在连接 Host…' : status.state === 'ready' ? 'Host 已连接' : `Host 连接失败：${status.message}`}</p>
   } navigation={<Navigator key={workspace} workspace={workspace} choose={choose} tasks={tasks} active={taskId} select={select} />} inspector={<>
     <h2>任务详情</h2>
     {selectedTask ? <><Badge status={selectedTask.status} /><p>{selectedTask.goal}</p></> : <small>尚未选择任务</small>}
@@ -73,8 +73,8 @@ function App(): React.JSX.Element {
     {selectedTask && <div aria-live="polite" className="row"><Badge status={selectedTask.status} /><h1>{selectedTask.goal.startsWith('fixture:write:') ? '更新文件 · ' + selectedTask.goal.split(':')[2] : selectedTask.goal}</h1></div>}
     <div className="row">
     {taskId && <details><summary>任务 ID</summary><code>{taskId}</code></details>}
-    {(selectedTask?.status === 'ready' || selectedTask?.status === 'completed') && <button disabled={busy} onClick={() => { command('task.start', { taskId }).catch((error: unknown) => { setMessage(String(error)) }) }}><Icon name="play" />{selectedTask.status === 'completed' ? '再次运行' : '开始任务'}</button>}
-    {selectedTask && ['ready', 'running', 'waiting'].includes(selectedTask.status) && <button disabled={changing} onClick={() => { command('task.cancel', { taskId }).catch((error: unknown) => { setMessage(String(error)) }) }}><Icon name={cancelling ? 'spinner' : 'stop'} />{cancelling ? '正在取消…' : '取消任务'}</button>}
+    {(selectedTask?.status === 'ready' || selectedTask?.status === 'completed') && <button className="primary" disabled={busy} onClick={() => { command('task.start', { taskId }).catch((error: unknown) => { setMessage(String(error)) }) }}><Icon name="play" />{selectedTask.status === 'completed' ? '再次运行' : '开始任务'}</button>}
+    {selectedTask && ['ready', 'running', 'waiting'].includes(selectedTask.status) && <button className="danger" disabled={changing} onClick={() => { command('task.cancel', { taskId }).catch((error: unknown) => { setMessage(String(error)) }) }}><Icon name={cancelling ? 'spinner' : 'stop'} />{cancelling ? '正在取消…' : '取消任务'}</button>}
     </div>
     {selectedTask?.status === 'waiting' && questions.map(q => <section key={q.id} className="stack"><h2>{q.text}</h2>
       <Composer drafts={drafts} scope={sessionKey + q.id} reply disabled={busy} submit={async answer => {

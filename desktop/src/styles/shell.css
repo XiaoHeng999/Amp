@@ -22,10 +22,11 @@
 [data-drawer=nav] .nav,[data-drawer=info] .info {display:grid;position:fixed;inset:60px auto 0 0;width:min(90vw,320px);z-index:5;background:var(--panel)}
 [data-drawer=info] .info {left:auto;right:0}
 .tasks button {display:grid;width:100%;gap:6px;text-align:left;justify-items:start;margin-bottom:4px;border-color:transparent;background:transparent}
-.tasks button[aria-pressed=true] {background:var(--soft)}
+.tasks button[aria-pressed=true] {background:var(--soft);box-shadow:inset 3px 0 var(--accent);color:var(--accent)}
+.tasks button[aria-pressed=true]>span:first-child {font-weight:600}
 .tasks button>span:first-child,.path {display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .composer {background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;box-shadow:var(--shadow)}
-.composer:focus-within {border-color:var(--accent)}
+.composer:focus-within {border-color:var(--focus);box-shadow:0 0 0 3px var(--soft)}
 .composer textarea {background:transparent;border:0;outline:none;padding:4px}
 .surface h1 {max-height:4.8em;overflow:auto;max-width:100%}
 .surface code {font-size:11px;color:var(--muted)}
@@ -77,3 +78,21 @@ body {overflow:hidden}
 .search-field .icon {position:absolute;left:11px;top:11px;color:var(--muted)}
 .search-field input {padding-left:35px;width:100%}
 @media(max-width:740px){.switch .icon,.info-toggle .icon {display:none}}
+.bar .settings summary {list-style:none;padding:7px 10px;border-radius:8px;font-weight:500}
+.bar .settings:is([open],:hover) summary {background:var(--soft);color:var(--accent)}
+.bar .settings>div {top:44px;border-radius:15px;max-height:calc(100dvh - 72px);overflow:auto}
+.host[data-connection=ready]::before {color:var(--good)}
+.host[data-connection=failed]::before {color:var(--bad)}
+.proposal {border-color:color-mix(in oklch,var(--warn) 30%,var(--line))}
+.proposal>.row:last-child {border-top:1px solid var(--line);padding-top:14px}
+.surface:has(.proposal,.reply,.row:has(details)>.primary) .new-task button.primary:enabled {background:var(--soft);color:var(--accent)}
+.surface:has(.proposal,.reply,.row:has(details)>.primary) .new-task button.primary:hover:enabled {border-color:var(--accent)}
+.info>.pill {justify-self:start}
+.surface>.row:empty {display:none}
+.nav h3 {margin-top:12px}
+.nav,.info {padding:20px 16px}
+.tasks button {padding:10px 12px}
+.bar .switch {padding:4px}
+.switch button[aria-pressed=true] {box-shadow:inset 0 0 0 1px var(--line),var(--shadow)}
+.comparison small {display:block;margin-bottom:5px}
+.comparison pre {padding:14px}
