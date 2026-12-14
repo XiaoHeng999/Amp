@@ -1,0 +1,52 @@
+/* L controls the surface hierarchy. Increase chroma only for small, meaningful marks. */
+:root {
+  color-scheme:light;
+  --bg:white;
+  --rail:oklch(97.7% .006 268);
+  --panel:white;
+  --well:oklch(96.5% .008 270);
+  --line:oklch(90% .013 268);
+  --control:oklch(60% .025 263);
+  --ink:oklch(24% .034 267);
+  --muted:oklch(46% .033 263);
+  --accent:oklch(46% .198 280);
+  --on-accent:white;
+  --accent-hover:oklch(41% .19 280);
+  --accent-down:oklch(36% .16 280);
+  --soft:oklch(94% .033 282);
+  --focus:oklch(48% .20 272);
+  --good:oklch(40% .091 165);
+  --warn:oklch(44% .104 58);
+  --bad:oklch(45% .17 18);
+  --shadow:0 1px 3px #1c244609,0 8px 26px #25295a06;
+  --overlay:0 12px 46px #14213a25;
+}
+:root[data-theme=dark] {
+  color-scheme:dark;
+  --bg:black;
+  --rail:oklch(16% .009 268);
+  --panel:oklch(20.5% .012 268);
+  --well:oklch(25.5% .016 268);
+  --line:oklch(32% .018 268);
+  --control:oklch(59% .025 263);
+  --ink:oklch(94% .008 267);
+  --muted:oklch(76% .023 263);
+  --accent:oklch(79% .111 282);
+  --on-accent:oklch(17% .04 280);
+  --accent-hover:oklch(85% .083 282);
+  --accent-down:oklch(73% .122 282);
+  --soft:oklch(31% .067 281);
+  --focus:oklch(82% .105 270);
+  --good:oklch(83% .12 163);
+  --warn:oklch(85% .12 78);
+  --bad:oklch(80% .114 15);
+  --shadow:0 2px 8px #0003;
+  --overlay:0 15px 48px #0009;
+}
+:root {
+  --positive:color-mix(in oklch,var(--good) 9%,var(--panel));
+  --caution:color-mix(in oklch,var(--warn) 12%,var(--panel));
+  --negative:color-mix(in oklch,var(--bad) 9%,var(--panel));
+  --wash:linear-gradient(120deg in oklch,var(--soft),var(--well) 80%);
+  --brand:linear-gradient(135deg in oklch,oklch(59% .21 273),oklch(45% .21 299));
+}

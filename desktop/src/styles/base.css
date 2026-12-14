@@ -1,14 +1,7 @@
+@import './theme.css';
 :root {
-  color-scheme: light;
-  --bg:#f6f7fa; --panel:#fff; --line:#e0e3eb; --ink:#1d2435; --muted:#58647a;
-  --accent:#5145bd; --on-accent:#fff; --soft:#eceafd; --good:#166547; --warn:#894712; --bad:#a62a43;
-  --shadow:0 8px 30px #1724400d; --radius:12px;
+  --radius:14px;
   font:14px/1.55 system-ui,"Microsoft YaHei",sans-serif;
-}
-:root[data-theme=dark] {
-  color-scheme:dark;
-  --bg:#14171e; --panel:#1c202a; --line:#353b49; --ink:#edf0f8; --muted:#abb5ca;
-  --accent:#b6afff; --on-accent:#18152c; --soft:#353052; --good:#88e0b9; --warn:#ffd18c; --bad:#ff9aa9;
 }
 * {box-sizing:border-box}
 body,h1,h2,h3,p {margin:0}
@@ -24,7 +17,7 @@ button:disabled {opacity:.53;cursor:default}
 button.primary {background:var(--accent);color:var(--on-accent);border-color:transparent;font-weight:600}
 button.primary:hover:not(:disabled) {background:var(--accent);color:var(--on-accent);filter:brightness(.93)}
 button.quiet {background:transparent;border-color:transparent}
-:focus-visible {outline:2px solid var(--accent);outline-offset:2px}
+:focus-visible {outline:2px solid var(--focus);outline-offset:2px}
 textarea {resize:vertical;width:100%}
 pre,code {font:13px/1.65 ui-monospace,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
 pre {margin:0;overflow:auto}
