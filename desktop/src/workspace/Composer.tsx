@@ -1,3 +1,4 @@
+import { taskTitle } from './titles'
 import { Icon } from './Icon'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { Badge } from './Controls'
@@ -51,9 +52,9 @@ export function Navigator({ workspace, choose, tasks, active, select }: {
     <button onClick={choose}><Icon name="folder" />选择工作区</button>
     <h3>最近任务</h3>
     <div className="search-field"><Icon name="search" /><input type="search" aria-label="搜索任务" placeholder="搜索任务" value={query} onChange={e => search(e.target.value)} /></div>
-    <div className="tasks">{tasks.filter(t => t.goal.toLowerCase().includes(query.trim().toLowerCase())).map(t =>
-      <button key={t.id} aria-pressed={t.id === active} onClick={() => select(t.id)} title={t.goal}>
-        <span>{t.goal}</span><Badge status={t.status} />
+    <div className="tasks">{tasks.filter(t => taskTitle(t.goal).toLowerCase().includes(query.trim().toLowerCase())).map(t =>
+      <button key={t.id} aria-pressed={t.id === active} onClick={() => select(t.id)} title={taskTitle(t.goal)}>
+        <span>{taskTitle(t.goal)}</span><Badge status={t.status} />
       </button>)}</div>
   </>
 }

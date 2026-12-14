@@ -1,3 +1,4 @@
+import { eventTitle } from './titles'
 import { Icon } from './Icon'
 import { useSnapshotText } from './useSnapshotText'
 import { memo, useState, useTransition } from 'react'
@@ -15,8 +16,8 @@ export const Timeline = memo(function Timeline({ events }: {events: TaskEvent[]}
   const latest = events.at(-1)
   return <section className="card stack">
     <h2><Icon name="history" />执行记录</h2>
-    {latest && <small>最新事件 #{latest.seq}：{latest.text}</small>}
-    <ol className="feed">{rows.map(event => <li key={event.seq}>{event.text}</li>)}</ol>
+    {latest && <small>最新事件 #{latest.seq}：{eventTitle(latest)}</small>}
+    <ol className="feed">{rows.map(event => <li key={event.seq}>{eventTitle(event)}</li>)}</ol>
     <details onToggle={e => show(e.currentTarget.open)}><summary>原始事件 · {events.length}</summary>{raw && <pre>{events.map(e => '#' + e.seq + ' ' + e.kind + ' ' + e.text).join('\n')}</pre>}</details>
   </section>
 })

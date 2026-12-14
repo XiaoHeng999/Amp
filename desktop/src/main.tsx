@@ -1,3 +1,4 @@
+import { taskTitle } from './workspace/titles'
 import { Icon } from './workspace/Icon'
 import { storage, preferredMode, preference } from './workspace/preferences'
 import { Timeline, Review } from './workspace/Review'
@@ -63,7 +64,7 @@ function App(): React.JSX.Element {
     <p data-connection={status.state} className="host" role="status">{status.state === 'starting' ? '正在连接 Host…' : status.state === 'ready' ? 'Host 已连接' : `Host 连接失败：${status.message}`}</p>
   } navigation={<Navigator key={workspace} workspace={workspace} choose={choose} tasks={tasks} active={taskId} select={select} />} inspector={<>
     <h2>任务详情</h2>
-    {selectedTask ? <><Badge status={selectedTask.status} /><p>{selectedTask.goal}</p></> : <small>尚未选择任务</small>}
+    {selectedTask ? <><Badge status={selectedTask.status} /><p>{taskTitle(selectedTask.goal)}</p></> : <small>尚未选择任务</small>}
     {action && <><h3>本次操作</h3><p>{action.target}</p><small>已尝试写入 {action.attemptCount} 次</small></>}
     {view.mode === 'studio' && timeline}
   </>}>
@@ -72,7 +73,7 @@ function App(): React.JSX.Element {
     {failure && <p role="alert">{failure}</p>}
     {errors.map((e,i) => <InlineError key={i} {...e} />)}
     {!taskId && <div className="welcome"><span aria-hidden="true">{workspace ? '✨' : '👋'}</span><Empty title={workspace ? '从一个目标开始' : '选择工作区开始创作'}>在这里查看任务进度、审阅提案和管理成果。</Empty></div>}
-    {selectedTask && <div aria-live="polite" className="row"><Badge status={selectedTask.status} /><h1>{selectedTask.goal.startsWith('fixture:write:') ? '更新文件 · ' + selectedTask.goal.split(':')[2] : selectedTask.goal}</h1></div>}
+    {selectedTask && <div aria-live="polite" className="row"><Badge status={selectedTask.status} /><h1>{taskTitle(selectedTask.goal)}</h1></div>}
     <div className="row">
     {taskId && <details><summary>任务 ID</summary><code>{taskId}</code></details>}
     {(selectedTask?.status === 'ready' || selectedTask?.status === 'completed') && <button className="primary" disabled={busy} onClick={() => { command('task.start', { taskId }).catch((error: unknown) => { setMessage(String(error)) }) }}><Icon name="play" />{selectedTask.status === 'completed' ? '再次运行' : '开始任务'}</button>}
