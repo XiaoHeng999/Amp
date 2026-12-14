@@ -13,7 +13,6 @@
 .surface {grid-area:main;padding:24px;gap:18px}
 [data-mode=assistant] .surface {padding:4vh max(24px,calc((100% - 820px)/2));background:var(--panel)}
 [data-mode=workbench] .surface {padding:16px}
-[data-mode=studio] .surface {background:#22252d;color:#f4f5fa;--panel:#30343e;--line:#494e5d;--muted:#c5ccdc;--bg:#252932;--accent:#c3bcff;--on-accent:#19152e;--ink:#fff;--soft:#433f60;--bad:#ffa4b3;--good:#8be2b7;--warn:#ffda91}
 .nav-toggle,.info-toggle,[data-mode=assistant] .info,[data-mode=studio] .nav {display:none}
 [data-mode=assistant] .info-toggle,[data-mode=studio] .nav-toggle {display:block}
 .scrim {position:fixed;inset:60px 0 0;z-index:4;width:100%;background:#13172555!important;border:0}
@@ -70,3 +69,4 @@ details pre {max-height:32vh}
 body {overflow:hidden}
 .divider {margin:0}
 @media(min-width:1280px){.shell[data-mode=workbench] .surface {padding:24px}}
+.theme-picker {display:flex;align-items:center;justify-content:space-between}
