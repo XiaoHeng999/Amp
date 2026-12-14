@@ -1,9 +1,10 @@
+import { executablePath, profileArgs } from './packaged.mjs'
 import { selectWorkspace } from '../dist-electron/scripts/select-workspace.js'
 import { _electron } from 'playwright-core'
 import assert from 'node:assert/strict'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { join } from 'node:path'
 
 const out = process.env.AMP_EVAL_EVIDENCE
 if (!out) throw new Error('Set AMP_EVAL_EVIDENCE')
@@ -15,8 +16,8 @@ try {
   const env = {...process.env}
   delete env.AMP_DESKTOP_LIVE
   delete env.DEEPSEEK_API_KEY
-  app = await _electron.launch({ executablePath:resolve('desktop/release/linux-unpacked/amp-desktop'),
-    args:['--user-data-dir='+profile,'--no-sandbox'], env })
+  app = await _electron.launch({ executablePath,
+    args:profileArgs(profile), env })
   const page = await app.firstWindow()
   page.setDefaultTimeout(8000)
   await page.getByText('Host 已连接').waitFor()

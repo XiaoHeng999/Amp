@@ -19,6 +19,7 @@
     "pack:win": "npm run build && npm run stage:host && electron-builder --win --x64 --dir",
     "dist:win": "npm run build && npm run stage:host && electron-builder --win zip --x64",
     "pack:linux": "npm run build && npm run stage:host && electron-builder --linux --x64 --dir",
+    "smoke:desktop": "tsc -p tsconfig.electron.json && node scripts/smoke-desktop.mjs",
     "smoke:package": "tsc -p tsconfig.electron.json && node dist-electron/scripts/smoke-package.js",
     "smoke:task": "tsc -p tsconfig.electron.json && node dist-electron/scripts/smoke-task.js",
     "smoke:workbench": "tsc -p tsconfig.electron.json && node dist-electron/scripts/smoke-workbench.js",

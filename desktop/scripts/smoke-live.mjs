@@ -1,10 +1,11 @@
+import { executablePath, profileArgs } from './packaged.mjs'
 import { selectWorkspace } from '../dist-electron/scripts/select-workspace.js'
 // Explicitly invoked paid test. No credentials, screenshots or model text in the report.
 import { _electron } from 'playwright-core'
 import assert from 'node:assert/strict'
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { setTimeout as delay } from 'node:timers/promises'
 
@@ -17,8 +18,8 @@ let db, app
 try {
   const original = 'Spring workshop starts at 14:30.'
   writeFileSync(join(workspace,'source.txt'),original)
-  app = await _electron.launch({ executablePath:resolve('desktop/release/linux-unpacked/amp-desktop'),
-    args:['--user-data-dir='+root,'--no-sandbox'], env:{...process.env,AMP_DESKTOP_LIVE:'deepseek'} })
+  app = await _electron.launch({ executablePath,
+    args:profileArgs(root), env:{...process.env,AMP_DESKTOP_LIVE:'deepseek'} })
   const page = await app.firstWindow()
   const button = name => page.getByRole('button',{name,exact:true})
   await page.getByText('Host 已连接').waitFor()
