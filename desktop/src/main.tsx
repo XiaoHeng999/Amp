@@ -1,3 +1,4 @@
+import { useCommands } from './session/useCommands'
 import { Composer, Navigator, type Drafts } from './workspace/Composer'
 import './styles/base.css'
 import React, { useEffect, useState } from 'react'
@@ -34,7 +35,8 @@ function App(): React.JSX.Element {
   const [message, setMessage] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [view, dispatch] = React.useReducer(reduceView, { mode: 'assistant', selection: { kind: 'task' } })
-  const { tasks, selectedTask, questions, action, preview, events, latestEvent, artifacts, previewJobs, testReports, browserResults, cuaObservations, pcbDeliveries, errors } = useSession(workspace, taskId, status.state === 'ready')
+  const session = useSession(workspace, taskId, status.state === 'ready')
+  const { tasks, selectedTask, questions, action, preview, events, latestEvent, artifacts, previewJobs, testReports, browserResults, cuaObservations, pcbDeliveries, errors } = session
   const sessionKey = JSON.stringify([workspace, taskId])
   const [selectedPcbDeliveryId, setSelectedPcbDeliveryId] = useState('')
   const [selectedBrowserResultId, setSelectedBrowserResultId] = useState('')
@@ -48,14 +50,7 @@ function App(): React.JSX.Element {
     window.amp.getArtifact(workspace, selectedArtifactId).then(value => { if (active) setArtifactDetail(value) }).catch((error: unknown) => { if (active) setMessage(String(error)) })
     return () => { active = false }
   }, [workspace, selectedArtifactId])
-  const [busy, setBusy] = useState(false)
-  const command = async (name: string, fields: Record<string, string>): Promise<void> => {
-    if (busy || !workspace) return
-    setBusy(true)
-    try { await window.amp.sendCommand(workspace, name, fields); setMessage('命令已提交') }
-    catch (error) { setMessage(String(error)); throw error }
-    finally { setBusy(false) }
-  }
+  const { command, busy, changing, cancelling, failure } = useCommands(workspace, taskId, session)
   const select = (id: string) => {
     dispatch({clear: true})
     setSelectedArtifactId('')
@@ -96,18 +91,18 @@ function App(): React.JSX.Element {
     {selectedTask ? <><Badge status={selectedTask.status} /><p>{selectedTask.goal}</p></> : <small>尚未选择任务</small>}
     {view.mode === 'studio' && timeline}
   </>}>
+    {failure && <p role="alert">{failure}</p>}
     {errors.map((e,i) => <InlineError key={i} {...e} />)}
     {!taskId && <Empty title={workspace ? '从一个目标开始' : '选择工作区开始创作'}>在这里查看任务进度、审阅提案和管理成果。</Empty>}
     {selectedTask && <div className="row"><Badge status={selectedTask.status} /><h1>{selectedTask.goal}</h1></div>}
     <div className="row">
     {taskId && <p>Task ID: <code>{taskId}</code></p>}
     {(selectedTask?.status === 'ready' || selectedTask?.status === 'completed') && <button disabled={busy} onClick={() => { command('task.start', { taskId }).catch((error: unknown) => { setMessage(String(error)) }) }}>{selectedTask.status === 'completed' ? '再次运行' : '开始任务'}</button>}
-    {selectedTask && ['ready', 'running', 'waiting'].includes(selectedTask.status) && <button disabled={busy} onClick={() => { command('task.cancel', { taskId }).catch((error: unknown) => { setMessage(String(error)) }) }}>取消任务</button>}
+    {selectedTask && ['ready', 'running', 'waiting'].includes(selectedTask.status) && <button disabled={changing} onClick={() => { command('task.cancel', { taskId }).catch((error: unknown) => { setMessage(String(error)) }) }}>{cancelling ? '正在取消…' : '取消任务'}</button>}
     </div>
     {selectedTask?.status === 'waiting' && questions.map(q => <section key={q.id} className="stack"><h2>{q.text}</h2>
       <Composer drafts={drafts} scope={sessionKey + q.id} reply disabled={busy} submit={async answer => {
-        await command('task.reply', {questionId:q.id, answer})
-        return true
+        return command('task.reply', {questionId:q.id, answer})
       }} /></section>)}
     {action && <section><h2>动作 {action.actionId}</h2><p>{action.target} · {action.status}</p>{action.result && <p role="status">处理结果：{action.result}</p>}<pre>{preview}</pre>{action.status === 'pending' && <><button disabled={busy} onClick={() => { command('action.approve', { actionId: action.actionId }).catch((error: unknown) => { setMessage(String(error)) }) }}>批准</button><button disabled={busy} onClick={() => { command('action.reject', { actionId: action.actionId }).catch((error: unknown) => { setMessage(String(error)) }) }}>拒绝</button></>}</section>}
     {previewJobs.length > 0 && <section><h2>预览版本</h2><ul>{previewJobs.map(job => <li key={job.id}><button type="button" onClick={() => { selectVersion(job.projectVersion) }}>版本 {job.projectVersion} · {job.status}</button></li>)}</ul><p>当前选择：版本 {version}</p>{selectedPreview && <RenderPreview key={selectedPreview.id} workspace={workspace} jobId={selectedPreview.id} />}</section>}
