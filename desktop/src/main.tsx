@@ -1,3 +1,4 @@
+import { Icon } from './workspace/Icon'
 import { storage, preferredMode, preference } from './workspace/preferences'
 import { Timeline, Review } from './workspace/Review'
 import { useCommands } from './session/useCommands'
@@ -68,12 +69,12 @@ function App(): React.JSX.Element {
   </>}>
     {failure && <p role="alert">{failure}</p>}
     {errors.map((e,i) => <InlineError key={i} {...e} />)}
-    {!taskId && <Empty title={workspace ? '从一个目标开始' : '选择工作区开始创作'}>在这里查看任务进度、审阅提案和管理成果。</Empty>}
+    {!taskId && <div className="welcome"><span aria-hidden="true">{workspace ? '✨' : '👋'}</span><Empty title={workspace ? '从一个目标开始' : '选择工作区开始创作'}>在这里查看任务进度、审阅提案和管理成果。</Empty></div>}
     {selectedTask && <div aria-live="polite" className="row"><Badge status={selectedTask.status} /><h1>{selectedTask.goal.startsWith('fixture:write:') ? '更新文件 · ' + selectedTask.goal.split(':')[2] : selectedTask.goal}</h1></div>}
     <div className="row">
     {taskId && <details><summary>任务 ID</summary><code>{taskId}</code></details>}
-    {(selectedTask?.status === 'ready' || selectedTask?.status === 'completed') && <button disabled={busy} onClick={() => { command('task.start', { taskId }).catch((error: unknown) => { setMessage(String(error)) }) }}>{selectedTask.status === 'completed' ? '再次运行' : '开始任务'}</button>}
-    {selectedTask && ['ready', 'running', 'waiting'].includes(selectedTask.status) && <button disabled={changing} onClick={() => { command('task.cancel', { taskId }).catch((error: unknown) => { setMessage(String(error)) }) }}>{cancelling ? '正在取消…' : '取消任务'}</button>}
+    {(selectedTask?.status === 'ready' || selectedTask?.status === 'completed') && <button disabled={busy} onClick={() => { command('task.start', { taskId }).catch((error: unknown) => { setMessage(String(error)) }) }}><Icon name="play" />{selectedTask.status === 'completed' ? '再次运行' : '开始任务'}</button>}
+    {selectedTask && ['ready', 'running', 'waiting'].includes(selectedTask.status) && <button disabled={changing} onClick={() => { command('task.cancel', { taskId }).catch((error: unknown) => { setMessage(String(error)) }) }}><Icon name={cancelling ? 'spinner' : 'stop'} />{cancelling ? '正在取消…' : '取消任务'}</button>}
     </div>
     {selectedTask?.status === 'waiting' && questions.map(q => <section key={q.id} className="stack"><h2>{q.text}</h2>
       <Composer drafts={drafts} scope={sessionKey + q.id} reply disabled={busy} submit={async answer => {
@@ -91,7 +92,7 @@ function App(): React.JSX.Element {
     {taskId && (view.mode === 'assistant' ? timeline : view.mode === 'workbench' ?
       <details key={'events:' + sessionKey}><summary>执行记录 · {events.length}</summary>{timeline}</details> : null)}
     {message && <p role="alert">{message}</p>}
-    {!workspace ? <button className="primary" onClick={choose}>打开项目目录</button> :
+    {!workspace ? <button className="primary" onClick={choose}><Icon name="folder" />打开项目目录</button> :
       <Composer key={workspace} scope={workspace} drafts={drafts} submit={create} disabled={status.state !== 'ready' || submitting} />}
   </Shell>
 }

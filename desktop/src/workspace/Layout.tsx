@@ -1,3 +1,4 @@
+import { Icon } from './Icon'
 import { ThemePicker } from './Theme'
 import { useState } from 'react'
 import { preference } from './preferences'
@@ -13,7 +14,7 @@ export function useLayout(id: string) {
   const right = read('right',304)
   const save = (name: string, value: string) => { preference(name,value); update(revision+1) }
   const settings = <details className="settings">
-    <summary>布局</summary>
+    <summary><Icon name="layout" />布局</summary>
     <div className="stack card">
       <ThemePicker />
       <label>导航宽度 · {left}px<input type="range" min="200" max="360" value={left} onChange={e => save(id+'left',e.target.value)} /></label>

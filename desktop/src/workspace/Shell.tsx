@@ -1,3 +1,4 @@
+import { Icon } from './Icon'
 import { useLayout } from './Layout'
 import React, { useEffect, useState } from 'react'
 import { modes, labels, type Mode } from '../../shared/workspace-view'
@@ -73,13 +74,13 @@ export function Shell({ workspace, scope, mode, change, connection, navigation, 
   }, [change, drawer])
   return <div className="shell" style={{'--left':left+'px','--right':right+'px'} as React.CSSProperties} data-mode={mode} data-compact={compact} data-drawer={drawer}>
     <header className="bar row">
-      <button className="nav-toggle quiet" aria-label="任务导航" onClick={() => show(drawer === 'nav' ? null : 'nav')}>☰</button>
+      <button className="nav-toggle quiet" aria-label="任务导航" onClick={() => show(drawer === 'nav' ? null : 'nav')}><Icon name="menu" /></button>
       <strong className="brand"><i>A</i> Amp</strong>
       <div className="switch" role="group" aria-label="工作模式">{modes.map((item, i) =>
-        <button key={item} title={'Ctrl / ⌘ + ' + (i+1)} aria-pressed={mode === item} onClick={() => { show(null); change(item) }}>{labels[item]}</button>)}</div>
+        <button key={item} title={'Ctrl / ⌘ + ' + (i+1)} aria-pressed={mode === item} onClick={() => { show(null); change(item) }}><Icon name={item} />{labels[item]}</button>)}</div>
       <div className="push">{connection}</div>
       {settings}
-      <button className="info-toggle quiet" onClick={() => show(drawer === 'info' ? null : 'info')}>详情</button>
+      <button className="info-toggle quiet" onClick={() => show(drawer === 'info' ? null : 'info')}><Icon name="panel" />详情</button>
     </header>
     {drawer && <button aria-label="关闭侧栏" className="scrim" onClick={() => show(null)} />}
     <aside tabIndex={-1} className="nav stack" onClick={e => { if (e.target instanceof Element && e.target.closest('button')) show(null) }}>{navigation}</aside>

@@ -1,3 +1,4 @@
+import { Icon } from './Icon'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { Badge } from './Controls'
 import type { TaskSnapshot } from '../../shared/task-types'
@@ -37,7 +38,7 @@ export function Composer({ drafts, scope, reply, submit, disabled }: {
       onSelect={e => remember(e.currentTarget)}
       onChange={e => { remember(e.target); setText(e.target.value) }} />
     <div className="row"><small>{reply ? '回复当前问题' : '创建后可单独开始执行'}</small>
-      <button className="primary push" disabled={disabled || sending || !text.trim()}>{reply ? '提交回复' : '创建任务'}</button></div>
+      <button className="primary push" disabled={disabled || sending || !text.trim()}><Icon name={reply ? 'send' : 'plus'} />{reply ? '提交回复' : '创建任务'}</button></div>
   </form>
 }
 
@@ -47,9 +48,9 @@ export function Navigator({ workspace, choose, tasks, active, select }: {
   const [query, search] = useState('')
   return <>
     <small className="path" title={workspace}>工作区：{workspace || '未选择'}</small>
-    <button onClick={choose}>选择工作区</button>
+    <button onClick={choose}><Icon name="folder" />选择工作区</button>
     <h3>最近任务</h3>
-    <input type="search" aria-label="搜索任务" placeholder="搜索任务" value={query} onChange={e => search(e.target.value)} />
+    <div className="search-field"><Icon name="search" /><input type="search" aria-label="搜索任务" placeholder="搜索任务" value={query} onChange={e => search(e.target.value)} /></div>
     <div className="tasks">{tasks.filter(t => t.goal.toLowerCase().includes(query.trim().toLowerCase())).map(t =>
       <button key={t.id} aria-pressed={t.id === active} onClick={() => select(t.id)} title={t.goal}>
         <span>{t.goal}</span><Badge status={t.status} />

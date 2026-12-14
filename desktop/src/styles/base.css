@@ -27,7 +27,6 @@ img {max-width:100%}
 .stack {display:grid;gap:14px;align-content:start;grid-template-columns:minmax(0,1fr)}
 .push {margin-left:auto}
 .pill {display:inline-flex;align-items:center;gap:6px;padding:3px 9px;background:var(--bg);border-radius:16px;font-size:12px;font-weight:600}
-.pill:before {content:"";background:currentColor;width:6px;height:6px;border-radius:50%}
 .ready,.completed {color:var(--good)}
 .running {color:var(--accent)}
 .waiting {color:var(--warn)}
@@ -35,3 +34,8 @@ img {max-width:100%}
 .empty {text-align:center;padding:34px 18px;color:var(--muted)}
 .empty h2 {color:var(--ink);margin-bottom:6px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.icon {display:inline-block;width:17px;height:17px;vertical-align:-3.5px;margin-right:7px;flex:none;pointer-events:none}
+.pill .icon,.nav-toggle .icon {margin:0}
+.pill .icon {width:14px;height:14px}
+.icon.spinner {animation:spin 1s linear infinite}
+@keyframes spin {to{transform:rotate(360deg)}}

@@ -1,3 +1,4 @@
+import { Icon } from './Icon'
 import { useLayoutEffect, useState, useSyncExternalStore } from 'react'
 import { preference, storage } from './preferences'
 
@@ -20,7 +21,7 @@ export function ThemePicker() {
   useLayoutEffect(() => {
     document.documentElement.dataset.theme = resolved
   }, [resolved])
-  return <label className="theme-picker">界面主题
+  return <label className="theme-picker"><span><Icon name={dark && choice === 'system' || choice === 'dark' ? 'moon' : 'sun'} />界面主题</span>
     <select value={choice} onChange={event => {
       const value = event.target.value
       if (value === 'light' || value === 'dark' || value === 'system') {
