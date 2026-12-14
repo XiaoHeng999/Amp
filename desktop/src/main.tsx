@@ -88,7 +88,7 @@ function App(): React.JSX.Element {
     <Files session={session} view={view} workspace={workspace} open={inspect} />
     <Studio key={sessionKey} session={session} view={view} workspace={workspace} open={inspect} />
     {taskId && (view.mode === 'assistant' ? timeline : view.mode === 'workbench' ?
-      <details key={sessionKey}><summary>执行记录 · {events.length}</summary>{timeline}</details> : null)}
+      <details key={'events:' + sessionKey}><summary>执行记录 · {events.length}</summary>{timeline}</details> : null)}
     {message && <p role="alert">{message}</p>}
     {!workspace ? <button className="primary" onClick={choose}>打开项目目录</button> :
       <Composer key={workspace} scope={workspace} drafts={drafts} submit={create} disabled={status.state !== 'ready' || submitting} />}
