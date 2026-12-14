@@ -1,3 +1,4 @@
+import { selectWorkspace } from '../dist-electron/scripts/select-workspace.js'
 // Exercise real local Host queries, delaying one response to force an A → B → A race.
 import { _electron } from 'playwright-core'
 import assert from 'node:assert/strict'
@@ -20,8 +21,8 @@ try {
   const page = await app.firstWindow()
   page.setDefaultTimeout(8000)
   await page.getByText('Host 已连接').waitFor()
+  await selectWorkspace(app,page,workspace)
   const first = await page.evaluate(async root => {
-    localStorage.setItem('amp.workspace',root)
     localStorage.setItem('amp.layout.v1','invalid')
     const {taskId} = await window.amp.createTask(root,'第一项任务',crypto.randomUUID())
     await window.amp.createTask(root,'第二项任务',crypto.randomUUID())

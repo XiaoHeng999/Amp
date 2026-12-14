@@ -1,3 +1,4 @@
+import { selectWorkspace } from './select-workspace'
 import { _electron } from 'playwright-core'
 import assert from 'node:assert/strict'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
@@ -21,9 +22,7 @@ async function main(): Promise<void> {
     try {
       const page = await first.firstWindow()
       await page.getByRole('status').filter({ hasText: 'Host 已连接' }).waitFor({ timeout: 20000 })
-      await page.evaluate(value => { localStorage.setItem('amp.workspace', value) }, workspace)
-      await page.reload()
-      await page.getByText(`工作区：${workspace}`).waitFor()
+      await selectWorkspace(first,page,workspace)
       await page.getByLabel('目标').fill('打包重启恢复验收')
       await page.getByRole('button', { name: '创建任务' }).click()
       taskId = await page.locator('code').textContent({ timeout: 10000 }) ?? ''

@@ -37,7 +37,8 @@ function App(): React.JSX.Element {
   }
   const choose = () => {
     window.amp.chooseWorkspace().then(value => {
-      if (!value || value === workspace) return
+      if (!value) return
+      if (value === workspace) { setMessage(''); session.refresh(); return }
       storage.setItem('amp.workspace', value)
       setWorkspace(value)
       select('',value)

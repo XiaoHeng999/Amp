@@ -1,3 +1,4 @@
+import { selectWorkspace } from '../dist-electron/scripts/select-workspace.js'
 import { _electron } from 'playwright-core'
 import assert from 'node:assert/strict'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -19,12 +20,12 @@ try {
   const page = await app.firstWindow()
   page.setDefaultTimeout(8000)
   await page.getByText('Host 已连接').waitFor()
+  await selectWorkspace(app,page,workspace)
   await app.evaluate(({BrowserWindow}) => BrowserWindow.getAllWindows()[0].setContentSize(1366,850))
   const media = colorScheme => page.emulateMedia({colorScheme,reducedMotion:'reduce'})
   const expectTheme = value => page.locator('html[data-theme='+value+']').waitFor()
   writeFileSync(join(workspace,'schedule.txt'),'春季工作坊 · 14:00 开场')
   await page.evaluate(async ([root,content]) => {
-    localStorage.setItem('amp.workspace',root)
     const {taskId} = await window.amp.createTask(root,'fixture:write:schedule.txt:'+content,crypto.randomUUID())
     localStorage.setItem('amp.recentTaskId',taskId)
     await window.amp.sendCommand(root,'task.start',{taskId})

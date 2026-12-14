@@ -1,5 +1,5 @@
 import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
-import { realpathSync } from 'node:fs'
+import { Workspaces } from './workspaces'
 import path from 'node:path'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { randomBytes } from 'node:crypto'
@@ -17,46 +17,48 @@ function hostUrl(): string {
   if (status.state !== 'ready') throw new Error('Host is not ready')
   return status.health.url
 }
+let workspaces: Workspaces
 const hostToken = randomBytes(32).toString('hex')
 ipcMain.handle('amp:choose-workspace', async () => {
+  if (status.state !== 'ready') throw new Error('请等待 Host 连接后再选择工作区')
   const result = await dialog.showOpenDialog({ properties: ['openDirectory'] })
-  return result.canceled ? null : realpathSync(result.filePaths[0] ?? '')
+  return result.canceled || !result.filePaths[0] ? null : workspaces.select(result.filePaths[0])
 })
 ipcMain.handle('amp:create-task', async (_event, workspace: unknown, goal: unknown, requestId: unknown) => {
   if (typeof workspace !== 'string' || !workspace) throw new Error('Invalid workspace')
   if (typeof goal !== 'string' || !goal.trim() || goal.length > 10000 || typeof requestId !== 'string' || !requestId.trim() || requestId.length > 200) throw new Error('Invalid create request')
-  return createRemoteTask(hostUrl(), workspace, hostToken, goal, requestId)
+  return createRemoteTask(hostUrl(), workspaces.id(workspace), hostToken, goal, requestId)
 })
 ipcMain.handle('amp:get-task', async (_event, workspace: unknown, taskId: unknown) => {
   if (typeof workspace !== 'string' || !workspace) throw new Error('Invalid workspace')
   if (typeof taskId !== 'string' || !/^[0-9a-f-]{36}$/.test(taskId)) throw new Error('Invalid task ID')
-  return getRemoteTask(hostUrl(), workspace, hostToken, taskId)
+  return getRemoteTask(hostUrl(), workspaces.id(workspace), hostToken, taskId)
 })
 ipcMain.handle('amp:list-tasks', async (_event, workspace: unknown) => {
   if (typeof workspace !== 'string' || !workspace) throw new Error('Invalid workspace')
-  return listRemoteTasks(hostUrl(), workspace, hostToken)
+  return listRemoteTasks(hostUrl(), workspaces.id(workspace), hostToken)
 })
 ipcMain.handle('amp:get-events', async (_event, workspace: unknown, taskId: unknown, afterSeq: unknown) => {
   if (typeof workspace !== 'string' || !workspace) throw new Error('Invalid workspace')
   if (typeof taskId !== 'string' || !/^[0-9a-f-]{36}$/.test(taskId) || typeof afterSeq !== 'number' || !Number.isSafeInteger(afterSeq) || afterSeq < 0) throw new Error('Invalid event query')
-  return getRemoteEvents(hostUrl(), workspace, hostToken, taskId, afterSeq)
+  return getRemoteEvents(hostUrl(), workspaces.id(workspace), hostToken, taskId, afterSeq)
 })
-ipcMain.handle('amp:get-questions', async (_event, workspace: string, taskId: string) => getRemoteQuestions(hostUrl(), workspace, hostToken, taskId))
-ipcMain.handle('amp:get-action', async (_event, workspace: string, actionId: string) => getRemoteAction(hostUrl(), workspace, hostToken, actionId))
-ipcMain.handle('amp:get-action-preview', async (_event, workspace: string, actionId: string) => getRemoteActionPreview(hostUrl(), workspace, hostToken, actionId))
+ipcMain.handle('amp:get-questions', async (_event, workspace: string, taskId: string) => getRemoteQuestions(hostUrl(), workspaces.id(workspace), hostToken, taskId))
+ipcMain.handle('amp:get-action', async (_event, workspace: string, actionId: string) => getRemoteAction(hostUrl(), workspaces.id(workspace), hostToken, actionId))
+ipcMain.handle('amp:get-action-preview', async (_event, workspace: string, actionId: string) => getRemoteActionPreview(hostUrl(), workspaces.id(workspace), hostToken, actionId))
 ipcMain.handle('amp:send-command', async (_event, workspace: unknown, command: unknown, fields: unknown) => {
   if (typeof workspace !== 'string' || !workspace || typeof command !== 'string' || !['task.start', 'task.cancel', 'task.reply', 'action.approve', 'action.reject'].includes(command) || typeof fields !== 'object' || fields === null || Array.isArray(fields) || !Object.values(fields).every(value => typeof value === 'string')) throw new Error('Invalid command')
-  return sendRemoteCommand(hostUrl(), workspace, hostToken, command, fields as Record<string, string>)
+  return sendRemoteCommand(hostUrl(), workspaces.id(workspace), hostToken, command, fields as Record<string, string>)
 })
-ipcMain.handle('amp:list-artifacts', async (_event, workspace: string, taskId: string) => listRemoteArtifacts(hostUrl(), workspace, hostToken, taskId))
-ipcMain.handle('amp:list-previews', async (_event, workspace: string, taskId: string) => listRemotePreviews(hostUrl(), workspace, hostToken, taskId))
+ipcMain.handle('amp:list-artifacts', async (_event, workspace: string, taskId: string) => listRemoteArtifacts(hostUrl(), workspaces.id(workspace), hostToken, taskId))
+ipcMain.handle('amp:list-previews', async (_event, workspace: string, taskId: string) => listRemotePreviews(hostUrl(), workspaces.id(workspace), hostToken, taskId))
 ipcMain.handle('amp:get-preview-image', async (_event, workspace: unknown, jobId: unknown) => {
   if (typeof workspace !== 'string' || !workspace || typeof jobId !== 'string' || !/^[0-9a-f-]{36}$/.test(jobId)) throw new Error('Invalid preview image request')
-  return getRemotePreviewImage(hostUrl(), workspace, hostToken, jobId)
+  return getRemotePreviewImage(hostUrl(), workspaces.id(workspace), hostToken, jobId)
 })
 ipcMain.handle('amp:open-preview-project', async (_event, workspace: unknown, jobId: unknown) => {
   if (typeof workspace !== 'string' || !workspace || typeof jobId !== 'string' || !/^[0-9a-f-]{36}$/.test(jobId)) throw new Error('Invalid preview project request')
-  const project = await getRemotePreviewProject(hostUrl(), workspace, hostToken, jobId)
+  const project = await getRemotePreviewProject(hostUrl(), workspaces.id(workspace), hostToken, jobId)
   const dir = path.join(app.getPath('userData'), 'previews', jobId)
   await mkdir(dir, { recursive: true })
   const target = path.join(dir, `scene-v${project.projectVersion}.blend`)
@@ -64,13 +66,13 @@ ipcMain.handle('amp:open-preview-project', async (_event, workspace: unknown, jo
   const failure = await shell.openPath(target)
   if (failure) throw new Error(failure)
 })
-ipcMain.handle('amp:list-test-reports', async (_event, workspace: string, taskId: string) => listRemoteTestReports(hostUrl(), workspace, hostToken, taskId))
-ipcMain.handle('amp:list-browser-results', async (_event, workspace: string, taskId: string) => listRemoteBrowserResults(hostUrl(), workspace, hostToken, taskId))
-ipcMain.handle('amp:list-cua-observations', async (_event, workspace: string, taskId: string) => listRemoteCuaObservations(hostUrl(), workspace, hostToken, taskId))
-ipcMain.handle('amp:list-pcb-deliveries', async (_event, workspace: string, taskId: string) => listRemotePcbDeliveries(hostUrl(), workspace, hostToken, taskId))
+ipcMain.handle('amp:list-test-reports', async (_event, workspace: string, taskId: string) => listRemoteTestReports(hostUrl(), workspaces.id(workspace), hostToken, taskId))
+ipcMain.handle('amp:list-browser-results', async (_event, workspace: string, taskId: string) => listRemoteBrowserResults(hostUrl(), workspaces.id(workspace), hostToken, taskId))
+ipcMain.handle('amp:list-cua-observations', async (_event, workspace: string, taskId: string) => listRemoteCuaObservations(hostUrl(), workspaces.id(workspace), hostToken, taskId))
+ipcMain.handle('amp:list-pcb-deliveries', async (_event, workspace: string, taskId: string) => listRemotePcbDeliveries(hostUrl(), workspaces.id(workspace), hostToken, taskId))
 ipcMain.handle('amp:open-pcb-project', async (_event, workspace: unknown, deliveryId: unknown) => {
   if (typeof workspace !== 'string' || !workspace || typeof deliveryId !== 'string' || !/^[0-9a-f-]{36}$/.test(deliveryId)) throw new Error('Invalid PCB delivery request')
-  const delivery = await getRemotePcbDelivery(hostUrl(), workspace, hostToken, deliveryId)
+  const delivery = await getRemotePcbDelivery(hostUrl(), workspaces.id(workspace), hostToken, deliveryId)
   const dir = path.join(app.getPath('userData'), 'pcb-deliveries', deliveryId)
   await mkdir(dir, { recursive: true })
   for (const file of delivery.files) {
@@ -85,10 +87,10 @@ ipcMain.handle('amp:open-pcb-project', async (_event, workspace: unknown, delive
   const failure = await shell.openPath(path.join(dir, board.name))
   if (failure) throw new Error(failure)
 })
-ipcMain.handle('amp:get-artifact', async (_event, workspace: string, artifactId: string) => getRemoteArtifact(hostUrl(), workspace, hostToken, artifactId))
+ipcMain.handle('amp:get-artifact', async (_event, workspace: string, artifactId: string) => getRemoteArtifact(hostUrl(), workspaces.id(workspace), hostToken, artifactId))
 ipcMain.handle('amp:open-artifact', async (_event, workspace: unknown, artifactId: unknown) => {
   if (typeof workspace !== 'string' || !workspace || typeof artifactId !== 'string' || !/^[0-9a-f-]{36}$/.test(artifactId)) throw new Error('Invalid artifact request')
-  const file = await getRemoteArtifactFile(hostUrl(), workspace, hostToken, artifactId)
+  const file = await getRemoteArtifactFile(hostUrl(), workspaces.id(workspace), hostToken, artifactId)
   const dir = path.join(app.getPath('userData'), 'artifacts', artifactId)
   await mkdir(dir, { recursive: true })
   const target = path.join(dir, path.basename(file.name))
@@ -101,7 +103,8 @@ let host: ChildProcess | undefined
 
 async function createWindow(): Promise<void> {
   await mkdir(app.getPath('userData'), { recursive: true })
-  host = launchHost({ executable: process.execPath, entry: hostEntry({ isPackaged: app.isPackaged, resourcesPath: process.resourcesPath, mainDir: __dirname }), dataDir: app.getPath('userData'), token: hostToken, workspaceRoot: app.getPath('home') })
+  host = launchHost({ executable: process.execPath, entry: hostEntry({ isPackaged: app.isPackaged, resourcesPath: process.resourcesPath, mainDir: __dirname }), dataDir: app.getPath('userData'), token: hostToken, desktopWorkspaces: true })
+  workspaces = new Workspaces(host,app.getPath('userData'))
   delete process.env.DEEPSEEK_API_KEY
   host.on('error', (error: Error) => { console.error('Host 启动失败', error) })
   host.stdout?.on('data', (chunk: Buffer) => { console.log(chunk.toString()) })
@@ -124,7 +127,11 @@ async function createWindow(): Promise<void> {
   host.once('exit', () => {
     if (!quitting && status.state === 'ready') publish({ state: 'failed', message: 'Host 已退出，请重启应用' })
   })
-  waitForHost(host).then(health => { publish({ state: 'ready', health }) }).catch((error: unknown) => {
+  waitForHost(host).then(async health => {
+    await workspaces.restore()
+    if (host?.exitCode !== null || host.signalCode !== null) throw new Error('Host 已退出')
+    publish({ state: 'ready', health })
+  }).catch((error: unknown) => {
     publish({ state: 'failed', message: String(error) })
     host?.kill()
   })
@@ -158,5 +165,5 @@ app.on('before-quit', (event) => {
 
 ipcMain.handle('amp:get-pending', (_event, workspace: unknown, taskId: unknown) => {
   if (typeof workspace !== 'string' || !workspace || typeof taskId !== 'string' || !/^[0-9a-f-]{36}$/.test(taskId)) throw new Error('Invalid pending query')
-  return getRemotePending(hostUrl(), workspace, hostToken, taskId)
+  return getRemotePending(hostUrl(), workspaces.id(workspace), hostToken, taskId)
 })

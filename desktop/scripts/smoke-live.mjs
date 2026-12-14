@@ -1,8 +1,9 @@
+import { selectWorkspace } from '../dist-electron/scripts/select-workspace.js'
 // Explicitly invoked paid test. No credentials, screenshots or model text in the report.
 import { _electron } from 'playwright-core'
 import assert from 'node:assert/strict'
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { homedir, tmpdir } from 'node:os'
+import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { setTimeout as delay } from 'node:timers/promises'
@@ -10,7 +11,7 @@ import { setTimeout as delay } from 'node:timers/promises'
 const out = process.env.AMP_EVAL_EVIDENCE
 if (!out || !process.env.DEEPSEEK_API_KEY) { console.error('BLOCKED: missing evidence directory or credential'); process.exit(2) }
 const root = mkdtempSync(join(tmpdir(),'amp-live-profile-'))
-const workspace = mkdtempSync(join(homedir(),'.amp-live-work-'))
+const workspace = mkdtempSync(join(process.env.AMP_TEST_WORKSPACE_PARENT || tmpdir(),'Amp 中文项目-'))
 const report = { model:'deepseek-flash', status:'FAIL', stage:'launch' }
 let db, app
 try {
@@ -21,9 +22,9 @@ try {
   const page = await app.firstWindow()
   const button = name => page.getByRole('button',{name,exact:true})
   await page.getByText('Host 已连接').waitFor()
+  await selectWorkspace(app,page,workspace)
   db = new DatabaseSync(join(root,'amp.sqlite'),{readOnly:true})
   db.exec('PRAGMA busy_timeout=3000')
-  await page.evaluate(w => localStorage.setItem('amp.workspace',w),workspace)
   await page.reload()
   const create = async goal => {
     await page.getByLabel('目标',{exact:true}).fill(goal)

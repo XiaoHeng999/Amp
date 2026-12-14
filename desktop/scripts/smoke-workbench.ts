@@ -1,7 +1,8 @@
+import { selectWorkspace } from './select-workspace'
 import { _electron } from 'playwright-core'
 import assert from 'node:assert/strict'
 import { mkdtemp, rm, readFile, writeFile } from 'node:fs/promises'
-import { homedir, tmpdir } from 'node:os'
+import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 
@@ -11,7 +12,7 @@ async function main(): Promise<void> {
   const fault = process.argv[4] === '--fault'
   if (!executable || !reportPath) throw new Error('Usage: smoke-workbench <executable> <report.json>')
   const dir = await mkdtemp(path.join(tmpdir(), 'amp-workbench-'))
-  const workspace = await mkdtemp(path.join(homedir(), '.amp-workbench-'))
+  const workspace = await mkdtemp(path.join(process.env.AMP_TEST_WORKSPACE_PARENT || tmpdir(), 'Amp 文件审批-'))
   const profile = path.join(dir, 'profile')
   const args = [`--user-data-dir=${profile}`, ...(process.platform === 'linux' ? ['--no-sandbox'] : [])]
   const report: Record<string, unknown> = { executable, mode: fault ? 'write-fault-recovery' : 'pending-approval-restart', passed: false }
@@ -22,9 +23,7 @@ async function main(): Promise<void> {
     try {
       const page = await first.firstWindow()
       await page.getByRole('status').filter({ hasText: 'Host 已连接' }).waitFor({ timeout: 20000 })
-      await page.evaluate(value => { localStorage.setItem('amp.workspace', value) }, workspace)
-      await page.reload()
-      await page.getByText(`工作区：${workspace}`).waitFor()
+      await selectWorkspace(first,page,workspace)
       await page.getByLabel('目标').fill(`fixture:write:result.txt:${Buffer.from('approved').toString('base64')}`)
       await page.getByRole('button', { name: '创建任务' }).click()
       taskId = await page.locator('code').first().textContent() ?? ''

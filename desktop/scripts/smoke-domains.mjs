@@ -1,3 +1,4 @@
+import { selectWorkspace } from '../dist-electron/scripts/select-workspace.js'
 import { preview } from 'vite'
 import { execFileSync } from 'node:child_process'
 import { createPreviewJob, runPreviewJob } from '../../host/dist/src/domains/preview-jobs.js'
@@ -63,8 +64,8 @@ try {
   const page = await app.firstWindow()
   page.setDefaultTimeout(10000)
   await page.getByText('Host 已连接').waitFor()
-  await page.evaluate(({ dir, taskId }) => {
-    localStorage.setItem('amp.workspace', dir)
+  await selectWorkspace(app,page,dir)
+  await page.evaluate(({ taskId }) => {
     localStorage.setItem('amp.recentTaskId', taskId)
   }, { dir, taskId })
   await page.reload()
