@@ -6,8 +6,8 @@ interface Operation { name: Command; version: number; checking: boolean }
 
 export function useCommands(workspace: string, taskId: string, session: Session) {
   const scope = JSON.stringify([workspace, taskId])
-  const active = useRef(scope)
-  active.current = scope
+  const active = useRef(session.generation)
+  active.current = session.generation
   const inflight = useRef(new Map<string, Operation>())
   const [, update] = useState(0)
   const [failure, fail] = useState({ scope: '', message: '' })
@@ -18,7 +18,7 @@ export function useCommands(workspace: string, taskId: string, session: Session)
     return op && (!op.checking || !task || task.version <= op.version) ? op : undefined
   }
   const command = async (name: Command, fields: Record<string,string>) => {
-    if (!task || active.current !== scope || locked('task.cancel')) return false
+    if (!task || active.current !== session.generation || locked('task.cancel')) return false
     if (name !== 'task.cancel' && locked('task.start')) return false
     if (name !== 'task.cancel' && name !== 'task.start' && !session.verified) return false
     const entry = { name, version: task.version, checking: false }
@@ -30,11 +30,16 @@ export function useCommands(workspace: string, taskId: string, session: Session)
       entry.checking = true
       return true
     } catch (error) {
-      inflight.current.delete(key(name))
-      if (active.current === scope) fail({scope, message:'命令结果待核实，请检查当前状态。' + String(error)})
+      // A failed transport may still have delivered the command. Reconcile before unlocking.
+      try {
+        const latest = await window.amp.getTask(workspace,taskId)
+        if (latest?.version === task.version) inflight.current.delete(key(name))
+        else entry.checking = true
+      } catch { entry.checking = true }
+      if (active.current === session.generation) fail({scope, message:'命令结果待核实，请检查当前状态。' + String(error)})
       return false
     } finally {
-      if (active.current === scope) session.refresh()
+      if (active.current === session.generation) session.refresh()
       update(n => n+1)
     }
   }

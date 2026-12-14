@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { HostStatus } from '../../shared/host-status'
 import { mergeEvents } from '../../shared/event-feed'
 import type { TaskEvent, TaskSnapshot } from '../../shared/task-types'
@@ -40,8 +40,9 @@ function useResource<T>(key: string, read: () => Promise<T>, interval = 0) {
 export function useSession(workspace: string, taskId: string, ready: boolean) {
   const api = window.amp
   const list = useResource(ready ? workspace : '', () => api.listTasks(workspace), 1500)
-  const key = ready && workspace && taskId ? JSON.stringify([workspace, taskId]) : ''
-  const task = useResource(key, async () => {
+  const generation = useMemo(() => crypto.randomUUID(), [workspace, taskId, ready])
+  const key = ready && workspace && taskId ? generation : ''
+  const task = useResource(ready ? key : '', async () => {
     const value = await api.getTask(workspace, taskId)
     if (!value || value.workspace !== workspace || value.id !== taskId) throw new Error('任务不可用')
     return value
@@ -69,7 +70,8 @@ export function useSession(workspace: string, taskId: string, ready: boolean) {
     return () => { active = false; window.clearTimeout(timer) }
   }, [key])
   const events = key && feed.key === key ? feed.items : []
-  const selectedTask: TaskSnapshot | undefined = task.data
+  const listed = list.data?.find(t => t.id === taskId && t.workspace === workspace)
+  const selectedTask: TaskSnapshot | undefined = task.data && listed && listed.version > task.data.version ? listed : task.data
   const version = selectedTask ? key + ':' + selectedTask.version : ''
   const review = useResource(version, async () => {
     const refs = await api.getPending(workspace, taskId)
@@ -87,8 +89,9 @@ export function useSession(workspace: string, taskId: string, ready: boolean) {
   const browser = useResource(version, () => api.listBrowserResults(workspace, taskId))
   const windows = useResource(version, () => api.listCuaObservations(workspace, taskId))
   const boards = useResource(version, () => api.listPcbDeliveries(workspace, taskId))
-  const errors = [list, task, review, artifacts, jobs, reports, browser, windows, boards].flatMap(r => r.error ? [{ message: r.error, retry: r.retry }] : [])
-  return { selectedTask, tasks: list.data ?? [], events, latestEvent: events.at(-1), errors,
+  const resources = { 任务列表:list, 任务:task, 待处理操作:review, 成果:artifacts, 预览:jobs, 测试报告:reports, 浏览器:browser, 截图:windows, 工程:boards }
+  const errors = Object.entries(resources).flatMap(([name,r]) => r.error ? [{ message: name + ' · ' + r.error, retry: r.retry }] : [])
+  return { generation, selectedTask, tasks: list.data ?? [], events, latestEvent: events.at(-1), errors,
     syncError: feed.key === key ? feed.error : '', refresh: () => { task.retry(); list.retry() },
     questions: review.data?.questions ?? [], action: review.data?.action,
     verified: Boolean(ready && !task.error && review.data), artifacts: artifacts.data ?? [], previewJobs: jobs.data ?? [],

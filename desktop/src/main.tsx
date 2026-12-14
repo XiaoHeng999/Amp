@@ -26,6 +26,7 @@ function App(): React.JSX.Element {
   const { command, busy, changing, cancelling, failure } = useCommands(workspace, taskId, session)
   React.useEffect(() => { preference(sessionKey,view.mode) }, [sessionKey,view.mode])
   const select = (id: string, root = workspace) => {
+    setMessage('')
     dispatch({mode:preferredMode(root,id)})
     dispatch({clear: true})
     setTaskId(id)
@@ -40,16 +41,16 @@ function App(): React.JSX.Element {
       select('',value)
     }).catch((error: unknown) => setMessage(String(error)))
   }
-  const active = React.useRef(sessionKey)
-  active.current = sessionKey
+  const active = React.useRef(session.generation)
+  active.current = session.generation
   const create = async (goal: string) => {
     setSubmitting(true)
     setMessage('')
     try {
       const result = await window.amp.createTask(workspace, goal, crypto.randomUUID())
-      if (active.current === sessionKey) select(result.taskId)
+      if (active.current === session.generation) select(result.taskId)
       return true
-    } catch (error) { setMessage(String(error)); return false }
+    } catch (error) { if (active.current === session.generation) setMessage(String(error)); return false }
     finally { setSubmitting(false) }
   }
   const inspect = (open: Selection) => {
@@ -84,7 +85,7 @@ function App(): React.JSX.Element {
         inspect={() => dispatch({mode:'workbench'})} respond={choice => {
           command(choice, { actionId: action.actionId }).catch(console.error)
         }} /> : action.status === 'pending' && <button onClick={() => dispatch({clear:true})}>返回待审批提案</button>)}
-    {view.selection.kind !== 'task' && <button onClick={() => dispatch({clear:true})}>返回当前任务</button>}
+    {view.selection.kind !== 'task' && action?.status !== 'pending' && <button onClick={() => dispatch({clear:true})}>返回当前任务</button>}
     <Files session={session} view={view} workspace={workspace} open={inspect} />
     <Studio key={sessionKey} session={session} view={view} workspace={workspace} open={inspect} />
     {taskId && (view.mode === 'assistant' ? timeline : view.mode === 'workbench' ?
