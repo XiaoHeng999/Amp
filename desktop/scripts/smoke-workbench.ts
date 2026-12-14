@@ -27,7 +27,7 @@ async function main(): Promise<void> {
       await page.getByText(`工作区：${workspace}`).waitFor()
       await page.getByLabel('目标').fill(`fixture:write:result.txt:${Buffer.from('approved').toString('base64')}`)
       await page.getByRole('button', { name: '创建任务' }).click()
-      taskId = await page.locator('code').first().innerText()
+      taskId = await page.locator('code').first().textContent() ?? ''
       await page.getByRole('button', { name: '开始任务' }).click()
       await page.getByRole('button', { name: '批准' }).waitFor({ timeout: 15000 })
       const db = new DatabaseSync(path.join(profile, 'amp.sqlite'))

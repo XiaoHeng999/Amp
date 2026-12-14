@@ -30,3 +30,13 @@
 .composer textarea {background:transparent;border:0;outline:none;padding:4px}
 .surface h1 {max-height:4.8em;overflow:auto;max-width:100%}
 .surface code {font-size:11px;color:var(--muted)}
+.feed {margin:0;padding:0 0 0 20px;border-left:2px solid var(--line);list-style:none;max-height:28vh;overflow:auto;white-space:pre-wrap}
+.feed li {padding:5px 0}
+.feed li::before {content:"•";color:var(--accent);margin-left:-16px;margin-right:10px}
+summary {cursor:pointer;color:var(--muted)}
+details pre {max-height:32vh}
+.comparison {display:grid;gap:8px;max-height:43vh;overflow:auto}
+.comparison>div {min-width:0}
+.comparison pre {padding:10px 12px;border-radius:7px;background:color-mix(in srgb,currentColor 8%,var(--panel));color:var(--bad);white-space:pre-wrap}
+.comparison>div:last-child pre {color:var(--good)}
+@media(min-width:1024px){.comparison.split {grid-template-columns:repeat(2,minmax(0,1fr))}}

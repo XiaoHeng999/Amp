@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { parseCreateResult, parseEvents, parseTask, type ActionView, type ArtifactDetail, type ArtifactView, type BrowserResultView, type CodingTestReportView, type CreateResult, type CuaObservationView, type PcbDeliveryView, type PreviewJobView, type TaskEvent, type TaskSnapshot, type WaitingQuestion } from '../shared/task-types'
 
 async function requestHost(url: string, workspace: string, token: string, path: string, init?: RequestInit): Promise<unknown> {
@@ -60,6 +61,12 @@ export async function getRemoteAction(url: string, workspace: string, token: str
   const original = object(item.original)
   const proposed = object(item.proposed)
   if (typeof item.actionId !== 'string' || typeof item.taskId !== 'string' || typeof item.target !== 'string' || typeof item.status !== 'string' || typeof item.attemptCount !== 'number' || !(item.result === null || typeof item.result === 'string') || typeof original.kind !== 'string' || typeof original.digest !== 'string' || !(original.base64 === null || typeof original.base64 === 'string') || typeof proposed.digest !== 'string' || !(proposed.base64 === null || typeof proposed.base64 === 'string')) throw new Error('Invalid action')
+  if (item.status === 'pending') {
+    const digest = (value: string) => createHash('sha256').update('bytes\0').update(Buffer.from(value, 'base64')).digest('hex')
+    const originalDigest = original.kind === 'missing' && original.base64 === null ? createHash('sha256').update('missing').digest('hex')
+      : original.kind === 'bytes' && typeof original.base64 === 'string' ? digest(original.base64) : null
+    if (originalDigest !== original.digest || typeof proposed.base64 !== 'string' || digest(proposed.base64) !== proposed.digest) throw new Error('审批快照校验失败')
+  }
   return { actionId: item.actionId, taskId: item.taskId, target: item.target, status: item.status, result: item.result, attemptCount: item.attemptCount, original: { kind: original.kind, digest: original.digest, base64: original.base64 }, proposed: { digest: proposed.digest, base64: proposed.base64 } }
 }
 

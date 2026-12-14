@@ -26,7 +26,7 @@ async function main(): Promise<void> {
       await page.getByText(`工作区：${workspace}`).waitFor()
       await page.getByLabel('目标').fill('打包重启恢复验收')
       await page.getByRole('button', { name: '创建任务' }).click()
-      taskId = await page.locator('code').innerText({ timeout: 10000 })
+      taskId = await page.locator('code').textContent({ timeout: 10000 }) ?? ''
       const event = page.getByText('最新事件 #1：', { exact: false })
       await event.waitFor({ timeout: 10000 })
       eventText = await event.innerText()
@@ -35,7 +35,7 @@ async function main(): Promise<void> {
     try {
       const page = await second.firstWindow()
       await page.getByRole('status').filter({ hasText: 'Host 已连接' }).waitFor({ timeout: 20000 })
-      assert.equal(await page.locator('code').innerText({ timeout: 10000 }), taskId)
+      assert.equal(await page.locator('code').textContent({ timeout: 10000 }) ?? '', taskId)
       await page.getByText(eventText).waitFor({ timeout: 10000 })
     } finally { await second.close() }
     const db = new DatabaseSync(path.join(profile, 'amp.sqlite'))

@@ -79,8 +79,7 @@ export function useSession(workspace: string, taskId: string, ready: boolean) {
     const action = id ? await api.getAction(workspace, id) : null
     if (id && (!action || action.taskId !== taskId || action.actionId !== id)) throw new Error('无法核实提案')
     const pending = action?.status === 'pending' && refs.actionIds.includes(action.actionId)
-    const preview = pending ? await api.getActionPreview(workspace, action.actionId) : ''
-    return { questions: questions.filter(q => refs.questionIds.includes(q.id)), action: action?.status === 'pending' && !pending ? null : action, preview }
+    return { questions: questions.filter(q => refs.questionIds.includes(q.id)), action: action?.status === 'pending' && !pending ? null : action }
   })
   const artifacts = useResource(version, () => api.listArtifacts(workspace, taskId))
   const jobs = useResource(key, () => api.listPreviews(workspace, taskId), 3000)
@@ -91,7 +90,7 @@ export function useSession(workspace: string, taskId: string, ready: boolean) {
   const errors = [list, task, review, artifacts, jobs, reports, browser, windows, boards].flatMap(r => r.error ? [{ message: r.error, retry: r.retry }] : [])
   return { selectedTask, tasks: list.data ?? [], events, latestEvent: events.at(-1), errors,
     syncError: feed.key === key ? feed.error : '', refresh: () => { task.retry(); list.retry() },
-    questions: review.data?.questions ?? [], action: review.data?.action, preview: review.data?.preview ?? '',
+    questions: review.data?.questions ?? [], action: review.data?.action,
     verified: Boolean(ready && !task.error && review.data), artifacts: artifacts.data ?? [], previewJobs: jobs.data ?? [],
     testReports: reports.data ?? [], browserResults: browser.data ?? [], cuaObservations: windows.data ?? [], pcbDeliveries: boards.data ?? [] }
 }
