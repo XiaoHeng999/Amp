@@ -16,7 +16,7 @@ interface ShellProps {
 
 export function Shell({ workspace, scope, mode, change, connection, navigation, inspector, children }: ShellProps) {
   const layoutId = JSON.stringify([workspace,mode])
-  const { left, right, settings, save } = useLayout(layoutId)
+  const { left, right, settings, save, compact } = useLayout(layoutId)
   const surface = React.useRef<HTMLElement>(null)
   const offsets = React.useRef(new Map<string, number>())
   React.useLayoutEffect(() => {
@@ -71,7 +71,7 @@ export function Shell({ workspace, scope, mode, change, connection, navigation, 
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
   }, [change, drawer])
-  return <div className="shell" style={{'--left':left+'px','--right':right+'px'} as React.CSSProperties} data-mode={mode} data-drawer={drawer}>
+  return <div className="shell" style={{'--left':left+'px','--right':right+'px'} as React.CSSProperties} data-mode={mode} data-compact={compact} data-drawer={drawer}>
     <header className="bar row">
       <button className="nav-toggle quiet" aria-label="任务导航" onClick={() => show(drawer === 'nav' ? null : 'nav')}>☰</button>
       <strong className="brand"><i>A</i> Amp</strong>
