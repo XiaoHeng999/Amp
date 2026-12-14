@@ -1,3 +1,4 @@
+import './styles/base.css'
 import React, { useEffect, useState } from 'react'
 import { useHost, useSession } from './session/useSession'
 import type { ArtifactDetail } from '../shared/task-types'
