@@ -38,7 +38,7 @@ export function Composer({ drafts, scope, reply, submit, disabled }: {
       onSelect={e => remember(e.currentTarget)}
       onChange={e => { remember(e.target); setText(e.target.value) }} />
     <div className="row"><small>{reply ? '回复当前问题' : '创建后可单独开始执行'}</small>
-      <button className="primary push" disabled={disabled || sending || !text.trim()}><Icon name={reply ? 'send' : 'plus'} />{reply ? '提交回复' : '创建任务'}</button></div>
+      <button className="primary push" disabled={disabled || sending || !text.trim()}><Icon name={sending ? 'spinner' : reply ? 'send' : 'plus'} />{sending ? '提交中…' : reply ? '提交回复' : '创建任务'}</button></div>
   </form>
 }
 

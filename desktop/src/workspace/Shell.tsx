@@ -46,6 +46,9 @@ export function Shell({ workspace, scope, mode, change, connection, navigation, 
     return () => { opener.current?.focus() }
   }, [drawer])
   useEffect(() => {
+    const outside = (event: PointerEvent) => {
+      if (event.target instanceof Element && !event.target.closest('.settings')) document.querySelector('.settings')?.removeAttribute('open')
+    }
     const key = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         show(null)
@@ -70,7 +73,11 @@ export function Shell({ workspace, scope, mode, change, connection, navigation, 
       if (next) { event.preventDefault(); show(null); change(next) }
     }
     window.addEventListener('keydown', key)
-    return () => window.removeEventListener('keydown', key)
+    window.addEventListener('pointerdown', outside)
+    return () => {
+      window.removeEventListener('pointerdown', outside)
+      window.removeEventListener('keydown', key)
+    }
   }, [change, drawer])
   return <div className="shell" style={{'--left':left+'px','--right':right+'px'} as React.CSSProperties} data-mode={mode} data-compact={compact} data-drawer={drawer}>
     <header className="bar row">

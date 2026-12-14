@@ -19,12 +19,12 @@ function App(): React.JSX.Element {
   const [workspace, setWorkspace] = useState(() => storage.getItem('amp.workspace') ?? '')
   const [taskId, setTaskId] = useState(() => readRecentTaskId(storage) ?? '')
   const [message, setMessage] = useState('')
-  const [submitting, setSubmitting] = useState(false)
+  const [creating, setCreating] = useState<Set<string>>(() => new Set())
   const [view, dispatch] = React.useReducer(reduceView, { mode: preferredMode(workspace,taskId), selection: { kind: 'task' } })
   const session = useSession(workspace, taskId, status.state === 'ready')
   const { tasks, selectedTask, questions, action, events, errors } = session
   const sessionKey = JSON.stringify([workspace, taskId])
-  const { command, busy, changing, cancelling, failure } = useCommands(workspace, taskId, session)
+  const { command, busy, changing, cancelling, failure, progress, verify } = useCommands(workspace, taskId, session)
   React.useEffect(() => { preference(sessionKey,view.mode) }, [sessionKey,view.mode])
   const select = (id: string, root = workspace) => {
     setMessage('')
@@ -45,14 +45,14 @@ function App(): React.JSX.Element {
   const active = React.useRef(session.generation)
   active.current = session.generation
   const create = async (goal: string) => {
-    setSubmitting(true)
+    setCreating(old => new Set(old).add(workspace))
     setMessage('')
     try {
       const result = await window.amp.createTask(workspace, goal, crypto.randomUUID())
       if (active.current === session.generation) select(result.taskId)
       return true
     } catch (error) { if (active.current === session.generation) setMessage(String(error)); return false }
-    finally { setSubmitting(false) }
+    finally { setCreating(old => { const next = new Set(old); next.delete(workspace); return next }) }
   }
   const inspect = (open: Selection) => {
     dispatch({open})
@@ -67,6 +67,8 @@ function App(): React.JSX.Element {
     {action && <><h3>本次操作</h3><p>{action.target}</p><small>已尝试写入 {action.attemptCount} 次</small></>}
     {view.mode === 'studio' && timeline}
   </>}>
+    {verify && <div role="alert" className="row">操作结果尚未确认<button onClick={verify}>重新核实状态</button></div>}
+    {progress && <p className="progress" role="status"><Icon name="spinner" />{progress}</p>}
     {failure && <p role="alert">{failure}</p>}
     {errors.map((e,i) => <InlineError key={i} {...e} />)}
     {!taskId && <div className="welcome"><span aria-hidden="true">{workspace ? '✨' : '👋'}</span><Empty title={workspace ? '从一个目标开始' : '选择工作区开始创作'}>在这里查看任务进度、审阅提案和管理成果。</Empty></div>}
@@ -93,7 +95,7 @@ function App(): React.JSX.Element {
       <details key={'events:' + sessionKey}><summary>执行记录 · {events.length}</summary>{timeline}</details> : null)}
     {message && <p role="alert">{message}</p>}
     {!workspace ? <button className="primary" onClick={choose}><Icon name="folder" />打开项目目录</button> :
-      <Composer key={workspace} scope={workspace} drafts={drafts} submit={create} disabled={status.state !== 'ready' || submitting} />}
+      <Composer key={workspace} scope={workspace} drafts={drafts} submit={create} disabled={status.state !== 'ready' || creating.has(workspace)} />}
   </Shell>
 }
 

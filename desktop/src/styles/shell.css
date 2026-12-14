@@ -96,3 +96,4 @@ body {overflow:hidden}
 .switch button[aria-pressed=true] {box-shadow:inset 0 0 0 1px var(--line),var(--shadow)}
 .comparison small {display:block;margin-bottom:5px}
 .comparison pre {padding:14px}
+.progress {color:var(--accent);background:var(--soft);padding:8px 12px;border-radius:9px;font-weight:550}
