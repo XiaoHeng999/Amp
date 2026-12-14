@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import type { ArtifactDetail } from '../../shared/task-types'
 import type { Selection, View } from '../../shared/workspace-view'
 import type { Session } from '../session/useSession'
-import { Compare, decodeText } from './Review'
+import { useSnapshotText } from './useSnapshotText'
+import { Compare } from './Review'
 import { Empty, InlineError } from './Controls'
 
 export interface Resources {
@@ -25,11 +26,11 @@ function Artifact({ id, workspace, session, view }: Omit<Resources,'open'> & {id
     }).catch(() => { if (active) fail('成果读取失败') })
     return () => { active = false }
   }, [workspace, taskId, id, attempt])
+  const snapshot = useSnapshotText(detail?.original.base64 ?? '',detail?.actual.base64)
   if (error) return <InlineError message={error} retry={() => { fail(''); retry(n => n+1) }} />
-  if (!detail) return <p>正在加载成果…</p>
-  let before, after
-  try { before = decodeText(detail.original.base64 ?? ''); after = decodeText(detail.actual.base64) }
-  catch { return <Empty title="此文件无法按 UTF-8 预览" /> }
+  if (!detail || snapshot === undefined) return <p>正在加载成果…</p>
+  if (!snapshot) return <Empty title="此文件无法按 UTF-8 预览" />
+  const {before,after} = snapshot
   return <section className="stack card">
     <h2>历史版本 {detail.version} · {detail.target}</h2>
     <Compare before={before} after={after} split={view.mode !== 'assistant'} missing={detail.original.kind === 'missing'}/>

@@ -37,7 +37,8 @@ export function preference(id: string, value?: string) {
   if (value !== undefined) {
     settings.delete(id)
     settings.set(id, value)
-    if (settings.size > 128) settings.delete(settings.keys().next().value!)
+    const oldest = settings.keys().next()
+    if (settings.size > 128 && !oldest.done) settings.delete(oldest.value)
     window.clearTimeout(pending)
     pending = window.setTimeout(flush, 80)
   }
