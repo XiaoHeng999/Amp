@@ -8,7 +8,7 @@ import { launchHost, waitForHost, stopHost } from './host-process'
 import type { ChildProcess } from 'node:child_process'
 
 import type { HostStatus } from '../shared/host-status'
-import { createRemoteTask, getRemoteAction, getRemoteActionPreview, getRemoteArtifact, getRemoteArtifactFile, getRemoteEvents, getRemotePcbDelivery, getRemotePreviewImage, getRemotePreviewProject, getRemoteQuestions, getRemoteTask, listRemoteArtifacts, listRemoteBrowserResults, listRemoteCuaObservations, listRemotePcbDeliveries, listRemotePreviews, listRemoteTestReports, listRemoteTasks, sendRemoteCommand } from './task-client'
+import { createRemoteTask, getRemotePending, getRemoteAction, getRemoteActionPreview, getRemoteArtifact, getRemoteArtifactFile, getRemoteEvents, getRemotePcbDelivery, getRemotePreviewImage, getRemotePreviewProject, getRemoteQuestions, getRemoteTask, listRemoteArtifacts, listRemoteBrowserResults, listRemoteCuaObservations, listRemotePcbDeliveries, listRemotePreviews, listRemoteTestReports, listRemoteTasks, sendRemoteCommand } from './task-client'
 
 let status: HostStatus = { state: 'starting' }
 ipcMain.handle('amp:host-status', () => status)
@@ -153,4 +153,9 @@ app.on('before-quit', (event) => {
     console.error('Host 退出失败', error)
     app.exit(1)
   })
+})
+
+ipcMain.handle('amp:get-pending', (_event, workspace: unknown, taskId: unknown) => {
+  if (typeof workspace !== 'string' || !workspace || typeof taskId !== 'string' || !/^[0-9a-f-]{36}$/.test(taskId)) throw new Error('Invalid pending query')
+  return getRemotePending(hostUrl(), workspace, hostToken, taskId)
 })

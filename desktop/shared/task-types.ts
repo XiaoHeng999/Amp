@@ -34,6 +34,7 @@ export function parseEvents(value: unknown): TaskEvent[] {
 }
 
 export interface TaskBridge {
+  getPending: (workspace: string, taskId: string) => Promise<{ taskId: string; taskVersion: number; latestActionId: string | null; actionIds: string[]; questionIds: string[] }>
   chooseWorkspace: () => Promise<string | null>
   createTask: (workspace: string, goal: string, requestId: string) => Promise<CreateResult>
   getTask: (workspace: string, taskId: string) => Promise<TaskSnapshot | null>

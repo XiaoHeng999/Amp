@@ -166,3 +166,17 @@ export async function getRemoteArtifactFile(url: string, workspace: string, toke
   if (typeof item.name !== 'string' || typeof item.base64 !== 'string') throw new Error('Invalid artifact file')
   return { name: item.name, bytes: Buffer.from(item.base64, 'base64') }
 }
+
+export async function getRemotePending(url: string, workspace: string, token: string, taskId: string) {
+  const item = object(await requestHost(url, workspace, token, '/tasks/' + encodeURIComponent(taskId) + '/pending'))
+  function valid(value: unknown): value is string {
+    return typeof value === 'string' && /^[a-f0-9-]{36}$/.test(value)
+  }
+  function ids(value: unknown): string[] {
+    if (!Array.isArray(value) || !value.every(valid)) throw new Error('Invalid pending references')
+    return value
+  }
+  if (item.taskId !== taskId || typeof item.taskVersion !== 'number' || !Number.isSafeInteger(item.taskVersion) ||
+      !(item.latestActionId === null || valid(item.latestActionId))) throw new Error('Invalid pending task')
+  return { taskId, taskVersion: item.taskVersion, latestActionId: item.latestActionId, actionIds: ids(item.actionIds), questionIds: ids(item.questionIds) }
+}

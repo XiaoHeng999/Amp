@@ -36,6 +36,7 @@ function parseStatus(value: unknown): HostStatus {
 }
 
 const bridge: AmpBridge = {
+  getPending: (workspace, taskId) => ipcRenderer.invoke("amp:get-pending", workspace, taskId) as ReturnType<AmpBridge["getPending"]>,
   chooseWorkspace: async () => {
     const result: unknown = await ipcRenderer.invoke('amp:choose-workspace')
     if (result !== null && (typeof result !== 'string' || !result)) throw new Error('Invalid workspace')
