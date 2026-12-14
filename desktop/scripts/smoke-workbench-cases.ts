@@ -37,15 +37,48 @@ async function main(): Promise<void> {
       await writeFile(path.join(workspace, 'reject.txt'), 'original')
       await createAndStart('reject.txt', 'proposal')
       if (evidence) {
+        const modes = ['助手', '工作台', '创作室'] as const
+        const modeButton = (name: string) => page.getByRole('button', { name, exact:true })
+        const draft = page.getByLabel('目标',{exact:true})
+        await draft.fill('保留这份草稿')
+        const taskId = await page.locator('code').textContent()
+        if (!taskId) throw new Error('Missing task')
+        const before = await page.evaluate(({workspace, taskId}) => window.amp.getTask(workspace,taskId), {workspace,taskId})
         for (const [width, height] of [[1280, 720], [1366, 768], [1920, 1080], [2560, 1440]] as const) {
           await app.evaluate(({ BrowserWindow }, size) => {
             BrowserWindow.getAllWindows()[0]?.setContentSize(size.width, size.height)
           }, { width, height })
           await page.waitForFunction(w => window.innerWidth === w, width, { timeout: 5000 })
-          await page.getByRole('button', { name: '批准' }).click({ trial: true })
-          await page.screenshot({ path: path.join(evidence, 'approval-' + width + '.png') })
-          assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
+          for (const [i,name] of modes.entries()) {
+            await modeButton(name).click()
+            const decision = page.getByRole('button', { name: '批准' })
+            await decision.click({ trial: true })
+            assert.equal(await decision.count(),1)
+            await page.screenshot({ path: path.join(evidence, 'approval-' + width + (i ? '-' + i : '') + '.png') })
+            assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
+          }
         }
+        const samples = await page.evaluate(async () => {
+          const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>('.switch button'))
+          const times: number[] = []
+          for (let i=0;i<30;i++) {
+            const start = performance.now()
+            const button = buttons[i%3]
+            if (!button) throw new Error('Missing mode')
+            button.click()
+            await new Promise(requestAnimationFrame)
+            if (button.getAttribute('aria-pressed') !== 'true') throw new Error('Mode not applied')
+            times.push(performance.now()-start)
+          }
+          return times.sort((a,b) => a-b)
+        })
+        report.switchMs = { count:samples.length, p50:samples[14], p95:samples[28], max:samples[29] }
+        await page.keyboard.press('Control+1')
+        await page.locator('[data-mode=assistant]').waitFor()
+        assert.equal(await draft.inputValue(),'保留这份草稿')
+        assert.deepEqual(await page.evaluate(({workspace,taskId}) => window.amp.getTask(workspace,taskId), {workspace,taskId}),before)
+        assert.equal(await readFile(path.join(workspace,'reject.txt'),'utf8'),'original')
+        report.layouts = 12
       }
       await page.getByRole('button', { name: '拒绝' }).click()
       await page.getByText('处理结果：user_rejected').waitFor({ timeout: 15000 })

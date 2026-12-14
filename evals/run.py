@@ -104,7 +104,7 @@ def run(name, cmd, timeout=240, tap=False, cwd=root):
             code = 1
         if name == "workbench-cases":
             for artifact in ["trace.zip", "ui.mp4", "versions.png"] + [
-                f"approval-{w}.png" for w in (1280, 1366, 1920, 2560)
+                f"approval-{w}{suffix}.png" for w in (1280, 1366, 1920, 2560) for suffix in ("", "-1", "-2")
             ]:
                 if (
                     not (out / artifact).is_file()
