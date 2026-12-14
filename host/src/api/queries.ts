@@ -67,13 +67,23 @@ export function handleQuery(db: DatabaseSync, request: IncomingMessage, response
     else send(response, 200, actionPayload(action))
     return true
   }
-  const match = /^\/tasks\/([0-9a-f-]{36})(\/events|\/questions|\/runs|\/artifacts|\/previews|\/test-reports|\/browser-results|\/cua-observations|\/pcb-deliveries)?$/.exec(url.pathname)
+  const match = /^\/tasks\/([0-9a-f-]{36})(\/pending|\/events|\/questions|\/runs|\/artifacts|\/previews|\/test-reports|\/browser-results|\/cua-observations|\/pcb-deliveries)?$/.exec(url.pathname)
   if (!match || request.method !== 'GET') { send(response, 404, { code: 'NOT_FOUND' }); return true }
   const taskId = match[1]
   if (!taskId) { send(response, 404, { code: 'NOT_FOUND' }); return true }
   const task = getTask(db, workspace, taskId)
   if (!task) { send(response, 404, { code: 'NOT_FOUND' }); return true }
-  if (match[2] === '/pcb-deliveries') {
+  if (match[2] === '/pending') {
+    const current = task
+    const latest = db.prepare('SELECT id, status, task_version FROM actions WHERE task_id = ? ORDER BY rowid DESC LIMIT 1').get(taskId)
+    const waiting = current.status === 'waiting'
+    const pending = waiting && latest?.status === 'pending' && latest.task_version === current.version
+    send(response, 200, {
+      taskId, taskVersion: current.version, latestActionId: latest?.id ?? null,
+      actionIds: pending ? [latest.id] : [],
+      questionIds: waiting ? getWaitingQuestions(db, workspace, taskId).map(question => question.id) : [],
+    })
+  } else if (match[2] === '/pcb-deliveries') {
     send(response, 200, { deliveries: listPcbDeliveries(db, taskId).map(pcbPayload) })
   } else if (match[2] === '/cua-observations') {
     send(response, 200, { observations: listCuaObservations(db, taskId).map(item => ({ runId: item.runId, windowId: item.windowId, windowTitle: item.windowTitle, beforeId: item.beforeId, beforeBase64: item.before.toString('base64'), afterId: item.afterId, afterBase64: item.after?.toString('base64') ?? null })) })

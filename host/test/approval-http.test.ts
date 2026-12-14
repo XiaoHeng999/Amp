@@ -128,3 +128,18 @@ await test('04.20 pending approvals survive restart for missing, empty and exist
     } finally { await host.close(); rmSync(dir, { recursive: true, force: true }) }
   }
 })
+
+await test('pending references follow workspace, task version and cancellation', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'amp-pending-'))
+  const host = await startHost({ dataDir: dir, workspaceRoot: dir, port: 0 })
+  try {
+    const taskId = field(await command(host.url, dir, { command: 'task.create', goal: 'fixture:write:a.txt:YQ==' }), 'taskId')
+    const actionId = field(await command(host.url, dir, { command: 'task.start', taskId }), 'actionId')
+    const load = (workspace: string) => fetch(host.url + '/tasks/' + taskId + '/pending', { headers: { 'x-amp-workspace': workspace } })
+    assert.equal((await load(dir + '-other')).status, 404)
+    const expected = { taskId, taskVersion: 3, latestActionId: actionId, actionIds: [actionId], questionIds: [] }
+    assert.deepEqual(await (await load(dir)).json(), expected)
+    await command(host.url, dir, { command: 'task.cancel', taskId })
+    assert.deepEqual(await (await load(dir)).json(), { ...expected, taskVersion: 4, actionIds: [] })
+  } finally { await host.close(); rmSync(dir, { recursive: true, force: true }) }
+})
