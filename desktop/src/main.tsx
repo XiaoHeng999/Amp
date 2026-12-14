@@ -4,7 +4,7 @@ import { Composer, Navigator, type Drafts } from './workspace/Composer'
 import './styles/base.css'
 import React, { useEffect, useState } from 'react'
 import { useHost, useSession } from './session/useSession'
-import type { ArtifactDetail } from '../shared/task-types'
+import { Files } from './workspace/Files'
 import { readRecentTaskId, saveRecentTaskId } from '../shared/recent-task'
 import { Shell } from './workspace/Shell'
 import { Badge, Empty, InlineError } from './workspace/Controls'
@@ -37,24 +37,14 @@ function App(): React.JSX.Element {
   const [submitting, setSubmitting] = useState(false)
   const [view, dispatch] = React.useReducer(reduceView, { mode: 'assistant', selection: { kind: 'task' } })
   const session = useSession(workspace, taskId, status.state === 'ready')
-  const { tasks, selectedTask, questions, action, events, artifacts, previewJobs, testReports, browserResults, cuaObservations, pcbDeliveries, errors } = session
+  const { tasks, selectedTask, questions, action, events, previewJobs, browserResults, cuaObservations, pcbDeliveries, errors } = session
   const sessionKey = JSON.stringify([workspace, taskId])
   const [selectedPcbDeliveryId, setSelectedPcbDeliveryId] = useState('')
   const [selectedBrowserResultId, setSelectedBrowserResultId] = useState('')
-  const [selectedReportId, setSelectedReportId] = useState('')
   const [version, selectVersion] = useState(1)
-  const [selectedArtifactId, setSelectedArtifactId] = useState('')
-  const [artifactDetail, setArtifactDetail] = useState<ArtifactDetail | null>(null)
-  useEffect(() => {
-    if (!workspace || !selectedArtifactId) { setArtifactDetail(null); return }
-    let active = true
-    window.amp.getArtifact(workspace, selectedArtifactId).then(value => { if (active) setArtifactDetail(value) }).catch((error: unknown) => { if (active) setMessage(String(error)) })
-    return () => { active = false }
-  }, [workspace, selectedArtifactId])
   const { command, busy, changing, cancelling, failure } = useCommands(workspace, taskId, session)
   const select = (id: string) => {
     dispatch({clear: true})
-    setSelectedArtifactId('')
     setTaskId(id)
     if (id) saveRecentTaskId(localStorage, id)
     else localStorage.removeItem('amp.recentTaskId')
@@ -107,12 +97,12 @@ function App(): React.JSX.Element {
         inspect={() => dispatch({mode:'workbench'})} respond={choice => {
           command(choice, { actionId: action.actionId }).catch(console.error)
         }} /> : action.status === 'pending' && <button onClick={() => dispatch({clear:true})}>返回待审批提案</button>)}
+    {view.selection.kind !== 'task' && <button onClick={() => dispatch({clear:true})}>返回当前任务</button>}
+    <Files session={session} view={view} workspace={workspace} open={open => dispatch({open})} />
     {previewJobs.length > 0 && <section><h2>预览版本</h2><ul>{previewJobs.map(job => <li key={job.id}><button type="button" onClick={() => { selectVersion(job.projectVersion) }}>版本 {job.projectVersion} · {job.status}</button></li>)}</ul><p>当前选择：版本 {version}</p>{selectedPreview && <RenderPreview key={selectedPreview.id} workspace={workspace} jobId={selectedPreview.id} />}</section>}
-    {testReports.length > 0 && <section><h2>项目测试报告</h2><ul>{testReports.map(report => <li key={report.id}><button type="button" onClick={() => { setSelectedReportId(report.id) }}>变更集 {report.changeSetId} · 退出码 {report.exitCode ?? '无'}</button></li>)}</ul>{testReports.filter(report => report.id === selectedReportId).map(report => <div key={report.id}><p>报告 ID：{report.id}</p><pre>{report.failures.join('\n')}</pre><pre>{report.diff}</pre></div>)}</section>}
     {browserResults.length > 0 && <section><h2>浏览器结果</h2><ul>{browserResults.map(result => <li key={result.id}><button type="button" onClick={() => { setSelectedBrowserResultId(result.id) }}>{result.resultUrl}</button></li>)}</ul>{browserResults.filter(result => result.id === selectedBrowserResultId).map(result => <div key={result.id}><p>来源：{result.sourceUrl}</p><img src={`data:image/png;base64,${result.base64}`} alt="提交结果页面快照" /></div>)}</section>}
     {cuaObservations.length > 0 && <section><h2>窗口操作截图</h2>{cuaObservations.map(observation => <div key={observation.runId}><p>Run {observation.runId} · {observation.windowTitle}</p><img src={`data:image/png;base64,${observation.beforeBase64}`} alt="输入前窗口" />{observation.afterBase64 && <img src={`data:image/png;base64,${observation.afterBase64}`} alt="输入后窗口" />}</div>)}</section>}
     {pcbDeliveries.length > 0 && <section><h2>PCB 交付</h2><ul>{pcbDeliveries.map(delivery => <li key={delivery.id}><button type="button" onClick={() => { setSelectedPcbDeliveryId(delivery.id) }}>版本 {delivery.version} · {delivery.issues.length} 个问题</button></li>)}</ul>{pcbDeliveries.filter(delivery => delivery.id === selectedPcbDeliveryId).map(delivery => <div key={delivery.id}><img src={`data:image/svg+xml;base64,${delivery.previewBase64}`} alt={`板图版本 ${delivery.version}`} /><ul>{delivery.issues.map(issue => <li key={issue.code}>{issue.code}：{issue.detail}</li>)}</ul><button type="button" onClick={() => { window.amp.openPcbProject(workspace, delivery.id).catch((error: unknown) => { setMessage(String(error)) }) }}>打开此版本工程</button></div>)}</section>}
-    {artifacts.length > 0 && <section><h2>成果版本</h2><ul>{artifacts.map(artifact => <li key={artifact.id}><button onClick={() => { setSelectedArtifactId(artifact.id) }}>版本 {artifact.version} · {artifact.target}</button></li>)}</ul>{artifactDetail && <><p>成果 ID：{artifactDetail.id} · 动作：{artifactDetail.actionId}</p><pre>{artifactDetail.diff}</pre><button onClick={() => { window.amp.openArtifact(workspace, artifactDetail.id).catch((error: unknown) => { setMessage(String(error)) }) }}>打开此版本文件</button></>}</section>}
     {view.mode !== 'studio' && taskId && timeline}
     {message && <p role="alert">{message}</p>}
     {!workspace ? <button className="primary" onClick={choose}>打开项目目录</button> :
