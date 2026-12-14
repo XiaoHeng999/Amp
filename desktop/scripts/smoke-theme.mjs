@@ -1,6 +1,6 @@
 import { _electron } from 'playwright-core'
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
@@ -82,6 +82,34 @@ try {
   }
   await page.reload()
   await expectTheme('dark')
+  // Interrupt a write before dispatch and also interrupt its verification read.
+  const approve = page.locator('.proposal .primary:enabled')
+  await approve.waitFor()
+  await app.evaluate(() => {
+    const request = globalThis.fetch
+    globalThis.commands = 0
+    globalThis.fetch = async (...args) => {
+      const url = String(args[0])
+      if (url.endsWith('/commands')) {
+        globalThis.commands++
+        globalThis.offline = true
+        throw Error('发送中断')
+      }
+      if (globalThis.offline && /\/tasks\/[^/]+$/.test(url)) throw Error('状态读取中断')
+      return request(...args)
+    }
+    globalThis.restore = () => { globalThis.fetch = request }
+  })
+  await approve.evaluate(button => { button.click(); button.click() })
+  const verify = page.getByRole('button',{name:'重新核实状态'})
+  await verify.waitFor()
+  assert.ok(await page.locator('.proposal .primary').isDisabled())
+  await app.evaluate(() => globalThis.restore())
+  await verify.click()
+  await approve.waitFor()
+  assert.equal(await app.evaluate(() => globalThis.commands),1)
+  assert.equal(readFileSync(join(workspace,"schedule.txt"),"utf8"),"春季工作坊 · 14:00 开场")
+  report.recovered=true
   report.passed=true
 } finally {
   writeFileSync(join(out,'theme.json'),JSON.stringify(report,null,2))
