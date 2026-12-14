@@ -53,6 +53,8 @@ npm --prefix desktop run dist:win
 
 Windows ZIP 位于 `desktop/release/Amp-0.1.0-win.zip`，解压后运行 `Amp.exe`。当前产物未签名。Windows 实机运行验收尚待执行，命令及现有证据见[Host 验收记录](docs/steps/01-host-validation.md)。
 
+Windows 用户升级时需重新选择一次原工作区。中文目录、跨盘授权和打包测试入口见 [Windows 工作区验收](docs/steps/14-windows.md)。
+
 Python 健康服务仍可独立运行：
 
 ```sh
