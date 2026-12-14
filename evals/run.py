@@ -169,7 +169,7 @@ def main():
         )
         tests(
             "desktop",
-            "event-feed host-paths host-process package preview-selection recent-task task-client task-reconnect",
+            "event-feed host-paths host-process package preview-selection recent-task task-client task-reconnect workspace-view",
         )
     if args.suite in ("all", "ui") and run(
         "pack", ["npm", "--prefix", "desktop", "run", "pack:linux"], 600
