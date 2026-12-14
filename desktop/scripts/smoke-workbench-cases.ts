@@ -79,6 +79,20 @@ async function main(): Promise<void> {
         assert.deepEqual(await page.evaluate(({workspace,taskId}) => window.amp.getTask(workspace,taskId), {workspace,taskId}),before)
         assert.equal(await readFile(path.join(workspace,'reject.txt'),'utf8'),'original')
         report.layouts = 12
+        await page.locator('.settings summary').click()
+        await page.getByLabel('界面主题').selectOption('dark')
+        await page.getByLabel('收起侧栏').check()
+        await page.keyboard.press('Escape')
+        await page.getByRole('button', {name:'任务导航'}).click()
+        await page.keyboard.press('Escape')
+        assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('aria-label')), '任务导航')
+        await page.reload()
+        await page.locator('html[data-theme=dark] [data-mode=assistant][data-compact=true]').waitFor()
+        await page.locator('.settings summary').click()
+        await page.getByRole('button',{name:'重置当前布局'}).click()
+        await page.getByLabel('界面主题').selectOption('system')
+        await page.keyboard.press('Escape')
+        report.preferencesRestored = true
       }
       await page.getByRole('button', { name: '拒绝' }).click()
       await page.getByText('处理结果：user_rejected').waitFor({ timeout: 15000 })
@@ -98,13 +112,30 @@ async function main(): Promise<void> {
       await page.getByRole('button', { name: /版本 1 · versions.txt/ }).waitFor({ timeout: 15000 })
       await page.getByRole('button', { name: '再次运行' }).click()
       await page.getByRole('button', { name: '批准' }).waitFor({ timeout: 15000 })
-      await page.getByRole('button', { name: '批准' }).click()
+      await page.getByRole('button', { name: /版本 1 · versions.txt/ }).click()
+      await page.getByText('成果 ID：', { exact: false }).waitFor()
+      assert.equal(await page.getByRole('button', { name: '批准' }).count(), 0)
+      await page.getByRole('button', { name: '返回待审批提案' }).click()
+      await page.getByRole('button', { name: '批准' }).evaluate(button => {
+        if (!(button instanceof HTMLButtonElement)) throw new Error('Missing decision')
+        button.click()
+        button.click()
+      })
       await page.getByRole('button', { name: /版本 2 · versions.txt/ }).waitFor({ timeout: 15000 })
       await page.getByRole('button', { name: /版本 1 · versions.txt/ }).click()
       await page.getByText('成果 ID：', { exact: false }).waitFor()
       await page.getByRole('button', { name: /版本 2 · versions.txt/ }).click()
       await page.getByText('成果 ID：', { exact: false }).waitFor()
+      const id = await page.locator('code').textContent()
+      if (!id) throw new Error('Missing task ID')
+      const versions = await page.evaluate(({workspace,id}) => window.amp.listArtifacts(workspace,id),{workspace,id})
+      assert.equal(versions.length,2)
+      const current = versions.find(item => item.version === 2)
+      assert.ok(current)
+      assert.equal(await page.evaluate(({workspace,actionId}) => window.amp.getAction(workspace,actionId).then(a => a?.attemptCount), {workspace,actionId:current.actionId}),1)
       report.versions = 2
+      report.historyProtected = true
+      assert.deepEqual(errors,[])
       report.passed = true
     } finally {
       try {
