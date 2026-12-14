@@ -23,12 +23,23 @@ function entries(): [string,string][] {
   } catch { return [] }
   return []
 }
+const settings = new Map(entries())
+let pending: number | undefined
+function flush() {
+  if (pending === undefined) return
+  window.clearTimeout(pending)
+  pending = undefined
+  storage.setItem(key, JSON.stringify([...settings]))
+}
+window.addEventListener('pagehide', flush)
+
 export function preference(id: string, value?: string) {
-  const settings = new Map(entries())
   if (value !== undefined) {
     settings.delete(id)
     settings.set(id, value)
-    storage.setItem(key, JSON.stringify([...settings].slice(-128)))
+    if (settings.size > 128) settings.delete(settings.keys().next().value!)
+    window.clearTimeout(pending)
+    pending = window.setTimeout(flush, 80)
   }
   return settings.get(id)
 }
