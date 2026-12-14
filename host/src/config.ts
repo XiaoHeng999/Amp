@@ -4,7 +4,7 @@ import { mkdir } from 'node:fs/promises'
 
 export interface ModelCapabilities { inputs: ('text' | 'image')[]; tools: boolean }
 export interface ModelConfig { provider: 'openai' | 'anthropic' | 'deepseek'; model: string; credentialRef: string; maxTurns: number; capabilities?: ModelCapabilities }
-export interface HostConfig { dataDir: string; port: number; token?: string; workspaceRoot?: string; model?: ModelConfig; models?: ModelConfig[] }
+export interface HostConfig { dataDir: string; port: number; token?: string; workspaceRoot?: string; workspaces?: Map<string,string>; model?: ModelConfig; models?: ModelConfig[] }
 
 export function resolveModelCredential(config: ModelConfig, environment: NodeJS.ProcessEnv = process.env): string {
   const expected = { openai: 'OPENAI_API_KEY', anthropic: 'ANTHROPIC_API_KEY', deepseek: 'DEEPSEEK_API_KEY' }[config.provider]
@@ -18,6 +18,7 @@ export async function prepareConfig(args: string[], cwd = process.cwd()): Promis
   const { values } = parseArgs({ args, options: {
     'data-dir': { type: 'string', default: '.amp' },
     port: { type: 'string', default: '0' },
+    'desktop-workspaces': { type: 'boolean' },
     'workspace-root': { type: 'string' },
     'model-provider': { type: 'string' },
     'model-id': { type: 'string' },
@@ -61,5 +62,7 @@ export async function prepareConfig(args: string[], cwd = process.cwd()): Promis
     secondary = { provider, model: id, credentialRef, maxTurns: 4, capabilities: { inputs: inputs as ('text' | 'image')[], tools: tools === 'true' } }
     resolveModelCredential(secondary)
   }
-  return { dataDir, port, ...(token ? { token } : {}), ...(workspaceRoot ? { workspaceRoot } : {}), ...(model ? { model } : {}), ...(secondary ? { models: [secondary] } : {}) }
+  const desktop = values['desktop-workspaces']
+  if (desktop && (!token || workspaceRoot || !process.send)) throw new Error('INVALID_DESKTOP_CONFIG')
+  return { dataDir, port, ...(desktop ? { workspaces: new Map<string,string>() } : {}), ...(token ? { token } : {}), ...(workspaceRoot ? { workspaceRoot } : {}), ...(model ? { model } : {}), ...(secondary ? { models: [secondary] } : {}) }
 }
