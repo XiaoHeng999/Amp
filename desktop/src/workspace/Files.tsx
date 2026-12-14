@@ -55,7 +55,7 @@ export function Files({ session, workspace, view, open }: Resources) {
     {report && <section className="stack card">
       <h2>项目测试 · {report.exitCode === null ? '结果未知' : report.exitCode === 0 ? '通过' : '失败'}</h2>
       <small>报告 ID：{report.id}</small>
-      <pre>{report.failures.join('\n')}</pre><pre>{report.diff}</pre>
+      <pre aria-label="失败摘要">{report.failures.join('\n')}</pre><pre>{report.diff}</pre>
       <details><summary>输出与错误日志</summary><pre>{report.stdout}</pre><pre>{report.stderr}</pre></details>
     </section>}
     {((selection.kind === 'report' && !report) || (selection.kind === 'artifact' && !artifact)) &&
