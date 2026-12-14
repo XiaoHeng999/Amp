@@ -1,3 +1,4 @@
+import { storage, preferredMode, preference } from './workspace/preferences'
 import { Timeline, Review } from './workspace/Review'
 import { useCommands } from './session/useCommands'
 import { Composer, Navigator, type Drafts } from './workspace/Composer'
@@ -14,27 +15,29 @@ import { Studio } from './workspace/Studio'
 function App(): React.JSX.Element {
   const status = useHost()
   const drafts = React.useRef<Drafts>(new Map()).current
-  const [workspace, setWorkspace] = useState(() => localStorage.getItem('amp.workspace') ?? '')
-  const [taskId, setTaskId] = useState(() => readRecentTaskId(localStorage) ?? '')
+  const [workspace, setWorkspace] = useState(() => storage.getItem('amp.workspace') ?? '')
+  const [taskId, setTaskId] = useState(() => readRecentTaskId(storage) ?? '')
   const [message, setMessage] = useState('')
   const [submitting, setSubmitting] = useState(false)
-  const [view, dispatch] = React.useReducer(reduceView, { mode: 'assistant', selection: { kind: 'task' } })
+  const [view, dispatch] = React.useReducer(reduceView, { mode: preferredMode(workspace,taskId), selection: { kind: 'task' } })
   const session = useSession(workspace, taskId, status.state === 'ready')
   const { tasks, selectedTask, questions, action, events, errors } = session
   const sessionKey = JSON.stringify([workspace, taskId])
   const { command, busy, changing, cancelling, failure } = useCommands(workspace, taskId, session)
-  const select = (id: string) => {
+  React.useEffect(() => { preference(sessionKey,view.mode) }, [sessionKey,view.mode])
+  const select = (id: string, root = workspace) => {
+    dispatch({mode:preferredMode(root,id)})
     dispatch({clear: true})
     setTaskId(id)
-    if (id) saveRecentTaskId(localStorage, id)
-    else localStorage.removeItem('amp.recentTaskId')
+    if (id) saveRecentTaskId(storage, id)
+    else storage.setItem('amp.recentTaskId','')
   }
   const choose = () => {
     window.amp.chooseWorkspace().then(value => {
       if (!value || value === workspace) return
-      localStorage.setItem('amp.workspace', value)
+      storage.setItem('amp.workspace', value)
       setWorkspace(value)
-      select('')
+      select('',value)
     }).catch((error: unknown) => setMessage(String(error)))
   }
   const active = React.useRef(sessionKey)
@@ -50,7 +53,7 @@ function App(): React.JSX.Element {
     finally { setSubmitting(false) }
   }
   const timeline = <Timeline events={events} />
-  return <Shell mode={view.mode} change={mode => dispatch({mode})} connection={
+  return <Shell workspace={workspace} scope={sessionKey + JSON.stringify(view.selection)} mode={view.mode} change={mode => dispatch({mode})} connection={
     <p role="status">{status.state === 'starting' ? '正在连接 Host…' : status.state === 'ready' ? 'Host 已连接' : `Host 连接失败：${status.message}`}</p>
   } navigation={<Navigator key={workspace} workspace={workspace} choose={choose} tasks={tasks} active={taskId} select={select} />} inspector={<>
     <h2>任务详情</h2>

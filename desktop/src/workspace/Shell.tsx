@@ -1,8 +1,11 @@
+import { useLayout } from './Layout'
 import React, { useEffect, useState } from 'react'
 import { modes, labels, type Mode } from '../../shared/workspace-view'
 import '../styles/shell.css'
 
 interface ShellProps {
+  workspace: string
+  scope: string
   mode: Mode
   change: (mode: Mode) => void
   connection: React.ReactNode
@@ -11,7 +14,27 @@ interface ShellProps {
   children: React.ReactNode
 }
 
-export function Shell({ mode, change, connection, navigation, inspector, children }: ShellProps) {
+export function Shell({ workspace, scope, mode, change, connection, navigation, inspector, children }: ShellProps) {
+  const layoutId = JSON.stringify([workspace,mode])
+  const { left, right, settings, save } = useLayout(layoutId)
+  const surface = React.useRef<HTMLElement>(null)
+  const offsets = React.useRef(new Map<string, number>())
+  React.useLayoutEffect(() => {
+    const node = surface.current
+    if (!node) return
+    const id = scope + mode
+    node.scrollTop = offsets.current.get(id) ?? 0
+    return () => { offsets.current.set(id,node.scrollTop) }
+  }, [scope, mode])
+  const divider = (side: 'left' | 'right') => <input type="range" min="200" max="360" className={'divider ' + side}
+    aria-label={side === 'left' ? '调整导航栏' : '调整详情栏'}
+    value={side === 'left' ? left : right} onChange={e => save(layoutId+side,e.target.value)}
+    onPointerDown={e => { e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId) }}
+    onPointerMove={e => {
+      if (!e.currentTarget.hasPointerCapture(e.pointerId)) return
+      const width = side === 'left' ? e.clientX : window.innerWidth - e.clientX
+      save(layoutId+side,String(Math.max(200,Math.min(360,Math.round(width)))))
+    }} />
   const [drawer, show] = useState<'nav' | 'info' | null>(null)
   useEffect(() => {
     const key = (event: KeyboardEvent) => {
@@ -24,18 +47,21 @@ export function Shell({ mode, change, connection, navigation, inspector, childre
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
   }, [change])
-  return <div className="shell" data-mode={mode} data-drawer={drawer}>
+  return <div className="shell" style={{'--left':left+'px','--right':right+'px'} as React.CSSProperties} data-mode={mode} data-drawer={drawer}>
     <header className="bar row">
       <button className="nav-toggle quiet" aria-label="任务导航" onClick={() => show(drawer === 'nav' ? null : 'nav')}>☰</button>
       <strong className="brand"><i>A</i> Amp</strong>
       <div className="switch" role="group" aria-label="工作模式">{modes.map((item, i) =>
         <button key={item} title={'Ctrl / ⌘ + ' + (i+1)} aria-pressed={mode === item} onClick={() => { show(null); change(item) }}>{labels[item]}</button>)}</div>
       <div className="push">{connection}</div>
+      {settings}
       <button className="info-toggle quiet" onClick={() => show(drawer === 'info' ? null : 'info')}>详情</button>
     </header>
     {drawer && <button aria-label="关闭侧栏" className="scrim" onClick={() => show(null)} />}
     <aside className="nav stack" onClick={e => { if (e.target instanceof Element && e.target.closest('button')) show(null) }}>{navigation}</aside>
-    <main className="surface stack" tabIndex={-1}>{children}</main>
+    {divider('left')}
+    {divider('right')}
+    <main ref={surface} className="surface stack" tabIndex={-1}>{children}</main>
     <aside className="info stack">{inspector}</aside>
   </div>
 }
