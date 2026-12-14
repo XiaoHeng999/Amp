@@ -1,0 +1,54 @@
+import React, { useRef, useState } from 'react'
+import { Badge } from './Controls'
+import type { TaskSnapshot } from '../../shared/task-types'
+
+interface Draft { text: string; start: number; end: number }
+export type Drafts = Map<string, Draft>
+
+export function Composer({ drafts, scope, reply, submit, disabled }: {
+  drafts: Drafts; scope: string; reply?: boolean; disabled: boolean; submit: (text: string) => Promise<boolean>
+}) {
+  const [text, setText] = useState(drafts.get(scope)?.text ?? '')
+  const submitting = useRef(false)
+  const [sending, setSending] = useState(false)
+  const remember = (el: HTMLTextAreaElement) => {
+    drafts.set(scope, { text: el.value, start: el.selectionStart, end: el.selectionEnd })
+  }
+  const send = async () => {
+    if (submitting.current || !text.trim() || disabled) return
+    submitting.current = true
+    setSending(true)
+    const draft = drafts.get(scope)
+    try {
+      if (await submit(text) && drafts.get(scope) === draft) {
+        drafts.delete(scope)
+        setText('')
+      }
+    } finally { submitting.current = false; setSending(false) }
+  }
+  return <form className="composer" onSubmit={e => { e.preventDefault(); send().catch(console.error) }}>
+    <textarea rows={2} maxLength={10000} value={text} aria-label={reply ? '回复' : '目标'}
+      placeholder={reply ? '输入回复…' : '描述你想完成的任务…'}
+      onFocus={e => { const saved = drafts.get(scope); if (saved) e.target.setSelectionRange(saved.start, saved.end) }}
+      onSelect={e => remember(e.currentTarget)}
+      onChange={e => { remember(e.target); setText(e.target.value) }} />
+    <div className="row"><small>{reply ? '回复当前问题' : '创建后可单独开始执行'}</small>
+      <button className="primary push" disabled={disabled || sending || !text.trim()}>{reply ? '提交回复' : '创建任务'}</button></div>
+  </form>
+}
+
+export function Navigator({ workspace, choose, tasks, active, select }: {
+  workspace: string; choose: () => void; tasks: TaskSnapshot[]; active: string; select: (id: string) => void
+}) {
+  const [query, search] = useState('')
+  return <>
+    <small className="path" title={workspace}>工作区：{workspace || '未选择'}</small>
+    <button onClick={choose}>选择工作区</button>
+    <h3>最近任务</h3>
+    <input type="search" aria-label="搜索任务" placeholder="搜索任务" value={query} onChange={e => search(e.target.value)} />
+    <div className="tasks">{tasks.filter(t => t.goal.toLowerCase().includes(query.trim().toLowerCase())).map(t =>
+      <button key={t.id} aria-pressed={t.id === active} onClick={() => select(t.id)} title={t.goal}>
+        <span>{t.goal}</span><Badge status={t.status} />
+      </button>)}</div>
+  </>
+}
