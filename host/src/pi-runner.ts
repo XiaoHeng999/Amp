@@ -29,6 +29,10 @@ export async function runPi(db: DatabaseSync, workspace: string, taskId: string,
     streamFn: (selected, context, options) => {
       if (isCancelled()) throw new Error('TASK_CANCELLED')
       if (!budget.claimTurn()) throw new Error('MODEL_BUDGET_EXHAUSTED')
+      if (!injectedStream && process.env.AMP_DESKTOP_LIVE === 'deepseek' && selected.provider === 'deepseek') {
+        appendTaskEvent(db, taskId, 'model.requested', '请求模型 ' + selected.id)
+        return models.streamSimple(selected, context, { ...options, apiKey: currentCredential, maxTokens: 512, timeoutMs: 30000, maxRetries: 0 })
+      }
       return injectedStream ? injectedStream(selected, context, options) : models.streamSimple(selected, context, { ...options, apiKey: currentCredential })
     },
     finishTurn: () => isCancelled() || budget.stopReason ? { action: 'end' } : undefined,

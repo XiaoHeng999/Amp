@@ -3,9 +3,13 @@ import { spawn, type ChildProcess } from 'node:child_process'
 export interface HostLaunch { executable: string; entry: string; dataDir: string; token?: string; workspaceRoot?: string }
 
 export function launchHost(options: HostLaunch): ChildProcess {
-  return spawn(options.executable, [options.entry, '--data-dir', options.dataDir, '--port', '0', ...(options.workspaceRoot ? ['--workspace-root', options.workspaceRoot] : [])], {
+  const live = process.env.AMP_DESKTOP_LIVE === 'deepseek'
+  const modelArgs = live ? ['--model-provider', 'deepseek', '--model-id', 'deepseek-flash', '--credential-ref', 'DEEPSEEK_API_KEY', '--model-max-turns', '5'] : []
+  const env = { ...process.env }
+  if (!live) delete env.DEEPSEEK_API_KEY
+  return spawn(options.executable, [options.entry, ...modelArgs, '--data-dir', options.dataDir, '--port', '0', ...(options.workspaceRoot ? ['--workspace-root', options.workspaceRoot] : [])], {
     cwd: options.dataDir,
-    env: { ...process.env, ELECTRON_RUN_AS_NODE: '1', AMP_HOST_TOKEN: options.token },
+    env: { ...env, ELECTRON_RUN_AS_NODE: '1', AMP_HOST_TOKEN: options.token },
     stdio: ['ignore', 'pipe', 'pipe', 'ipc'],
     windowsHide: true,
   })

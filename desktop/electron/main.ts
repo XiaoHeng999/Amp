@@ -102,6 +102,7 @@ let host: ChildProcess | undefined
 async function createWindow(): Promise<void> {
   await mkdir(app.getPath('userData'), { recursive: true })
   host = launchHost({ executable: process.execPath, entry: hostEntry({ isPackaged: app.isPackaged, resourcesPath: process.resourcesPath, mainDir: __dirname }), dataDir: app.getPath('userData'), token: hostToken, workspaceRoot: app.getPath('home') })
+  delete process.env.DEEPSEEK_API_KEY
   host.on('error', (error: Error) => { console.error('Host 启动失败', error) })
   host.stdout?.on('data', (chunk: Buffer) => { console.log(chunk.toString()) })
   host.stderr?.on('data', (chunk: Buffer) => { console.error(chunk.toString()) })
