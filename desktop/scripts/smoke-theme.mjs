@@ -125,6 +125,15 @@ try {
   assert.equal(await pre.textContent(),'− '+original.replaceAll('\n','\n− ')+'\n')
   assert.equal(await pre.locator('*').count(),0)
   report.longLines=25576
+  for (const width of [900,800,640,420]) {
+    await app.evaluate(({BrowserWindow},w) => BrowserWindow.getAllWindows()[0].setContentSize(w,720),width)
+    await page.waitForFunction(w => innerWidth===w,width)
+    for (const control of await page.locator(".bar button:visible,.bar summary:visible").all()) {
+      await control.click({trial:true})
+      const box = await control.boundingBox()
+      assert.ok(box.y >= 0 && box.y + box.height <= 60)
+    }
+  }
   report.passed=true
 } finally {
   writeFileSync(join(out,'theme.json'),JSON.stringify(report,null,2))
