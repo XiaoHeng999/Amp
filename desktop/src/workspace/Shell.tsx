@@ -36,17 +36,41 @@ export function Shell({ workspace, scope, mode, change, connection, navigation, 
       save(layoutId+side,String(Math.max(200,Math.min(360,Math.round(width)))))
     }} />
   const [drawer, show] = useState<'nav' | 'info' | null>(null)
+  const opener = React.useRef<HTMLElement | null>(null)
+  useEffect(() => {
+    if (!drawer) return
+    const panel = document.querySelector<HTMLElement>('aside.' + drawer)
+    opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    panel?.focus()
+    return () => { opener.current?.focus() }
+  }, [drawer])
   useEffect(() => {
     const key = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') show(null)
+      if (event.key === 'Escape') {
+        show(null)
+        document.querySelector('.settings')?.removeAttribute('open')
+      }
+      if (drawer && event.key === 'Tab') {
+        const panel = document.querySelector('aside.' + drawer)
+        const items = panel?.querySelectorAll<HTMLElement>('summary, input, button:not(:disabled), select')
+        if (!items?.length) { event.preventDefault(); return }
+        const last = items[items.length-1]
+        if (event.shiftKey && (document.activeElement === items[0] || document.activeElement === panel)) {
+          event.preventDefault()
+          last?.focus()
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault()
+          items[0]?.focus()
+        }
+      }
       if (event.isComposing || event.altKey || event.shiftKey || !(event.ctrlKey || event.metaKey)) return
       if (event.target instanceof HTMLElement && event.target.closest('input,textarea,select,[contenteditable]')) return
       const next = modes[Number(event.key) - 1]
-      if (next) { event.preventDefault(); change(next) }
+      if (next) { event.preventDefault(); show(null); change(next) }
     }
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
-  }, [change])
+  }, [change, drawer])
   return <div className="shell" style={{'--left':left+'px','--right':right+'px'} as React.CSSProperties} data-mode={mode} data-drawer={drawer}>
     <header className="bar row">
       <button className="nav-toggle quiet" aria-label="任务导航" onClick={() => show(drawer === 'nav' ? null : 'nav')}>☰</button>
@@ -58,10 +82,10 @@ export function Shell({ workspace, scope, mode, change, connection, navigation, 
       <button className="info-toggle quiet" onClick={() => show(drawer === 'info' ? null : 'info')}>详情</button>
     </header>
     {drawer && <button aria-label="关闭侧栏" className="scrim" onClick={() => show(null)} />}
-    <aside className="nav stack" onClick={e => { if (e.target instanceof Element && e.target.closest('button')) show(null) }}>{navigation}</aside>
+    <aside tabIndex={-1} className="nav stack" onClick={e => { if (e.target instanceof Element && e.target.closest('button')) show(null) }}>{navigation}</aside>
     {divider('left')}
     {divider('right')}
     <main ref={surface} className="surface stack" tabIndex={-1}>{children}</main>
-    <aside className="info stack">{inspector}</aside>
+    <aside tabIndex={-1} className="info stack">{inspector}</aside>
   </div>
 }

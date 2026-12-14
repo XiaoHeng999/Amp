@@ -9,7 +9,7 @@ import { Files } from './workspace/Files'
 import { readRecentTaskId, saveRecentTaskId } from '../shared/recent-task'
 import { Shell } from './workspace/Shell'
 import { Badge, Empty, InlineError } from './workspace/Controls'
-import { reduceView } from '../shared/workspace-view'
+import { reduceView, type Selection } from '../shared/workspace-view'
 import { Studio } from './workspace/Studio'
 
 function App(): React.JSX.Element {
@@ -52,18 +52,23 @@ function App(): React.JSX.Element {
     } catch (error) { setMessage(String(error)); return false }
     finally { setSubmitting(false) }
   }
+  const inspect = (open: Selection) => {
+    dispatch({open})
+    requestAnimationFrame(() => document.querySelector<HTMLElement>('main')?.focus())
+  }
   const timeline = <Timeline events={events} />
   return <Shell workspace={workspace} scope={sessionKey + JSON.stringify(view.selection)} mode={view.mode} change={mode => dispatch({mode})} connection={
-    <p role="status">{status.state === 'starting' ? '正在连接 Host…' : status.state === 'ready' ? 'Host 已连接' : `Host 连接失败：${status.message}`}</p>
+    <p className="host" role="status">{status.state === 'starting' ? '正在连接 Host…' : status.state === 'ready' ? 'Host 已连接' : `Host 连接失败：${status.message}`}</p>
   } navigation={<Navigator key={workspace} workspace={workspace} choose={choose} tasks={tasks} active={taskId} select={select} />} inspector={<>
     <h2>任务详情</h2>
     {selectedTask ? <><Badge status={selectedTask.status} /><p>{selectedTask.goal}</p></> : <small>尚未选择任务</small>}
+    {action && <><h3>本次操作</h3><p>{action.target}</p><small>已尝试写入 {action.attemptCount} 次</small></>}
     {view.mode === 'studio' && timeline}
   </>}>
     {failure && <p role="alert">{failure}</p>}
     {errors.map((e,i) => <InlineError key={i} {...e} />)}
     {!taskId && <Empty title={workspace ? '从一个目标开始' : '选择工作区开始创作'}>在这里查看任务进度、审阅提案和管理成果。</Empty>}
-    {selectedTask && <div className="row"><Badge status={selectedTask.status} /><h1>{selectedTask.goal}</h1></div>}
+    {selectedTask && <div aria-live="polite" className="row"><Badge status={selectedTask.status} /><h1>{selectedTask.goal.startsWith('fixture:write:') ? '更新文件 · ' + selectedTask.goal.split(':')[2] : selectedTask.goal}</h1></div>}
     <div className="row">
     {taskId && <details><summary>任务 ID</summary><code>{taskId}</code></details>}
     {(selectedTask?.status === 'ready' || selectedTask?.status === 'completed') && <button disabled={busy} onClick={() => { command('task.start', { taskId }).catch((error: unknown) => { setMessage(String(error)) }) }}>{selectedTask.status === 'completed' ? '再次运行' : '开始任务'}</button>}
@@ -80,9 +85,10 @@ function App(): React.JSX.Element {
           command(choice, { actionId: action.actionId }).catch(console.error)
         }} /> : action.status === 'pending' && <button onClick={() => dispatch({clear:true})}>返回待审批提案</button>)}
     {view.selection.kind !== 'task' && <button onClick={() => dispatch({clear:true})}>返回当前任务</button>}
-    <Files session={session} view={view} workspace={workspace} open={open => dispatch({open})} />
-    <Studio key={sessionKey} session={session} view={view} workspace={workspace} open={open => dispatch({open})} />
-    {view.mode !== 'studio' && taskId && timeline}
+    <Files session={session} view={view} workspace={workspace} open={inspect} />
+    <Studio key={sessionKey} session={session} view={view} workspace={workspace} open={inspect} />
+    {taskId && (view.mode === 'assistant' ? timeline : view.mode === 'workbench' ?
+      <details key={sessionKey}><summary>执行记录 · {events.length}</summary>{timeline}</details> : null)}
     {message && <p role="alert">{message}</p>}
     {!workspace ? <button className="primary" onClick={choose}>打开项目目录</button> :
       <Composer key={workspace} scope={workspace} drafts={drafts} submit={create} disabled={status.state !== 'ready' || submitting} />}

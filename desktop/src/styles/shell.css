@@ -55,3 +55,10 @@ details pre {max-height:32vh}
 [data-mode=assistant] .right,[data-mode=studio] .left {display:none}
 @media(max-width:1279px){.right {display:none}}
 @media(max-width:1023px){.left {display:none}}
+.host {color:var(--muted);font-size:12px;max-width:19vw;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.host:before {content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;margin-right:7px}
+.surface:focus {outline:none}
+.surface>.empty:first-child {margin-top:10vh}
+.surface>.empty h2 {font-size:26px;letter-spacing:-.04em}
+.surface>.empty+.row {display:none}
+@media(max-width:620px){.bar .push {display:none}.settings{margin-left:auto}.bar{font-size:12px}}
