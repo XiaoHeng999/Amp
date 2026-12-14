@@ -65,10 +65,17 @@ try {
   while (!count(next,'model.requested') && Date.now()<until) await delay(10)
   if (!count(next,'model.requested')) { report.status='BLOCKED'; throw Error() }
   await button('工作台').click()
+  await page.locator('.settings summary').click()
+  await page.getByLabel('界面主题').selectOption('dark')
+  await page.keyboard.press('Escape')
+  await page.locator('html[data-theme=dark]').waitFor()
+  await page.getByLabel('目标',{exact:true}).fill('下一项计划')
+  report.themeDuringRun=true
   const initial = count(next,'model.requested')
   await button('取消任务').click()
   await page.locator('main').getByText('已取消',{exact:true}).waitFor()
   await delay(500)
+  assert.equal(await page.getByLabel('目标',{exact:true}).inputValue(),'下一项计划')
   const cancel = db.prepare("SELECT seq FROM task_events WHERE task_id=? AND kind='task.cancelled'").get(next)
   report.cancelCalls = count(next,'model.requested')
   assert.equal(report.cancelCalls,initial)
