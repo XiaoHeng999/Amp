@@ -84,10 +84,35 @@ try {
       await new Promise(resolve => setTimeout(resolve, 100))
     }
   }
+  // Hold the first real image response until V2 is displayed.
+  await app.evaluate((_, id) => {
+    const request = globalThis.fetch
+    globalThis.firstImage = new Promise(started => {
+      globalThis.fetch = async (...args) => {
+        const result = await request(...args)
+        if (String(args[0]).endsWith('/'+id+'/image')) {
+          globalThis.fetch = request
+          started()
+          await new Promise(release => { globalThis.releaseImage = release })
+        }
+        return result
+      }
+    })
+  }, jobs[0].id)
+  await page.getByText('版本 1 · completed').click()
+  await app.evaluate(() => globalThis.firstImage)
   for (const version of [2, 1]) {
     await page.getByText('版本 ' + version + ' · completed').click()
     const image = page.getByAltText('当前版本渲染图')
     await image.evaluate(node => node.decode())
+    if (version === 2) {
+      const src = await image.getAttribute('src')
+      await app.evaluate(() => globalThis.releaseImage())
+      await page.getByLabel('对比版本').selectOption(jobs[0].id)
+      await page.getByAltText('对比版本渲染图').evaluate(node => node.decode())
+      assert.equal(await image.getAttribute('src'),src)
+      await page.getByLabel('对比版本').selectOption('')
+    }
     const job = jobs[version - 1]
     await page.getByText('打开对应工程').click()
     const target = join(profile, 'previews', job.id, 'scene-v' + version + '.blend')
