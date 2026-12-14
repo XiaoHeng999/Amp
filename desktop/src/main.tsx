@@ -2,31 +2,14 @@ import { Timeline, Review } from './workspace/Review'
 import { useCommands } from './session/useCommands'
 import { Composer, Navigator, type Drafts } from './workspace/Composer'
 import './styles/base.css'
-import React, { useEffect, useState } from 'react'
+import React, { useState } from 'react'
 import { useHost, useSession } from './session/useSession'
 import { Files } from './workspace/Files'
 import { readRecentTaskId, saveRecentTaskId } from '../shared/recent-task'
 import { Shell } from './workspace/Shell'
 import { Badge, Empty, InlineError } from './workspace/Controls'
 import { reduceView } from '../shared/workspace-view'
-function RenderPreview({ workspace, jobId }: { workspace: string; jobId: string }): React.JSX.Element {
-  const [image, setImage] = useState('')
-  const [error, setError] = useState('')
-  useEffect(() => {
-    let active = true
-    window.amp.getPreviewImage(workspace, jobId).then(value => {
-      if (active) setImage(value)
-    }).catch(() => { if (active) setError('渲染图加载失败') })
-    return () => { active = false }
-  }, [workspace, jobId])
-  return <div>
-    {image ? <img alt="当前版本渲染图" style={{ maxWidth: '100%' }} src={`data:image/png;base64,${image}`} /> : <p>{error || '正在加载渲染图…'}</p>}
-    <button type="button" onClick={() => {
-      window.amp.openPreviewProject(workspace, jobId).catch(() => { setError('工程打开失败') })
-    }}>打开对应工程</button>
-    {image && error && <p role="alert">{error}</p>}
-  </div>
-}
+import { Studio } from './workspace/Studio'
 
 function App(): React.JSX.Element {
   const status = useHost()
@@ -37,11 +20,8 @@ function App(): React.JSX.Element {
   const [submitting, setSubmitting] = useState(false)
   const [view, dispatch] = React.useReducer(reduceView, { mode: 'assistant', selection: { kind: 'task' } })
   const session = useSession(workspace, taskId, status.state === 'ready')
-  const { tasks, selectedTask, questions, action, events, previewJobs, browserResults, cuaObservations, pcbDeliveries, errors } = session
+  const { tasks, selectedTask, questions, action, events, errors } = session
   const sessionKey = JSON.stringify([workspace, taskId])
-  const [selectedPcbDeliveryId, setSelectedPcbDeliveryId] = useState('')
-  const [selectedBrowserResultId, setSelectedBrowserResultId] = useState('')
-  const [version, selectVersion] = useState(1)
   const { command, busy, changing, cancelling, failure } = useCommands(workspace, taskId, session)
   const select = (id: string) => {
     dispatch({clear: true})
@@ -69,7 +49,6 @@ function App(): React.JSX.Element {
     } catch (error) { setMessage(String(error)); return false }
     finally { setSubmitting(false) }
   }
-  const selectedPreview = previewJobs.find(j => j.status === 'completed' && j.projectVersion === version)
   const timeline = <Timeline events={events} />
   return <Shell mode={view.mode} change={mode => dispatch({mode})} connection={
     <p role="status">{status.state === 'starting' ? '正在连接 Host…' : status.state === 'ready' ? 'Host 已连接' : `Host 连接失败：${status.message}`}</p>
@@ -99,10 +78,7 @@ function App(): React.JSX.Element {
         }} /> : action.status === 'pending' && <button onClick={() => dispatch({clear:true})}>返回待审批提案</button>)}
     {view.selection.kind !== 'task' && <button onClick={() => dispatch({clear:true})}>返回当前任务</button>}
     <Files session={session} view={view} workspace={workspace} open={open => dispatch({open})} />
-    {previewJobs.length > 0 && <section><h2>预览版本</h2><ul>{previewJobs.map(job => <li key={job.id}><button type="button" onClick={() => { selectVersion(job.projectVersion) }}>版本 {job.projectVersion} · {job.status}</button></li>)}</ul><p>当前选择：版本 {version}</p>{selectedPreview && <RenderPreview key={selectedPreview.id} workspace={workspace} jobId={selectedPreview.id} />}</section>}
-    {browserResults.length > 0 && <section><h2>浏览器结果</h2><ul>{browserResults.map(result => <li key={result.id}><button type="button" onClick={() => { setSelectedBrowserResultId(result.id) }}>{result.resultUrl}</button></li>)}</ul>{browserResults.filter(result => result.id === selectedBrowserResultId).map(result => <div key={result.id}><p>来源：{result.sourceUrl}</p><img src={`data:image/png;base64,${result.base64}`} alt="提交结果页面快照" /></div>)}</section>}
-    {cuaObservations.length > 0 && <section><h2>窗口操作截图</h2>{cuaObservations.map(observation => <div key={observation.runId}><p>Run {observation.runId} · {observation.windowTitle}</p><img src={`data:image/png;base64,${observation.beforeBase64}`} alt="输入前窗口" />{observation.afterBase64 && <img src={`data:image/png;base64,${observation.afterBase64}`} alt="输入后窗口" />}</div>)}</section>}
-    {pcbDeliveries.length > 0 && <section><h2>PCB 交付</h2><ul>{pcbDeliveries.map(delivery => <li key={delivery.id}><button type="button" onClick={() => { setSelectedPcbDeliveryId(delivery.id) }}>版本 {delivery.version} · {delivery.issues.length} 个问题</button></li>)}</ul>{pcbDeliveries.filter(delivery => delivery.id === selectedPcbDeliveryId).map(delivery => <div key={delivery.id}><img src={`data:image/svg+xml;base64,${delivery.previewBase64}`} alt={`板图版本 ${delivery.version}`} /><ul>{delivery.issues.map(issue => <li key={issue.code}>{issue.code}：{issue.detail}</li>)}</ul><button type="button" onClick={() => { window.amp.openPcbProject(workspace, delivery.id).catch((error: unknown) => { setMessage(String(error)) }) }}>打开此版本工程</button></div>)}</section>}
+    <Studio key={sessionKey} session={session} view={view} workspace={workspace} open={open => dispatch({open})} />
     {view.mode !== 'studio' && taskId && timeline}
     {message && <p role="alert">{message}</p>}
     {!workspace ? <button className="primary" onClick={choose}>打开项目目录</button> :
