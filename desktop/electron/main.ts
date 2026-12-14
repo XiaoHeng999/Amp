@@ -19,10 +19,14 @@ function hostUrl(): string {
 }
 let workspaces: Workspaces
 const hostToken = randomBytes(32).toString('hex')
-ipcMain.handle('amp:choose-workspace', async () => {
+ipcMain.handle('amp:choose-workspace', async (event) => {
   if (status.state !== 'ready') throw new Error('请等待 Host 连接后再选择工作区')
   const result = await dialog.showOpenDialog({ properties: ['openDirectory'] })
-  return result.canceled || !result.filePaths[0] ? null : workspaces.select(result.filePaths[0])
+  if (result.canceled || !result.filePaths[0]) return null
+  const workspace = await workspaces.select(result.filePaths[0])
+  status = { ...status, workspace }
+  event.sender.send('amp:host-status', status)
+  return workspace
 })
 ipcMain.handle('amp:create-task', async (_event, workspace: unknown, goal: unknown, requestId: unknown) => {
   if (typeof workspace !== 'string' || !workspace) throw new Error('Invalid workspace')
@@ -128,9 +132,9 @@ async function createWindow(): Promise<void> {
     if (!quitting && status.state === 'ready') publish({ state: 'failed', message: 'Host 已退出，请重启应用' })
   })
   waitForHost(host).then(async health => {
-    await workspaces.restore()
+    const workspace = await workspaces.restore()
     if (host?.exitCode !== null || host.signalCode !== null) throw new Error('Host 已退出')
-    publish({ state: 'ready', health })
+    publish({ state: 'ready', health, ...(workspace ? {workspace} : {}) })
   }).catch((error: unknown) => {
     publish({ state: 'failed', message: String(error) })
     host?.kill()

@@ -22,7 +22,8 @@ function App(): React.JSX.Element {
   const [message, setMessage] = useState('')
   const [creating, setCreating] = useState<Set<string>>(() => new Set())
   const [view, dispatch] = React.useReducer(reduceView, { mode: preferredMode(workspace,taskId), selection: { kind: 'task' } })
-  const session = useSession(workspace, taskId, status.state === 'ready')
+  const needsAccess = Boolean(workspace && status.state === 'ready' && status.workspace !== workspace)
+  const session = useSession(workspace, taskId, status.state === 'ready' && !needsAccess)
   const { tasks, selectedTask, questions, action, events, errors } = session
   const sessionKey = JSON.stringify([workspace, taskId])
   const { command, busy, changing, cancelling, failure, progress, verify } = useCommands(workspace, taskId, session)
@@ -69,11 +70,17 @@ function App(): React.JSX.Element {
     {action && <><h3>本次操作</h3><p>{action.target}</p><small>已尝试写入 {action.attemptCount} 次</small></>}
     {view.mode === 'studio' && timeline}
   </>}>
+    {needsAccess && <div className="card stack" role="status">
+      <h2>请重新确认工作区</h2>
+      <p>请检查磁盘是否已连接，然后选择原文件夹以恢复任务和审批记录。</p>
+      <small>{workspace}</small>
+      <button className="primary" onClick={choose}><Icon name="folder" />重新选择目录</button>
+    </div>}
     {verify && <div role="alert" className="row">操作结果尚未确认<button onClick={verify}>重新核实状态</button></div>}
     {progress && <p className="progress" role="status"><Icon name="spinner" />{progress}</p>}
     {failure && <p role="alert">{failure}</p>}
     {errors.map((e,i) => <InlineError key={i} {...e} />)}
-    {!taskId && <div className="welcome"><span aria-hidden="true">{workspace ? '✨' : '👋'}</span><Empty title={workspace ? '从一个目标开始' : '选择工作区开始创作'}>在这里查看任务进度、审阅提案和管理成果。</Empty></div>}
+    {!needsAccess && !taskId && <div className="welcome"><span aria-hidden="true">{workspace ? '✨' : '👋'}</span><Empty title={workspace ? '从一个目标开始' : '选择工作区开始创作'}>在这里查看任务进度、审阅提案和管理成果。</Empty></div>}
     {selectedTask && <div aria-live="polite" className="row"><Badge status={selectedTask.status} /><h1>{taskTitle(selectedTask.goal)}</h1></div>}
     <div className="row">
     {taskId && <details><summary>任务 ID</summary><code>{taskId}</code></details>}
@@ -96,7 +103,7 @@ function App(): React.JSX.Element {
     {taskId && (view.mode === 'assistant' ? timeline : view.mode === 'workbench' ?
       <details key={'events:' + sessionKey}><summary>执行记录 · {events.length}</summary>{timeline}</details> : null)}
     {message && <p role="alert">{message}</p>}
-    {!workspace ? <button className="primary" onClick={choose}><Icon name="folder" />打开项目目录</button> :
+    {needsAccess ? null : !workspace ? <button className="primary" disabled={status.state !== 'ready'} onClick={choose}><Icon name="folder" />打开项目目录</button> :
       <Composer key={workspace} scope={workspace} drafts={drafts} submit={create} disabled={status.state !== 'ready' || creating.has(workspace)} />}
   </Shell>
 }

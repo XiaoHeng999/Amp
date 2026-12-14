@@ -29,8 +29,9 @@ function parseStatus(value: unknown): HostStatus {
   if (value.state === 'starting') return { state: 'starting' }
   if (value.state === 'failed' && 'message' in value && typeof value.message === 'string') return { state: 'failed', message: value.message }
   if (value.state === 'ready' && 'health' in value) {
+    const workspace = 'workspace' in value && typeof value.workspace === 'string' ? value.workspace : ''
     const h = value.health
-    if (typeof h === 'object' && h !== null && 'service' in h && h.service === 'amp-host' && 'pid' in h && typeof h.pid === 'number' && 'version' in h && typeof h.version === 'string' && 'piVersion' in h && typeof h.piVersion === 'string' && 'url' in h && typeof h.url === 'string') return { state: 'ready', health: { service: h.service, pid: h.pid, version: h.version, piVersion: h.piVersion, url: h.url } }
+    if (typeof h === 'object' && h !== null && 'service' in h && h.service === 'amp-host' && 'pid' in h && typeof h.pid === 'number' && 'version' in h && typeof h.version === 'string' && 'piVersion' in h && typeof h.piVersion === 'string' && 'url' in h && typeof h.url === 'string') return { state: 'ready', workspace, health: { service: h.service, pid: h.pid, version: h.version, piVersion: h.piVersion, url: h.url } }
   }
   throw new Error('Invalid Host status')
 }

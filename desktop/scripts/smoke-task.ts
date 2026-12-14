@@ -37,6 +37,17 @@ async function main(): Promise<void> {
       assert.equal(await page.locator('code').textContent({ timeout: 10000 }) ?? '', taskId)
       await page.getByText(eventText).waitFor({ timeout: 10000 })
     } finally { await second.close() }
+    // A pre-registration profile has a recent path but no main-process grant.
+    await rm(path.join(profile,'last-workspace.json'))
+    const upgrade = await _electron.launch({ executablePath:path.resolve(executable), args, timeout:30000 })
+    try {
+      const page = await upgrade.firstWindow()
+      await page.getByText('请重新确认工作区').waitFor()
+      await assert.rejects(page.evaluate(folder => window.amp.listTasks(folder),workspace),/确认目录访问权限/)
+      await selectWorkspace(upgrade,page,workspace,'重新选择目录')
+      await page.getByText(eventText).waitFor({timeout:10000})
+      report.reauthorized = true
+    } finally { await upgrade.close() }
     const db = new DatabaseSync(path.join(profile, 'amp.sqlite'))
     try {
       assert.equal(db.prepare('SELECT COUNT(*) AS count FROM tasks WHERE id = ?').get(taskId)?.count, 1)

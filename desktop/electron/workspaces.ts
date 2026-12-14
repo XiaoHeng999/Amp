@@ -49,13 +49,15 @@ export class Workspaces {
     return root
   }
 
-  async restore(): Promise<void> {
+  async restore(): Promise<string | undefined> {
     try {
       const root: unknown = JSON.parse(await readFile(this.file,'utf8'))
       if (typeof root !== 'string' || !path.isAbsolute(root) || await realpath(root) !== root || !(await stat(root)).isDirectory()) return
       this.ids.set(root,await register(this.child,root))
+      return root
     } catch {
       // First launch, missing drive or unreadable preferences. Require a fresh pick.
+      return undefined
     }
   }
 }
