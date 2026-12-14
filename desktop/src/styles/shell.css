@@ -85,8 +85,8 @@ body {overflow:hidden}
 .host[data-connection=failed]::before {color:var(--bad)}
 .proposal {border-color:color-mix(in oklch,var(--warn) 30%,var(--line))}
 .proposal>.row:last-child {border-top:1px solid var(--line);padding-top:14px}
-.surface:has(.proposal,.reply,.row:has(details)>.primary) .new-task button.primary:enabled {background:var(--soft);color:var(--accent)}
-.surface:has(.proposal,.reply,.row:has(details)>.primary) .new-task button.primary:hover:enabled {border-color:var(--accent)}
+.surface:has(.proposal,.reply,>.row>.primary) .new-task button.primary:enabled {background:var(--soft);color:var(--accent)}
+.surface:has(.proposal,.reply,>.row>.primary) .new-task button.primary:hover:enabled {border-color:var(--accent)}
 .info>.pill {justify-self:start}
 .surface>.row:empty {display:none}
 .nav h3 {margin-top:12px}

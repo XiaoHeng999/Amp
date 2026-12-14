@@ -21,7 +21,7 @@ export function ThemePicker() {
   useLayoutEffect(() => {
     document.documentElement.dataset.theme = resolved
   }, [resolved])
-  return <label className="theme-picker"><span><Icon name={dark && choice === 'system' || choice === 'dark' ? 'moon' : 'sun'} />界面主题</span>
+  return <label className="theme-picker"><span><Icon name={resolved === 'dark' ? 'moon' : 'sun'} />界面主题</span>
     <select value={choice} onChange={event => {
       const value = event.target.value
       if (value === 'light' || value === 'dark' || value === 'system') {
