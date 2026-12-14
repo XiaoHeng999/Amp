@@ -110,6 +110,21 @@ try {
   assert.equal(await app.evaluate(() => globalThis.commands),1)
   assert.equal(readFileSync(join(workspace,"schedule.txt"),"utf8"),"春季工作坊 · 14:00 开场")
   report.recovered=true
+  // Place a multibyte character across the first base64 chunk boundary.
+  const original = 'a\n'.repeat(24575)+'📝'+ '变更\n'.repeat(1000)+'尾行'
+  writeFileSync(join(workspace,'long.txt'),original)
+  await goal.fill('fixture:write:long.txt:bmV3')
+  await page.getByRole('button',{name:'创建任务'}).click()
+  await page.getByRole('button',{name:'开始任务'}).click()
+  const expand = page.getByRole('button',{name:'加载完整提案后审阅'})
+  await expand.waitFor()
+  assert.ok(await page.locator('.proposal .primary').isDisabled())
+  await expand.click()
+  await approve.waitFor()
+  const pre = page.locator('.comparison pre').first()
+  assert.equal(await pre.textContent(),'− '+original.replaceAll('\n','\n− ')+'\n')
+  assert.equal(await pre.locator('*').count(),0)
+  report.longLines=25576
   report.passed=true
 } finally {
   writeFileSync(join(out,'theme.json'),JSON.stringify(report,null,2))
