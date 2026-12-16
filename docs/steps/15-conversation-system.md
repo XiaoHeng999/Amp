@@ -33,7 +33,7 @@
 | [x] A01 | 无 | 核查 storage/database、release-backup、现有 task 与 live 测试，固定升级前副本 | 保留一个待批、一个已交付、一个中断样例；副本恢复后记录 ID、数量与摘要 |
 | [x] A02 | A01 | contracts/examples 与 desktop/shared 新增会话、轮次、内容块、事件、错误样例 | Host 与 preload 分别解析正例，拒绝非法角色、缺少 ID 和未知写命令，未知显示块可降级 |
 | [x] A03 | A02 | storage/database 追加 conversations、branches、turns、messages 和内容块迁移 | 空库、旧库、二次启动和中途失败各测一次；无重复表、悬空引用或历史丢失 |
-| [ ] A04 | A03 | 新增 turn_tasks、model_calls 和来源引用，保持原 Task 外键 | 一个聊天轮次无任务，一个轮次关联两任务，一个独立任务无会话都成立 |
+| [x] A04 | A03 | 新增 turn_tasks、model_calls 和来源引用，保持原 Task 外键 | 一个聊天轮次无任务，一个轮次关联两任务，一个独立任务无会话都成立 |
 | [ ] A05 | A03 | 拟 host/src/conversations/store.ts，按稳定工作区创建、取回会话与根分支 | W2 请求 W1 会话、消息及子资源均失败。Host 重启更换授权 ID 后能找回 W1 |
 | [ ] A06 | A05 | 命令回执与消息序号，短事务接受 turn.submit | 同一请求并发提交两次仅一条消息，同 ID 改正文返回冲突，失效头版本不写库 |
 | [ ] A07 | A06 | 会话事件、快照水位和分页补读；建立来源去重索引 | 连发 100 条，重复页、跨页边界与空页无重复。任务事件 seq 相同不串会话 |

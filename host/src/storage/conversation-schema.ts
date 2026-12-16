@@ -60,4 +60,44 @@ export function migrateConversations(db: DatabaseSync): void {
       INSERT INTO schema_migrations(version) VALUES(39);
     `)
   }
+  if (!db.prepare('SELECT 1 FROM schema_migrations WHERE version=40').get()) {
+    db.exec(`
+      CREATE UNIQUE INDEX task_workspace_id ON tasks(workspace,id);
+      CREATE TABLE turn_tasks (
+        workspace TEXT NOT NULL,
+        conversation_id TEXT NOT NULL,
+        turn_id TEXT NOT NULL,
+        task_id TEXT NOT NULL,
+        relation TEXT NOT NULL CHECK(relation IN ('created','continued','referenced')),
+        PRIMARY KEY(turn_id,task_id),
+        FOREIGN KEY(workspace,conversation_id) REFERENCES conversations(workspace,id),
+        FOREIGN KEY(conversation_id,turn_id) REFERENCES turns(conversation_id,id),
+        FOREIGN KEY(workspace,task_id) REFERENCES tasks(workspace,id)
+      );
+      CREATE INDEX turn_task_lookup ON turn_tasks(task_id);
+      CREATE TABLE model_calls (
+        id TEXT PRIMARY KEY NOT NULL,
+        turn_id TEXT NOT NULL REFERENCES turns(id),
+        attempt INTEGER NOT NULL CHECK(attempt>0),
+        provider TEXT NOT NULL,
+        model TEXT NOT NULL,
+        run_id TEXT REFERENCES runs(id),
+        input_tokens INTEGER CHECK(input_tokens>=0),
+        output_tokens INTEGER CHECK(output_tokens>=0),
+        stop_reason TEXT,
+        started_at INTEGER NOT NULL,
+        ended_at INTEGER,
+        UNIQUE(turn_id,attempt)
+      );
+      CREATE TABLE conversation_sources (
+        workspace TEXT NOT NULL,
+        conversation_id TEXT NOT NULL UNIQUE,
+        task_id TEXT NOT NULL,
+        PRIMARY KEY(workspace,task_id),
+        FOREIGN KEY(workspace,conversation_id) REFERENCES conversations(workspace,id),
+        FOREIGN KEY(workspace,task_id) REFERENCES tasks(workspace,id)
+      );
+      INSERT INTO schema_migrations(version) VALUES(40);
+    `)
+  }
 }
