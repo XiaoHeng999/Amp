@@ -1,3 +1,4 @@
+import { acceptInParallel, checkAfterRestart } from './conversation-cases'
 import { selectWorkspace } from './select-workspace'
 import { _electron } from 'playwright-core'
 import assert from 'node:assert/strict'
@@ -18,11 +19,13 @@ async function main(): Promise<void> {
     const args = [`--user-data-dir=${profile}`, ...(process.platform === 'linux' ? ['--no-sandbox'] : [])]
     const first = await _electron.launch({ executablePath: path.resolve(executable), args, timeout: 30000 })
     let taskId = ''
+    let conversationId = ''
     let eventText = ''
     try {
       const page = await first.firstWindow()
       await page.getByRole('status').filter({ hasText: 'Host 已连接' }).waitFor({ timeout: 20000 })
       await selectWorkspace(first,page,workspace)
+      conversationId = await acceptInParallel(page,workspace)
       await page.getByLabel('目标').fill('打包重启恢复验收')
       await page.getByRole('button', { name: '创建任务' }).click()
       taskId = await page.locator('code').textContent({ timeout: 10000 }) ?? ''
@@ -36,6 +39,8 @@ async function main(): Promise<void> {
       await page.getByRole('status').filter({ hasText: 'Host 已连接' }).waitFor({ timeout: 20000 })
       assert.equal(await page.locator('code').textContent({ timeout: 10000 }) ?? '', taskId)
       await page.getByText(eventText).waitFor({ timeout: 10000 })
+      await checkAfterRestart(page,workspace,conversationId)
+      report.conversationRestored = true
     } finally { await second.close() }
     // A pre-registration profile has a recent path but no main-process grant.
     await rm(path.join(profile,'last-workspace.json'))
@@ -44,6 +49,7 @@ async function main(): Promise<void> {
       const page = await upgrade.firstWindow()
       await page.getByText('请重新确认工作区').waitFor()
       await assert.rejects(page.evaluate(folder => window.amp.listTasks(folder),workspace),/确认目录访问权限/)
+      await assert.rejects(page.evaluate(folder => window.amp.conversation(folder,{version:1,command:'conversation.list'}),workspace),/确认目录访问权限/)
       await selectWorkspace(upgrade,page,workspace,'重新选择目录')
       await page.getByText(eventText).waitFor({timeout:10000})
       report.reauthorized = true

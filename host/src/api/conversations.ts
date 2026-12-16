@@ -1,0 +1,42 @@
+import type { IncomingMessage, ServerResponse } from 'node:http'
+import type { DatabaseSync } from 'node:sqlite'
+import type { ConversationRequest, ConversationResult } from '../../../contracts/conversation.js'
+import { readReceipt, writeConversation } from '../conversations/commands.js'
+import { eventsAfter, readSnapshot } from '../conversations/queries.js'
+import { listConversations } from '../conversations/store.js'
+import { parseConversationRequest } from '../conversations/protocol.js'
+import { send } from './http.js'
+
+function dispatch(db:DatabaseSync, workspace:string, input:ConversationRequest): ConversationResult {
+  switch (input.command) {
+    case 'conversation.list': return {kind:'list',conversations:listConversations(db,workspace)}
+    case 'conversation.snapshot': return readSnapshot(db,workspace,input.conversationId,input.before,input.limit)
+    case 'conversation.events': return eventsAfter(db,workspace,input.conversationId,input.after,input.limit)
+    case 'conversation.receipt': return {kind:'receipt',receipt:readReceipt(db,workspace,input.requestId)}
+    default: return writeConversation(db,workspace,input)
+  }
+}
+
+export async function handleConversation(db:DatabaseSync, workspace:string, request:IncomingMessage, response:ServerResponse): Promise<boolean> {
+  if (request.method !== 'POST') { send(response,405,{code:'METHOD_NOT_ALLOWED'}); return true }
+  let command: ConversationRequest
+  try {
+    let body = ''
+    request.setEncoding('utf8')
+    for await (const chunk of request) {
+      body += String(chunk)
+      if (body.length > 65536) throw new Error('INVALID_REQUEST')
+    }
+    command = parseConversationRequest(JSON.parse(body))
+  } catch { send(response,400,{code:'INVALID_REQUEST'}); return true }
+  try {
+    send(response,200,dispatch(db,workspace,command))
+  } catch (error) {
+    if (!(error instanceof Error)) throw error
+    const code = error.message
+    if (code === 'HEAD_CHANGED' || code === 'REQUEST_CONFLICT') send(response,409,{code})
+    else if (code === 'TASK_NOT_FOUND' || code === 'CONVERSATION_NOT_FOUND') send(response,404,{code})
+    else throw error
+  }
+  return true
+}

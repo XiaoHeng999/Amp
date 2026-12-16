@@ -5,7 +5,7 @@ async function requestHost(url: string, workspace: string, token: string, path: 
   const response = await fetch(`${url}${path}`, { ...init, headers: { 'x-amp-workspace': workspace, authorization: `Bearer ${token}`, ...init?.headers } })
   const body: unknown = await response.json()
   if (!response.ok) {
-    if (response.status === 404) return null
+    if (response.status === 404 && path !== '/conversations') return null
     if (typeof body === 'object' && body !== null && 'code' in body && typeof body.code === 'string') throw new Error(body.code)
     throw new Error(`Host request failed: ${response.status}`)
   }
@@ -186,4 +186,10 @@ export async function getRemotePending(url: string, workspace: string, token: st
   if (item.taskId !== taskId || typeof item.taskVersion !== 'number' || !Number.isSafeInteger(item.taskVersion) ||
       !(item.latestActionId === null || valid(item.latestActionId))) throw new Error('Invalid pending task')
   return { taskId, taskVersion: item.taskVersion, latestActionId: item.latestActionId, actionIds: ids(item.actionIds), questionIds: ids(item.questionIds) }
+}
+
+export function requestConversation(url:string, workspace:string, token:string, request:unknown): Promise<unknown> {
+  return requestHost(url,workspace,token,'/conversations',{
+    method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(request), signal:AbortSignal.timeout(15000),
+  })
 }
