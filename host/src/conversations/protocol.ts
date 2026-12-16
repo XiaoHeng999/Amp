@@ -13,7 +13,7 @@ function page(value: unknown): value is number { return count(value) && value > 
 function part(value: unknown): value is TextPart {
   return record(value) && value.kind === 'text' && typeof value.text === 'string' && Object.keys(value).length === 2
 }
-function intent(value: unknown): value is Intent {
+export function intent(value: unknown): value is Intent {
   return value === 'chat' || value === 'analyze' || value === 'plan' || value === 'execute' || value === 'review' || value === 'restore'
 }
 
