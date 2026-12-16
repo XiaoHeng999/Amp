@@ -1,0 +1,39 @@
+import type { ConversationRequest, Intent, TextPart } from '../../../contracts/conversation.js'
+
+function record(value: unknown): value is Record<string,unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+function id(value: unknown): value is string {
+  return typeof value === 'string' && /^[\w-]{1,128}$/.test(value)
+}
+function count(value: unknown): value is number {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
+}
+function page(value: unknown): value is number { return count(value) && value > 0 && value <= 100 }
+function part(value: unknown): value is TextPart {
+  return record(value) && value.kind === 'text' && typeof value.text === 'string' && Object.keys(value).length === 2
+}
+function intent(value: unknown): value is Intent {
+  return value === 'chat' || value === 'analyze' || value === 'plan' || value === 'execute' || value === 'review' || value === 'restore'
+}
+
+// Construct in a fixed order so equivalent JSON objects share a request digest.
+export function parseConversationRequest(value: unknown): ConversationRequest {
+  if (!record(value) || value.version !== 1 || 'role' in value) throw new Error('INVALID_REQUEST')
+  const {command,requestId,title,taskId,conversationId,branchId,expectedHead,revision,parts,after,before,limit} = value
+  const version = 1
+  if (command === 'conversation.list') return {version,command}
+  if (command === 'conversation.events' && id(conversationId) && count(after) && page(limit)) return {version,command,conversationId,after,limit}
+  if (command === 'conversation.snapshot' && id(conversationId) && (before === null || count(before)) && page(limit)) return {version,command,conversationId,before,limit}
+  if (!id(requestId)) throw new Error('INVALID_REQUEST')
+  if (command === 'conversation.receipt') return {version,command,requestId}
+  if (command === 'conversation.create' && typeof title === 'string' && title.trim() && title.length <= 200) return {version,command,requestId,title:title.trim()}
+  if (command === 'conversation.continue' && id(taskId)) return {version,command,requestId,taskId}
+  if (command === 'turn.submit' && id(conversationId) && id(branchId) && (expectedHead === null || id(expectedHead))
+    && count(revision) && intent(value.intent) && Array.isArray(parts) && parts.length <= 64 && parts.every(part)) {
+    const body = parts.map(p => p.text).join('')
+    if (body.trim() && body.length <= 10000) return {version,command,requestId,conversationId,branchId,expectedHead,revision,intent:value.intent,
+      parts:parts.map(p => ({kind:'text',text:p.text}))}
+  }
+  throw new Error('INVALID_REQUEST')
+}

@@ -1,3 +1,4 @@
+import type { Conversation, ConversationEvent, ConversationResult, Message, Receipt, Turn } from '../../contracts/conversation'
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
 import type { AmpBridge, HostStatus } from '../shared/host-status'
 import type { CreateResult, TaskEvent, TaskSnapshot } from '../shared/task-types'
@@ -36,7 +37,70 @@ function parseStatus(value: unknown): HostStatus {
   throw new Error('Invalid Host status')
 }
 
+// Sandboxed preload cannot require local runtime modules.
+function invalid(): never { throw new Error('Invalid conversation response') }
+function identifier(value: unknown): string {
+  return typeof value === 'string' && /^[\w-]{1,128}$/.test(value) ? value : invalid()
+}
+function optionalId(value: unknown) { return value === null ? null : identifier(value) }
+function sequence(value: unknown): number {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : invalid()
+}
+function conversation(value: unknown): Conversation {
+  if (!record(value) || typeof value.title !== 'string') return invalid()
+  return { id:identifier(value.id),title:value.title,branchId:identifier(value.branchId),revision:sequence(value.revision),
+    headMessageId:optionalId(value.headMessageId),sourceTaskId:optionalId(value.sourceTaskId) }
+}
+function receipt(value: unknown): Receipt {
+  if (!record(value)) return invalid()
+  if (value.kind === 'created') return {kind:value.kind,conversation:conversation(value.conversation)}
+  const a = value.accepted
+  if (value.kind !== 'accepted' || !record(a)) return invalid()
+  return {kind:value.kind,accepted:{conversationId:identifier(a.conversationId),branchId:identifier(a.branchId),
+    turnId:identifier(a.turnId),messageId:identifier(a.messageId),revision:sequence(a.revision),cursor:sequence(a.cursor)}}
+}
+function message(value: unknown): Message {
+  if (!record(value) || !Array.isArray(value.parts)) return invalid()
+  const role = value.role
+  if (role !== 'user' && role !== 'assistant' && role !== 'tool' && role !== 'system') return invalid()
+  return {id:identifier(value.id),parentId:optionalId(value.parentId),role,turnId:identifier(value.turnId),seq:sequence(value.seq),
+    parts:value.parts.map((p: unknown) => {
+      if (!record(p) || typeof p.kind !== 'string' || !p.kind) return invalid()
+      if (p.kind !== 'text') return {kind:'unsupported',originalKind:p.kind}
+      if (typeof p.text !== 'string') return invalid()
+      return {kind:'text',text:p.text}
+    })}
+}
+function turn(value: unknown): Turn {
+  if (!record(value) || value.status !== 'queued') return invalid()
+  const intent = value.intent
+  if (intent !== 'chat' && intent !== 'analyze' && intent !== 'plan' && intent !== 'execute' && intent !== 'review' && intent !== 'restore') return invalid()
+  return {id:identifier(value.id),status:value.status,intent}
+}
+function conversationEvent(value: unknown): ConversationEvent {
+  if (!record(value)) return invalid()
+  const base = {seq:sequence(value.seq),conversationId:identifier(value.conversationId)}
+  if (value.kind === 'conversation.created') return {...base,kind:value.kind}
+  if (value.kind !== 'turn.accepted') return invalid()
+  return {...base,kind:value.kind,turnId:identifier(value.turnId),messageId:identifier(value.messageId)}
+}
+function conversationResult(value: unknown): ConversationResult {
+  if (!record(value)) return invalid()
+  const {kind,hasMore} = value
+  if (kind === 'created' || kind === 'accepted') return receipt(value)
+  if (kind === 'receipt') return {kind,receipt:value.receipt === null ? null : receipt(value.receipt)}
+  if (kind === 'list' && Array.isArray(value.conversations)) return {kind,conversations:value.conversations.map(conversation)}
+  if (typeof hasMore !== 'boolean') return invalid()
+  const cursor = sequence(value.cursor)
+  if (kind === 'events' && Array.isArray(value.events)) return {kind,cursor,hasMore,events:value.events.map(conversationEvent)}
+  if (kind === 'snapshot' && Array.isArray(value.messages) && Array.isArray(value.turns)) {
+    return {kind,cursor,hasMore,conversation:conversation(value.conversation),messages:value.messages.map(message),turns:value.turns.map(turn)}
+  }
+  return invalid()
+}
+
 const bridge: AmpBridge = {
+  conversation: async (workspace,request) => conversationResult(await ipcRenderer.invoke('amp:conversation',workspace,request)),
   getPending: (workspace, taskId) => ipcRenderer.invoke("amp:get-pending", workspace, taskId) as ReturnType<AmpBridge["getPending"]>,
   chooseWorkspace: async () => {
     const result: unknown = await ipcRenderer.invoke('amp:choose-workspace')

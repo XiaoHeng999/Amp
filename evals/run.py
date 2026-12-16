@@ -163,7 +163,7 @@ def main():
         tests(
             "host",
             """actions approval-http artifacts blender-workflow browser-workflow channel-adapter
-          coding-change-sets config conversation-upgrade create-conflict create-transaction cross-domain database-init
+          coding-change-sets config conversation conversation-upgrade create-conflict create-transaction cross-domain database-init
           domain-packages duplicate-create extension-flow faults file-tools get-events get-task health
           mcp memory model-budget model-context model-routing pi-runner pi-tools preview-jobs protocol
           release-diagnostics resume run-table scheduler skills snapshots start step-table storage
@@ -171,7 +171,7 @@ def main():
         )
         tests(
             "desktop",
-            "event-feed host-paths host-process package preview-selection recent-task task-client task-reconnect workspace-view",
+            "conversation event-feed host-paths host-process package preview-selection recent-task task-client task-reconnect workspace-view",
         )
     if args.suite in ("all", "ui") and run(
         "pack", ["npm", "--prefix", "desktop", "run", "pack:linux"], 600
