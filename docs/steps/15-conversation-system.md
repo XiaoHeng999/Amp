@@ -2,7 +2,7 @@
 
 [总体设计](../design/15-conversation-system.md) · [基线与取舍](../planning/15-conversation-analysis.md) · [扩展路径](../planning/15-codex-extensions.md) · 原始 CONV 编号见文末追踪表 · [工程规范](../engineering-standards.md)
 
-**计划状态：全部待实施。** 每行是一个可独立评审、测试和提交的功能点。短号 A01 的完整编号为 15.A01。前置列只列直接依赖，阶段验收还要通过所在阶段的全部必验项。文中带「拟」的路径、命令和样例是后续开发目标。
+**2026-12-16 更新。A01–A09 已完成数据与协议层验收，B 至 X 待实施。** 每行是一个可独立评审、测试和提交的功能点。短号 A01 的完整编号为 15.A01。前置列只列直接依赖，阶段验收还要通过所在阶段的全部必验项。文中带「拟」的路径、命令和样例是后续开发目标。
 
 ## 0. 执行路线与证据规则
 
@@ -39,6 +39,27 @@
 | [x] A07 | A06 | 会话事件、快照水位和分页补读；建立来源去重索引 | 连发 100 条，重复页、跨页边界与空页无重复。任务事件 seq 相同不串会话 |
 | [x] A08 | A04、A05 | 从旧任务继续，保留原审批和历史入口 | 重复点击返回同一来源关系，不凭日志生成伪造回答。旧任务仍可独立启动 |
 | [x] A09 | A07 | task-api、Electron 主进程、preload 接入创建、提交、查询回执、读取和补读 | 未登记路径和过期授权拒绝。提交返回 accepted 后立即能查询，断线重连不再次执行 |
+
+### A 阶段验收记录 · 2026-12-16
+
+A 阶段只接收到 queued。当前入口为 `window.amp.conversation(workspace, request)`，主进程使用已登记 ID 访问 `POST /conversations`。传输成功意味着已经持久化，不能据此显示模型已回答。受理范围为文本输入和主分支，附件、执行调度、模型终稿和 React 聊天页由后续阶段接入。旧任务续接在本阶段提供命令接口，C 阶段接入可见按钮。
+
+| 工单 | 本地提交 / GitHub 功能分支提交 | 主要改动与复验结果 |
+|---|---|---|
+| A01 | 0c2a51e / 027628c | [升级测试](../../host/test/conversation-upgrade.test.ts)从 v38 副本还原，待批可继续、历史字节一致、中断运行可恢复 |
+| A02 | b14246b / 6c6a0ff | [共享样例](../../contracts/examples/conversation.json)、[Host 解析](../../host/src/conversations/protocol.ts)、[preload 测试](../../desktop/test/conversation.test.ts)验证输入和回传，未知显示块降级 |
+| A03 | 53f1360 / b7c9946 | [迁移](../../host/src/storage/conversation-schema.ts)模拟建表失败，事务完整回滚，修复后重复启动成功 |
+| A04 | de6f8c0 / 7f234d6 | [结构测试](../../host/test/conversation.test.ts)覆盖独立调用、多任务和跨工作区关联拒绝 |
+| A05 | f46e933 / fd13cab | [会话存储](../../host/src/conversations/store.ts)验证重开、列表归属与跨工作区不可见 |
+| A06 | d55a039 / 61200e1 | [命令](../../host/src/conversations/commands.ts)验证回执重放、内容冲突、旧头拒绝和回执失败全量回滚 |
+| A07 | 8e2aa72 / c365999 | [查询](../../host/src/conversations/queries.ts)验证 100 条倒序分页、正序事件、尾部补读与来源去重。真实工具投影留给 D05 |
+| A08 | 2dbeb39 / 8468c82 | [旧任务续接用例](../../host/test/conversation.test.ts)重复请求只保留一个关联，历史不生成推测消息，旧任务可独立运行 |
+| A09 | ef0bea4 / d5d9f75 | [桌面用例](../../desktop/scripts/conversation-cases.ts)经真实主进程、Host 和 SQLite 并发重发同一请求，重启后仅一条消息，事件与回执一致；[失权用例](../../desktop/scripts/smoke-task.ts)验证未重新授权时无法查询 |
+
+- Linux x64、Node 22，运行 `python3 evals/run.py quick`，Host 135/135，Desktop 21/21，构建、类型、语法与 lint 通过。报告目录 `evals/reports/20261216-194049-630242`。
+- 初次 `ui` 打包在系统盘空间不足时中止。复用已完成的编译和 Host 暂存产物，指定数据盘输出目录执行 electron-builder 的 Linux x64 目录构建，随后在 Xvfb 下运行 `node desktop/scripts/smoke-desktop.mjs`。七组均通过，报告目录 `evals/reports/linux-1797421250198`。另跑 `smoke-domains.mjs --core-only` 通过。
+- 同一打包版本的 `smoke-live.mjs` 使用真实 DeepSeek Flash，审批场景 2 次请求，取消场景 1 次。仅为原任务回归，不能替代 I01/I02。报告仅保留在本机。本轮未验证 Windows 实机。
+- 迁移采用新增版本 39–42，旧数据未改写。若需退回旧版，按设计文档在隔离目录恢复升级前备份。GitHub 功能分支 `feature/conversation-stage-a` 未包含此前需要 workflow 权限的 Windows 工作流，两个提交序列独立保留。
 
 ## B · 让一次回答有独立的完成条件
 
