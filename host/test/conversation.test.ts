@@ -13,3 +13,32 @@ await test('15.A02 validate conversation commands and disallow role spoofing', (
     assert.throws(() => parseConversationRequest({...request,...patch}),/INVALID_REQUEST/)
   }
 })
+
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import type { DatabaseSync } from 'node:sqlite'
+import { openDatabase } from '../src/storage/database.js'
+import { createTask } from '../src/tasks/task-service.js'
+
+function withDatabase(check: (db:DatabaseSync) => void) {
+  const dir = mkdtempSync(join(tmpdir(),'amp-talk-'))
+  const db = openDatabase(dir)
+  try { check(db) } finally { db.close(); rmSync(dir,{recursive:true,force:true}) }
+}
+
+await test('15.A04 independent chats, many linked tasks and unlinked tasks remain isolated', () => withDatabase(db => {
+  db.exec(`INSERT INTO conversations(id,workspace,title,last_activity) VALUES('c','w','title',1);
+    INSERT INTO branches(id,conversation_id,label) VALUES('b','c','main');
+    INSERT INTO turns(id,conversation_id,branch_id,request_id,intent,status,created_at)
+      VALUES('t','c','b','r','chat','queued',1),('u','c','b','s','execute','queued',2);
+    INSERT INTO model_calls(id,turn_id,attempt,provider,model,started_at) VALUES('a','t',1,'provider','model',1)`)
+  assert.equal(db.prepare('SELECT count(*) AS n FROM tasks').get()?.n,0)
+  const link = db.prepare("INSERT INTO turn_tasks VALUES('w','c','u',?,'created')")
+  for (const name of ['1','2']) link.run(createTask(db,'w',name,name).taskId)
+  const independent = createTask(db,'w','3','independent')
+  assert.equal(db.prepare('SELECT count(*) AS n FROM turn_tasks').get()?.n,2)
+  assert.equal(db.prepare('SELECT 1 FROM turn_tasks WHERE task_id=?').get(independent.taskId),undefined)
+  const other = createTask(db,'other','1','private')
+  assert.throws(() => link.run(other.taskId),/FOREIGN KEY/)
+}))
