@@ -1,3 +1,4 @@
+import { migrateConversations } from './conversation-schema.js'
 import { DatabaseSync } from 'node:sqlite'
 import { join } from 'node:path'
 
@@ -9,6 +10,7 @@ export function openDatabase(dataDir: string): DatabaseSync {
     // Another Host may be initializing this profile. Lock before checking versions.
     db.exec('BEGIN IMMEDIATE')
     migrateThrough38(db)
+    migrateConversations(db)
     db.exec('COMMIT')
     return db
   } catch (error) {
