@@ -100,4 +100,21 @@ export function migrateConversations(db: DatabaseSync): void {
       INSERT INTO schema_migrations(version) VALUES(40);
     `)
   }
+  if (!db.prepare('SELECT 1 FROM schema_migrations WHERE version=41').get()) {
+    db.exec(`
+      CREATE TABLE conversation_events (
+        conversation_id TEXT NOT NULL REFERENCES conversations(id),
+        seq INTEGER NOT NULL CHECK(seq>0),
+        kind TEXT NOT NULL,
+        turn_id TEXT,
+        message_id TEXT,
+        source_key TEXT NOT NULL,
+        PRIMARY KEY(conversation_id,seq),
+        UNIQUE(conversation_id,source_key),
+        FOREIGN KEY(conversation_id,turn_id) REFERENCES turns(conversation_id,id),
+        FOREIGN KEY(conversation_id,message_id) REFERENCES messages(conversation_id,id)
+      );
+      INSERT INTO schema_migrations(version) VALUES(41);
+    `)
+  }
 }

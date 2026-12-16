@@ -42,3 +42,19 @@ await test('15.A04 independent chats, many linked tasks and unlinked tasks remai
   const other = createTask(db,'other','1','private')
   assert.throws(() => link.run(other.taskId),/FOREIGN KEY/)
 }))
+
+import { getConversation, insertConversation, listConversations, transaction } from '../src/conversations/store.js'
+
+await test('15.A05 conversation identity survives reopen and cannot cross workspaces', () => {
+  const dir = mkdtempSync(join(tmpdir(),'amp-reopen-'))
+  let db = openDatabase(dir)
+  try {
+    const first = transaction(db,() => insertConversation(db,'w1','原始会话'))
+    db.close()
+    db = openDatabase(dir)
+    assert.deepEqual(getConversation(db,'w1',first.id),first)
+    assert.deepEqual(listConversations(db,'w1'),[first])
+    assert.deepEqual(listConversations(db,'w2'),[])
+    assert.throws(() => getConversation(db,'w2',first.id),/NOT_FOUND/)
+  } finally { db.close(); rmSync(dir,{recursive:true,force:true}) }
+})
