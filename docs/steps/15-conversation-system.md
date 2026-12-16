@@ -30,7 +30,7 @@
 
 | 工单 | 前置 | 实施位置与动作 | 测试操作与通过条件 |
 |---|---|---|---|
-| [ ] A01 | 无 | 核查 storage/database、release-backup、现有 task 与 live 测试，固定升级前副本 | 保留一个待批、一个已交付、一个中断样例；副本恢复后记录 ID、数量与摘要 |
+| [x] A01 | 无 | 核查 storage/database、release-backup、现有 task 与 live 测试，固定升级前副本 | 保留一个待批、一个已交付、一个中断样例；副本恢复后记录 ID、数量与摘要 |
 | [ ] A02 | A01 | contracts/examples 与 desktop/shared 新增会话、轮次、内容块、事件、错误样例 | Host 与 preload 分别解析正例，拒绝非法角色、缺少 ID 和未知写命令，未知显示块可降级 |
 | [ ] A03 | A02 | storage/database 追加 conversations、branches、turns、messages 和内容块迁移 | 空库、旧库、二次启动和中途失败各测一次；无重复表、悬空引用或历史丢失 |
 | [ ] A04 | A03 | 新增 turn_tasks、model_calls 和来源引用，保持原 Task 外键 | 一个聊天轮次无任务，一个轮次关联两任务，一个独立任务无会话都成立 |

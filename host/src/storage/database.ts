@@ -8,7 +8,7 @@ export function openDatabase(dataDir: string): DatabaseSync {
     db.exec('PRAGMA foreign_keys = ON')
     // Another Host may be initializing this profile. Lock before checking versions.
     db.exec('BEGIN IMMEDIATE')
-    migrateSchema(db)
+    migrateThrough38(db)
     db.exec('COMMIT')
     return db
   } catch (error) {
@@ -17,7 +17,7 @@ export function openDatabase(dataDir: string): DatabaseSync {
   }
 }
 
-function migrateSchema(db: DatabaseSync): void {
+export function migrateThrough38(db: DatabaseSync): void {
   db.exec('CREATE TABLE IF NOT EXISTS schema_migrations (version INTEGER PRIMARY KEY)')
   db.exec('INSERT OR IGNORE INTO schema_migrations (version) VALUES (1)')
   db.exec(`CREATE TABLE IF NOT EXISTS tasks (
