@@ -117,4 +117,25 @@ export function migrateConversations(db: DatabaseSync): void {
       INSERT INTO schema_migrations(version) VALUES(41);
     `)
   }
+  if (!db.prepare('SELECT 1 FROM schema_migrations WHERE version=42').get()) {
+    db.exec(`
+      CREATE TABLE conversation_receipts (
+        workspace TEXT NOT NULL,
+        request_id TEXT NOT NULL,
+        payload_hash TEXT NOT NULL,
+        conversation_id TEXT NOT NULL,
+        branch_id TEXT NOT NULL,
+        revision INTEGER NOT NULL,
+        head_message_id TEXT,
+        title TEXT,
+        turn_id TEXT,
+        cursor INTEGER,
+        PRIMARY KEY(workspace,request_id),
+        FOREIGN KEY(workspace,conversation_id) REFERENCES conversations(workspace,id),
+        FOREIGN KEY(conversation_id,branch_id) REFERENCES branches(conversation_id,id),
+        FOREIGN KEY(conversation_id,turn_id) REFERENCES turns(conversation_id,id)
+      );
+      INSERT INTO schema_migrations(version) VALUES(42);
+    `)
+  }
 }
