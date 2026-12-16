@@ -3,7 +3,7 @@ import type { DatabaseSync } from 'node:sqlite'
 import type { ConversationRequest, Receipt, Submit } from '../../../contracts/conversation.js'
 import { getConversation, insertConversation, transaction } from './store.js'
 
-type Write = Extract<ConversationRequest,{command:'turn.submit'|'conversation.create'}>
+type Write = Extract<ConversationRequest,{command:'turn.submit'|'conversation.create'|'conversation.continue'}>
 
 export function readReceipt(db:DatabaseSync, workspace:string, requestId:string, digest?:string): Receipt | null {
   const r = db.prepare(`SELECT r.*,s.task_id FROM conversation_receipts r
@@ -42,13 +42,25 @@ function accept(db:DatabaseSync, workspace:string, request:Submit): Receipt {
   return {kind:'accepted',accepted:{conversationId,branchId,turnId,messageId,revision:revision+1,cursor:Number(row?.seq)}}
 }
 
+function fromTask(db:DatabaseSync, workspace:string, taskId:string) {
+  const source = db.prepare('SELECT conversation_id FROM conversation_sources WHERE workspace=? AND task_id=?').get(workspace,taskId)
+  if (source) return getConversation(db,workspace,String(source.conversation_id))
+  const task = db.prepare('SELECT goal FROM tasks WHERE workspace=? AND id=?').get(workspace,taskId)
+  if (!task) throw new Error('TASK_NOT_FOUND')
+  const goal = String(task.goal)
+  const title = goal.startsWith('fixture:write:') ? '历史文件任务' : Array.from(goal).slice(0,100).join('')
+  const c = insertConversation(db,workspace,title)
+  db.prepare('INSERT INTO conversation_sources(workspace,conversation_id,task_id) VALUES(?,?,?)').run(workspace,c.id,taskId)
+  return {...c,sourceTaskId:taskId}
+}
+
 export function writeConversation(db:DatabaseSync, workspace:string, request:Write): Receipt {
   const digest = createHash('sha256').update(JSON.stringify(request)).digest('hex')
   return transaction(db,() => {
     const saved = readReceipt(db,workspace,request.requestId,digest)
     if (saved) return saved
     const result: Receipt = request.command === 'turn.submit' ? accept(db,workspace,request)
-      : {kind:'created',conversation:insertConversation(db,workspace,request.title)}
+      : {kind:'created',conversation:request.command === 'conversation.continue' ? fromTask(db,workspace,request.taskId) : insertConversation(db,workspace,request.title)}
     const insert = db.prepare(`INSERT INTO conversation_receipts(workspace,request_id,payload_hash,conversation_id,
       branch_id,revision,head_message_id,title,turn_id,cursor) VALUES(?,?,?,?,?,?,?,?,?,?)`)
     if (result.kind === 'created') {
