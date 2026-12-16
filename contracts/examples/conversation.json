@@ -1,0 +1,7 @@
+{
+  "request":{"version":1,"command":"turn.submit","conversationId":"c","branchId":"b","requestId":"r","revision":0,"expectedHead":null,"intent":"chat","parts":[{"kind":"text","text":"你好"}]},
+  "created":{"kind":"created","conversation":{"id":"c","title":"报告","branchId":"b","revision":0,"headMessageId":null,"sourceTaskId":null}},
+  "snapshot":{"kind":"snapshot","conversation":{"id":"c","title":"报告","branchId":"b","revision":1,"headMessageId":"m","sourceTaskId":null},"cursor":2,"messages":[{"id":"m","parentId":null,"turnId":"t","role":"user","seq":1,"parts":[{"kind":"text","text":"你好"},{"kind":"future.preview"}]}],"turns":[{"id":"t","status":"queued","intent":"chat"}],"hasMore":false},
+  "events":{"kind":"events","events":[{"seq":2,"kind":"turn.accepted","conversationId":"c","turnId":"t","messageId":"m"}],"cursor":2,"hasMore":false},
+  "error":{"code":"HEAD_CHANGED"}
+}
