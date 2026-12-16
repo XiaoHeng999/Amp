@@ -58,3 +58,29 @@ await test('15.A05 conversation identity survives reopen and cannot cross worksp
     assert.throws(() => getConversation(db,'w2',first.id),/NOT_FOUND/)
   } finally { db.close(); rmSync(dir,{recursive:true,force:true}) }
 })
+
+import { readReceipt, writeConversation } from '../src/conversations/commands.js'
+import type { Conversation, Submit } from '../../contracts/conversation.js'
+
+function submit(c:Conversation, n:number): Submit {
+  return {version:1,command:'turn.submit',requestId:'req-'+n,conversationId:c.id,branchId:c.branchId,expectedHead:c.headMessageId,
+    revision:c.revision,intent:'chat',parts:[{kind:'text',text:'消息 '+n}]}
+}
+
+await test('15.A06 replay before head check, transactional rejection and scoped receipts', () => withDatabase(db => {
+  const create = {version:1,command:'conversation.create',requestId:'new',title:'标题'} as const
+  const first = writeConversation(db,'w',create)
+  assert.ok(first.kind === 'created')
+  const request = submit(first.conversation,1)
+  const result = writeConversation(db,'w',request)
+  assert.deepEqual(writeConversation(db,'w',request),result)
+  assert.deepEqual(writeConversation(db,'w',create),first)
+  assert.equal(readReceipt(db,'other',request.requestId),null)
+  assert.throws(() => writeConversation(db,'w',{...request,intent:'plan'}),/REQUEST_CONFLICT/)
+  assert.throws(() => writeConversation(db,'w',submit(first.conversation,2)),/HEAD_CHANGED/)
+  const current = getConversation(db,'w',first.conversation.id)
+  db.exec("CREATE TRIGGER fail BEFORE INSERT ON conversation_receipts BEGIN SELECT RAISE(ABORT,'fail'); END")
+  assert.throws(() => writeConversation(db,'w',submit(current,2)),/fail/)
+  assert.deepEqual(getConversation(db,'w',current.id),current)
+  for (const name of ['turns','messages','message_parts']) assert.equal(db.prepare('SELECT count(*) AS n FROM '+name).get()?.n,1)
+}))
