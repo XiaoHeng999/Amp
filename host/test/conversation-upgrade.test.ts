@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
-import { migrateThrough38 } from '../src/storage/database.js'
+import { migrateThrough38, openDatabase } from '../src/storage/database.js'
 import { createReleaseBackup, restoreReleaseBackup } from '../src/storage/release-backup.js'
 import { createTask } from '../src/tasks/task-service.js'
 import { startRun, recoverInterruptedRuns } from '../src/tasks/resume-service.js'
@@ -34,4 +34,28 @@ await test('15.A01 restore v38 pending, delivered and interrupted work without c
       assert.equal(copy.prepare('SELECT count(*) AS n FROM artifacts').get()?.n,2)
     } finally { copy.close() }
   } finally { original.close(); rmSync(dir,{recursive:true,force:true}) }
+})
+
+await test('15.A03 migration rolls back partial DDL and reopens cleanly', () => {
+  const dir = mkdtempSync(join(tmpdir(),'amp-migrate-'))
+  try {
+    const file = join(dir,'amp.sqlite')
+    const db = new DatabaseSync(file)
+    migrateThrough38(db)
+    db.exec('CREATE TABLE messages(blocker TEXT)')
+    db.close()
+    assert.throws(() => openDatabase(dir),/already exists/)
+    const legacy = new DatabaseSync(file)
+    assert.equal(legacy.prepare("SELECT 1 FROM sqlite_master WHERE name='conversations'").get(),undefined)
+    assert.equal(legacy.prepare('SELECT max(version) AS n FROM schema_migrations').get()?.n,38)
+    legacy.exec('DROP TABLE messages')
+    legacy.close()
+    openDatabase(dir).close()
+    const upgraded = openDatabase(dir)
+    try {
+      assert.deepEqual(upgraded.prepare('PRAGMA foreign_key_check').all(),[])
+      assert.equal(upgraded.prepare('SELECT count(*) AS n FROM conversations').get()?.n,0)
+      assert.equal(upgraded.prepare('SELECT count(*) AS n FROM schema_migrations WHERE version=39').get()?.n,1)
+    } finally { upgraded.close() }
+  } finally { rmSync(dir,{recursive:true,force:true}) }
 })
