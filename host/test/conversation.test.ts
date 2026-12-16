@@ -84,3 +84,28 @@ await test('15.A06 replay before head check, transactional rejection and scoped 
   assert.deepEqual(getConversation(db,'w',current.id),current)
   for (const name of ['turns','messages','message_parts']) assert.equal(db.prepare('SELECT count(*) AS n FROM '+name).get()?.n,1)
 }))
+
+import { eventsAfter, readSnapshot } from '../src/conversations/queries.js'
+
+await test('15.A07 page 100 messages backwards, replay events forwards and preserve snapshot cursor', () => withDatabase(db => {
+  const c = transaction(db,() => insertConversation(db,'w','chat'))
+  for (let n=1;n<=100;n++) writeConversation(db,'w',submit(getConversation(db,'w',c.id),n))
+  const page = readSnapshot(db,'w',c.id,null,47)
+  assert.equal(page.cursor,101)
+  assert.equal(page.hasMore,true)
+  const older = readSnapshot(db,'w',c.id,page.messages[0]?.seq ?? null,100)
+  assert.equal(older.hasMore,false)
+  assert.deepEqual([...older.messages,...page.messages].map(m=>m.parts[0]),Array.from({length:100},(_,i)=>({kind:'text',text:'消息 '+(i+1)})))
+  const first = eventsAfter(db,'w',c.id,0,50)
+  assert.deepEqual(eventsAfter(db,'w',c.id,0,50),first)
+  const second = eventsAfter(db,'w',c.id,first.cursor,100)
+  assert.deepEqual([...first.events,...second.events].map(e=>e.seq),Array.from({length:101},(_,i)=>i+1))
+  assert.deepEqual(eventsAfter(db,'w',c.id,101,1),{kind:'events',cursor:101,events:[],hasMore:false})
+  assert.throws(() => eventsAfter(db,'x',c.id,0,1),/NOT_FOUND/)
+  assert.throws(() => readSnapshot(db,'x',c.id,null,1),/NOT_FOUND/)
+  writeConversation(db,'w',submit(page.conversation,101))
+  assert.equal(eventsAfter(db,'w',c.id,page.cursor,1).cursor,102)
+  const other = transaction(db,() => insertConversation(db,'w','second'))
+  assert.equal(eventsAfter(db,'w',other.id,0,1).events[0]?.conversationId,other.id)
+  assert.throws(() => db.prepare("INSERT INTO conversation_events(conversation_id,seq,kind,source_key) VALUES(?,2,'conversation.created','created')").run(other.id),/UNIQUE/)
+}))
