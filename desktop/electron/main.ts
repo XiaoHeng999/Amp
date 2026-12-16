@@ -8,7 +8,7 @@ import { launchHost, waitForHost, stopHost } from './host-process'
 import type { ChildProcess } from 'node:child_process'
 
 import type { HostStatus } from '../shared/host-status'
-import { createRemoteTask, getRemotePending, getRemoteAction, getRemoteActionPreview, getRemoteArtifact, getRemoteArtifactFile, getRemoteEvents, getRemotePcbDelivery, getRemotePreviewImage, getRemotePreviewProject, getRemoteQuestions, getRemoteTask, listRemoteArtifacts, listRemoteBrowserResults, listRemoteCuaObservations, listRemotePcbDeliveries, listRemotePreviews, listRemoteTestReports, listRemoteTasks, sendRemoteCommand } from './task-client'
+import { requestConversation, createRemoteTask, getRemotePending, getRemoteAction, getRemoteActionPreview, getRemoteArtifact, getRemoteArtifactFile, getRemoteEvents, getRemotePcbDelivery, getRemotePreviewImage, getRemotePreviewProject, getRemoteQuestions, getRemoteTask, listRemoteArtifacts, listRemoteBrowserResults, listRemoteCuaObservations, listRemotePcbDeliveries, listRemotePreviews, listRemoteTestReports, listRemoteTasks, sendRemoteCommand } from './task-client'
 
 let status: HostStatus = { state: 'starting' }
 ipcMain.handle('amp:host-status', () => status)
@@ -27,6 +27,10 @@ ipcMain.handle('amp:choose-workspace', async (event) => {
   status = { ...status, workspace }
   event.sender.send('amp:host-status', status)
   return workspace
+})
+ipcMain.handle('amp:conversation', async (_event, workspace: unknown, request: unknown) => {
+  if (typeof workspace !== 'string' || !workspace) throw new Error('Invalid workspace')
+  return requestConversation(hostUrl(), workspaces.id(workspace), hostToken, request)
 })
 ipcMain.handle('amp:create-task', async (_event, workspace: unknown, goal: unknown, requestId: unknown) => {
   if (typeof workspace !== 'string' || !workspace) throw new Error('Invalid workspace')

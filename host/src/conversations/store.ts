@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import type { DatabaseSync } from 'node:sqlite'
+import type { DatabaseSync, SQLOutputValue } from 'node:sqlite'
 import type { Conversation } from '../../../contracts/conversation.js'
 
 export function transaction<T>(db:DatabaseSync, apply:()=>T, readOnly=false): T {
@@ -16,7 +16,7 @@ const select = `SELECT c.id,c.title,b.id AS branch_id,b.revision,b.head_message_
   LEFT JOIN conversation_sources s ON s.conversation_id=c.id
   WHERE c.workspace=?`
 
-function view(row:Record<string,unknown>): Conversation {
+function view(row:Record<string,SQLOutputValue>): Conversation {
   return { id:String(row.id), title:String(row.title), branchId:String(row.branch_id), revision:Number(row.revision),
     headMessageId:row.head_message_id === null ? null : String(row.head_message_id),
     sourceTaskId:row.task_id === null ? null : String(row.task_id) }

@@ -1,3 +1,4 @@
+import { handleConversation } from './api/conversations.js'
 import { realpath } from 'node:fs/promises'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { DatabaseSync } from 'node:sqlite'
@@ -8,7 +9,7 @@ import { handleQuery } from './api/queries.js'
 
 export async function handleTaskApi(db: DatabaseSync, request: IncomingMessage, response: ServerResponse, token?: string, workspaceRoot?: string, modelConfig?: ModelConfig, modelCandidates: ModelConfig[] = [], roots?: ReadonlyMap<string,string>): Promise<boolean> {
   const url = new URL(request.url ?? '/', 'http://127.0.0.1')
-  if (url.pathname !== '/commands' && url.pathname !== '/tasks' && !url.pathname.startsWith('/tasks/') && !url.pathname.startsWith('/actions/') && !url.pathname.startsWith('/artifacts/') && !url.pathname.startsWith('/preview-jobs/') && !url.pathname.startsWith('/pcb-deliveries/')) return false
+  if (url.pathname !== '/conversations' && url.pathname !== '/commands' && url.pathname !== '/tasks' && !url.pathname.startsWith('/tasks/') && !url.pathname.startsWith('/actions/') && !url.pathname.startsWith('/artifacts/') && !url.pathname.startsWith('/preview-jobs/') && !url.pathname.startsWith('/pcb-deliveries/')) return false
   if (token && request.headers.authorization !== `Bearer ${token}`) { send(response, 401, { code: 'UNAUTHORIZED' }); return true }
   const key = taskHeader(request, 'x-amp-workspace')
   if (!key) { send(response, 400, { code: 'INVALID_WORKSPACE' }); return true }
@@ -17,6 +18,7 @@ export async function handleTaskApi(db: DatabaseSync, request: IncomingMessage, 
     send(response, 403, { code: 'WORKSPACE_NOT_ALLOWED' })
     return true
   }
+  if (url.pathname === '/conversations') return handleConversation(db,workspace,request,response)
   const root = roots ? workspace : workspaceRoot
   if (url.pathname === '/commands') {
     return handleCommand(db, request, response, workspace, root, modelConfig, modelCandidates)
