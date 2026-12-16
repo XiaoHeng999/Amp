@@ -109,3 +109,18 @@ await test('15.A07 page 100 messages backwards, replay events forwards and prese
   assert.equal(eventsAfter(db,'w',other.id,0,1).events[0]?.conversationId,other.id)
   assert.throws(() => db.prepare("INSERT INTO conversation_events(conversation_id,seq,kind,source_key) VALUES(?,2,'conversation.created','created')").run(other.id),/UNIQUE/)
 }))
+
+import { startRun } from '../src/tasks/resume-service.js'
+
+await test('15.A08 continuing old work links once, without guessing messages or taking over execution', () => withDatabase(db => {
+  const {taskId} = createTask(db,'project','old','goal')
+  const request = {version:1,command:'conversation.continue',requestId:'continue',taskId} as const
+  assert.throws(() => writeConversation(db,'other',request),/TASK_NOT_FOUND/)
+  const first = writeConversation(db,'project',request)
+  assert.ok(first.kind === 'created')
+  assert.equal(first.conversation.sourceTaskId,taskId)
+  assert.deepEqual(writeConversation(db,'project',{...request,requestId:'repeat'}),first)
+  assert.deepEqual(readSnapshot(db,'project',first.conversation.id,null,10).messages,[])
+  assert.equal(listConversations(db,'project').length,1)
+  assert.equal(startRun(db,'project',taskId,'user_start').taskId,taskId)
+}))
