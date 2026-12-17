@@ -1,3 +1,4 @@
+import { useChatSend } from '../session/useChatSend'
 import { MessageRow } from './MessageList'
 import { useEffect, useRef, useState } from 'react'
 import type { Conversation, ConversationRequest, Submit } from '../../../contracts/conversation'
@@ -109,9 +110,8 @@ function ChatDialog({workspace,taskId,close}:Scope & {close:()=>void}) {
 function Thread({workspace,id,available}:{workspace:string;id:string;available:boolean}) {
   const key = 'amp.chat.draft.'+JSON.stringify([workspace,id])
   const [text,setText] = useState(()=>storage.getItem(key) ?? '')
-  const {snapshot,error,setError,reload} = useConversation(workspace,id)
-  const [sending,setSending] = useState(false)
-  const pending = useRef<Submit|null>(null)
+  const {snapshot,error,reload} = useConversation(workspace,id)
+  const {pending,submit,checking,unconfirmed,discard} = useChatSend(workspace,key,()=>{follow.current=true;reload()})
   const log = useRef<HTMLDivElement>(null)
   const follow = useRef(true)
   useEffect(()=>{
@@ -121,23 +121,16 @@ function Thread({workspace,id,available}:{workspace:string;id:string;available:b
   const busy = turn?.status==='running'||turn?.status==='queued'
   const [selection,setSelection] = useState<Submit['replyTo']>()
   const reply = turn?.question && selection?.questionId===turn.id ? selection : undefined
-  const disabled = !available || !snapshot || sending || busy || !text.trim() || !!error || (!!turn?.question && !reply)
+  const disabled = !available || !snapshot || !!pending || busy || !text.trim() || !!error || (!!turn?.question && !reply)
   async function send() {
-    if (!snapshot || disabled || pending.current) return
+    if (!snapshot || disabled) return
     const c = snapshot.conversation
     const request:Submit = {version:1,command:'turn.submit',requestId:crypto.randomUUID(),conversationId:id,
       branchId:c.branchId,expectedHead:c.headMessageId,revision:c.revision,intent:'chat',...(reply ? {replyTo:reply} : {}),parts:[{kind:'text',text}]}
-    pending.current=request
-    setSending(true)
-    try {
-      const result = await window.amp.conversation(workspace,request)
-      if (result.kind!=='accepted') throw new Error()
-      if (storage.getItem(key)===text) storage.setItem(key,'')
-      setText('')
-      follow.current=true
-      reload()
-    } catch {setError('发送未确认，草稿已保留。请刷新记录核实后再发送。')}
-    finally {pending.current=null;setSending(false)}
+    const sent=submit(request)
+    setText('')
+    storage.setItem(key,'')
+    await sent
   }
   return <>
     <div className="chat-log stack" ref={log} onScroll={e=>{
@@ -160,8 +153,17 @@ function Thread({workspace,id,available}:{workspace:string;id:string;available:b
       <small>选好后输入追问并发送。</small>
     </fieldset>}
     {error && <p role="alert">{error}<button onClick={reload}>刷新记录</button></p>}
+    {pending && unconfirmed && <div className="row" role="alert">
+      未确认送达，请先核对记录。
+      <button disabled={checking} onClick={()=>void submit(pending)}>用原请求重试</button>
+      <button disabled={checking || !!text} onClick={()=>{
+        const original=pending.parts.map(p=>p.text).join('')
+        setText(original);storage.setItem(key,original);discard();reload()
+      }}>恢复到空草稿</button>
+      <button disabled={checking} onClick={()=>{discard();reload()}}>清除待发记录</button>
+    </div>}
     <textarea aria-label="对话输入" rows={3} maxLength={10000} placeholder="输入消息，Ctrl + Enter 发送"
-      readOnly={sending} value={text} onChange={e=>{setText(e.target.value);storage.setItem(key,e.target.value)}}
+      value={text} onChange={e=>{setText(e.target.value);storage.setItem(key,e.target.value)}}
       onKeyDown={e=>{if(e.key==='Enter' && e.ctrlKey && !e.nativeEvent.isComposing){e.preventDefault();void send()}}}/>
     <div className="row"><small>草稿保存在本机</small><button className="primary" disabled={disabled} onClick={()=>void send()}>发送消息</button></div>
   </>
