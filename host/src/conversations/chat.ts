@@ -1,4 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite'
+import { appendDelta, bindCall, type ActiveTurn } from './stream.js'
 import { beginCall, endCall } from './meter.js'
 import type { AssistantMessage, Message } from '@earendil-works/pi-ai'
 import { resolveModelCredential, type ModelConfig } from '../config.js'
@@ -6,8 +7,8 @@ import { configuredModels } from '../pi-models.js'
 import { registerActiveModel } from '../tasks/active-models.js'
 
 // No file tools or task Run are available to a chat turn.
-export async function chatCall(db:DatabaseSync, turnId:string, config:ModelConfig, messages:Message[],
-  delta:(callId:string,text:string)=>void, limit=config.maxTurns): Promise<AssistantMessage> {
+export async function chatCall(db:DatabaseSync, turn:ActiveTurn, config:ModelConfig, messages:Message[], limit=config.maxTurns): Promise<AssistantMessage> {
+  const {turnId} = turn
   const models = configuredModels(config)
   const model = models.getModel(config.provider,config.model)
   if (!model) throw new Error('MODEL_NOT_FOUND')
@@ -16,12 +17,17 @@ export async function chatCall(db:DatabaseSync, turnId:string, config:ModelConfi
   const controller = new AbortController()
   const unregister = registerActiveModel(db,'chat:'+turnId,() => controller.abort())
   try {
+    bindCall(db,turn,id)
+    let offset = 0
     const stream = models.streamSimple(model,{
       systemPrompt:'You are Amp. Answer the user directly using only this conversation. You have no tools. Never claim file access or execution.',
       messages
     },{apiKey,signal:controller.signal,maxRetries:0,timeoutMs:30000,maxTokens:2048})
     for await (const event of stream) {
-      if (event.type === 'text_delta' && event.delta && !controller.signal.aborted) delta(id,event.delta)
+      if (event.type === 'text_delta' && event.delta && !controller.signal.aborted) {
+        if (!appendDelta(db,turn,id,offset,event.delta)) throw new Error('STALE_CALL')
+        offset += event.delta.length
+      }
     }
     const answer = await stream.result()
     endCall(db,id,answer)

@@ -29,13 +29,15 @@ export interface Conversation {
 }
 export interface Message {
   id: string
+  state?: 'streaming' | 'partial' | 'final'
+  callId?: string | null
   parentId: string | null
   turnId: string
   role: 'user' | 'assistant' | 'tool' | 'system'
   seq: number
   parts: DisplayPart[]
 }
-export interface Turn { id: string; intent: Intent; status: 'queued' }
+export interface Turn { id: string; intent: Intent; status: 'queued' | 'running' | 'done' | 'failed' | 'interrupted' | 'cancelled' | 'waiting_for_user'; outcome?: string | null }
 export interface Accepted {
   conversationId: string
   branchId: string
@@ -47,6 +49,7 @@ export interface Accepted {
 export type Receipt = { kind:'created'; conversation: Conversation } | { kind:'accepted'; accepted: Accepted }
 export type ConversationEvent = { seq: number; kind: 'conversation.created'; conversationId: string }
   | { seq: number; kind: 'turn.accepted'; conversationId: string; turnId: string; messageId: string }
+  | { seq:number; kind:'turn.started'|'model.started'|'message.delta'|'turn.finished'; conversationId:string; turnId:string; messageId:string; callId:string|null; offset:number|null; body:string|null }
 export type ConversationResult = Receipt
   | { kind:'receipt'; receipt: Receipt | null }
   | { kind:'list'; conversations: Conversation[] }

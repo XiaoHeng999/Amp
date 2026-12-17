@@ -30,7 +30,7 @@ function accept(db:DatabaseSync, workspace:string, request:Submit): Receipt {
   db.prepare(`INSERT INTO turns(id,conversation_id,branch_id,request_id,intent,status,created_at)
     VALUES(?,?,?,?,?,'queued',?)`).run(turnId,conversationId,branchId,requestId,intent,now)
   db.prepare(`INSERT INTO messages(id,conversation_id,turn_id,parent_id,role,seq)
-    VALUES(?,?,?,?,'user',(SELECT coalesce(max(seq),0)+1 FROM messages WHERE conversation_id=?))`)
+    VALUES(?,?,?,?,'user',(SELECT coalesce(max(seq),-1)+2 FROM messages WHERE conversation_id=?))`)
     .run(messageId,conversationId,turnId,expectedHead,conversationId)
   const insert = db.prepare('INSERT INTO message_parts(message_id,position,kind,text) VALUES(?,?,?,?)')
   parts.forEach((part,index) => insert.run(messageId,index,part.kind,part.text))
