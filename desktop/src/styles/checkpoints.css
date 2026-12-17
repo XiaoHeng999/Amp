@@ -1,0 +1,8 @@
+.checkpoints {min-width:0;overflow-wrap:anywhere}
+.checkpoint-files {display:grid;gap:8px;max-height:42vh;overflow:auto}
+.checkpoint-files section {display:grid;gap:6px;min-width:0;background:var(--soft);border:1px solid var(--line);border-radius:var(--radius);padding:10px}
+.checkpoint-files summary {cursor:pointer;font-size:13px}
+.checkpoint-files pre {white-space:pre-wrap;max-height:22vh;overflow:auto;padding:8px;background:var(--panel)}
+.checkpoint-files code {display:block;font-size:12px;white-space:normal}
+.checkpoint-files input {width:auto;accent-color:var(--accent)}
+.checkpoint-files .removal {font-weight:600}

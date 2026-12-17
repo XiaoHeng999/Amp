@@ -1,3 +1,4 @@
+import {Checkpoints} from './Checkpoints'
 import { VersionLines,useLinks } from './WorkLinks'
 import { Composer,type Drafts } from './Composer'
 import { useRef } from 'react'
@@ -114,6 +115,7 @@ function Run({item,workspace,refresh,available,reply}:{reply:Reply;item:WorkItem
     {failure && <p role="alert">{failure}</p>}
     {verify && <button onClick={verify}>核实操作结果</button>}
     {session.errors.map((e,i)=><button key={i} onClick={e.retry}>{e.message} · 重试</button>)}
+    {!!session.artifacts.length && <Checkpoints workspace={workspace} taskId={taskId} branchId={item.branchId} refresh={()=>{session.refresh();refresh()}}/>}
     {session.artifacts.map(a=><button key={a.id} aria-pressed={a.id===version} onClick={()=>show(a.id)}>查看 V{a.version} · {a.target}</button>)}
     {artifact && <VersionLines key={artifact.id} workspace={workspace} entry={artifact}/>}
     {version && !artifact && <small>此版本暂不可用，请重新选择。</small>}
