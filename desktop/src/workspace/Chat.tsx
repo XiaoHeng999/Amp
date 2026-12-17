@@ -14,7 +14,7 @@ type Scope = {workspace:string;taskId:string}
 
 export function Chat({workspace,taskId}:Scope) {
   const slot=useDraftWindow()
-  const [open,setOpen] = useState(false)
+  const [open,setOpen] = useState(()=>storage.getItem("amp.chat.start."+workspace)==="yes")
   return <div className="row">
     <button onClick={()=>setOpen(true)} aria-haspopup="dialog"><Icon name="assistant"/>打开对话</button>
     {open && slot!==undefined && <ChatDialog slot={slot} workspace={workspace} taskId={taskId} close={()=>setOpen(false)} />}
@@ -145,6 +145,7 @@ function ChatDialog({workspace,taskId,slot,close}:Scope & {slot:number;close:()=
         </>}
       </div>
       <button className="quiet" aria-pressed={archives} onClick={()=>{showArchives(!archives);search('')}}>{archives?'返回会话':'查看归档'}</button>
+      <label><input type="checkbox" defaultChecked={storage.getItem("amp.chat.start."+workspace)==="yes"} onChange={e=>storage.setItem("amp.chat.start."+workspace,e.target.checked?"yes":"")}/> 打开项目时进入对话</label>
     </nav>
     <div className="chat-body">
     <div className="row chat-title">
