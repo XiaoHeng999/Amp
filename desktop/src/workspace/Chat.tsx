@@ -1,3 +1,4 @@
+import { useChatDraft, useDraftWindow } from '../session/useChatDraft'
 import { ChatComposer } from './ChatComposer'
 import { useChatSend } from '../session/useChatSend'
 import { MessageRow } from './MessageList'
@@ -12,14 +13,15 @@ import { useConversation } from '../session/useConversation'
 type Scope = {workspace:string;taskId:string}
 
 export function Chat({workspace,taskId}:Scope) {
+  const slot=useDraftWindow()
   const [open,setOpen] = useState(false)
   return <div className="row">
     <button onClick={()=>setOpen(true)} aria-haspopup="dialog"><Icon name="assistant"/>打开对话</button>
-    {open && <ChatDialog workspace={workspace} taskId={taskId} close={()=>setOpen(false)} />}
+    {open && slot!==undefined && <ChatDialog slot={slot} workspace={workspace} taskId={taskId} close={()=>setOpen(false)} />}
   </div>
 }
 
-function ChatDialog({workspace,taskId,close}:Scope & {close:()=>void}) {
+function ChatDialog({workspace,taskId,slot,close}:Scope & {slot:number;close:()=>void}) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [list,setList] = useState<Conversation[]>([])
   const [model,setModel] = useState<string>()
@@ -102,15 +104,16 @@ function ChatDialog({workspace,taskId,close}:Scope & {close:()=>void}) {
     {error && <p role="alert">{error}</p>}
     {model!==undefined && <small>{model ? model+' · 纯文字问答，不执行文件操作' :
       '未配置模型，可查看历史并保留草稿。请设置 AMP_DESKTOP_LIVE=deepseek 和 DEEPSEEK_API_KEY 后重启。'}</small>}
-    {id ? <Thread key={id} workspace={workspace} id={id} available={!!model}/> :
+    {current ? <Thread key={current.branchId} branch={current.branchId} slot={slot} workspace={workspace} id={id} available={!!model}/> :
       <p>{model===undefined?'正在连接…':'新建对话，写下你的第一个问题。'}</p>}
     </div>
   </dialog>
 }
 
-function Thread({workspace,id,available}:{workspace:string;id:string;available:boolean}) {
-  const key = 'amp.chat.draft.'+JSON.stringify([workspace,id])
-  const [text,setText] = useState(()=>storage.getItem(key) ?? '')
+function Thread({workspace,id,branch,slot,available}:{branch:string;slot:number;workspace:string;id:string;available:boolean}) {
+  const key='amp.drafts.'+JSON.stringify([workspace,id,branch,'chat',slot])
+  const legacy=slot===0?'amp.chat.draft.'+JSON.stringify([workspace,id]):key+'.legacy'
+  const {text,update,initial,volatile}=useChatDraft(key,legacy)
   const {snapshot,error,reload} = useConversation(workspace,id)
   const {pending,submit,checking,unconfirmed,discard} = useChatSend(workspace,key,()=>{follow.current=true;reload()})
   const log = useRef<HTMLDivElement>(null)
@@ -129,8 +132,7 @@ function Thread({workspace,id,available}:{workspace:string;id:string;available:b
     const request:Submit = {version:1,command:'turn.submit',requestId:crypto.randomUUID(),conversationId:id,
       branchId:c.branchId,expectedHead:c.headMessageId,revision:c.revision,intent:'chat',...(reply ? {replyTo:reply} : {}),parts:[{kind:'text',text}]}
     const sent=submit(request)
-    setText('')
-    storage.setItem(key,'')
+    update('')
     await sent
   }
   return <>
@@ -159,7 +161,7 @@ function Thread({workspace,id,available}:{workspace:string;id:string;available:b
       <button disabled={checking} onClick={()=>void submit(pending)}>用原请求重试</button>
       <button disabled={checking || !!text} onClick={()=>{
         const original=pending.parts.map(p=>p.text).join('')
-        setText(original);storage.setItem(key,original);discard();reload()
+        update(original);discard();reload()
       }}>恢复到空草稿</button>
       <button disabled={checking} onClick={()=>{discard();reload()}}>清除待发记录</button>
     </div>}
@@ -168,10 +170,11 @@ function Thread({workspace,id,available}:{workspace:string;id:string;available:b
       <button disabled={!!text} onClick={()=>{
         const question=snapshot?.messages.find(m=>m.role==='user' && m.turnId===turn.id)
         const value=question?.parts.map(p=>p.kind==='text'?p.text:'').join('') ?? ''
-        setText(value);storage.setItem(key,value)
+        update(value)
       }}>取回问题并编辑重试</button>
     </div>}
-    <ChatComposer text={text} change={value=>{setText(value);storage.setItem(key,value)}} disabled={disabled}
+    {volatile && <small role="alert">本机存储不可用，草稿仅保留在当前窗口。</small>}
+    <ChatComposer initial={initial} text={text} change={update} disabled={disabled}
       send={send} busy={busy} stop={async()=>{
         if (!turn) return
         await window.amp.conversation(workspace,{version:1,command:'turn.stop',conversationId:id,turnId:turn.id})
