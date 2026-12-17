@@ -23,3 +23,17 @@ export function workItems(db:DatabaseSync,workspace:string,conversationId:string
       blocked:scope?.blocked ?? false,reads:Number(row.reads),calls:Number(row.calls),elapsedMs:Math.max(0,Math.round(Number(row.elapsed)))}
   })
 }
+
+// Include only work on this ancestor turn. A pending or rejected proposal is never a delivery.
+export function workFacts(db:DatabaseSync,workspace:string,turnId:string) {
+  const rows=db.prepare(`SELECT t.status,t.id,w.position,
+      (SELECT a.status FROM actions a WHERE a.task_id=t.id ORDER BY a.rowid DESC LIMIT 1) AS approval
+    FROM turn_tasks l JOIN tasks t ON l.task_id=t.id AND t.workspace=l.workspace
+    LEFT JOIN plan_work w ON w.task_id=t.id
+    WHERE l.workspace=? AND l.turn_id=? ORDER BY w.position`).all(workspace,turnId)
+  return rows.map(r=>{
+    const delivered=db.prepare(`SELECT target,version,actual_id FROM artifacts WHERE task_id=? ORDER BY version DESC LIMIT 1`).get(String(r.id))
+    return {step:Number(r.position),status:String(r.status),approval:r.approval===null?null:String(r.approval),
+      delivered:delivered?{path:String(delivered.target),version:Number(delivered.version),digest:String(delivered.actual_id)}:null}
+  })
+}

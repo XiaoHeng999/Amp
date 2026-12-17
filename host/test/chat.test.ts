@@ -1,3 +1,4 @@
+import { workFacts } from '../src/conversations/work.js'
 import { workItems } from '../src/conversations/work.js'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
@@ -290,8 +291,17 @@ await test('15.D03 atomic selected work checks dependencies, project sources and
   await assert.rejects(async()=>propose.execute('x',{path:'other.txt',content:'oops'}),/OUTSIDE_PLAN/)
   await propose.execute('x',{path:'a.md',content:'ok'})
   assert.equal(workScope(db,second.id)?.blocked,true)
+  assert.equal(workFacts(db,w,accepted.accepted.turnId)[0]?.delivered,null)
+  assert.deepEqual(workFacts(db,'foreign',accepted.accepted.turnId),[])
   approveAction(db,w,String(db.prepare('SELECT id FROM actions').get()?.id),'owner')
   assert.equal(workScope(db,second.id)?.blocked,false)
+  const facts=workFacts(db,w,accepted.accepted.turnId)
+  assert.equal(facts[0]?.delivered?.path,'a.md')
+  assert.equal(facts[1]?.delivered,null)
+  const follow=writeConversation(db,w,{...make('follow'),intent:'chat'})
+  assert.ok(follow.kind==='accepted')
+  const context=JSON.stringify(chatHistory(db,w,startAnswer(db,follow.accepted.turnId),config))
+  assert.ok(context.includes(String(facts[0]?.delivered?.digest)))
   const items=workItems(db,w,c.id)
   assert.equal(items.length,2)
   assert.equal(items.find(i=>i.taskId===first)?.reads,1)

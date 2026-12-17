@@ -1,3 +1,5 @@
+import { workFacts } from './work.js'
+import { storedPlan } from './plans.js'
 import { selectedVersion } from './references.js'
 import type { DatabaseSync } from 'node:sqlite'
 import type { Message } from '@earendil-works/pi-ai'
@@ -15,11 +17,11 @@ export function chatHistory(db:DatabaseSync,workspace:string,turn:ActiveTurn,con
     SELECT m.id,m.parent_id,m.seq FROM messages m JOIN lineage l ON m.id=l.parent_id
       WHERE m.conversation_id=? AND m.seq<l.seq
   )
-  SELECT m.id,m.role,m.turn_id,t.created_at,c.model,c.provider,c.input_tokens,c.output_tokens,
+  SELECT m.id,m.role,m.turn_id,t.outcome,t.created_at,c.model,c.provider,c.input_tokens,c.output_tokens,
     (SELECT group_concat(p.text,'' ORDER BY p.position) FROM message_parts p WHERE p.message_id=m.id AND p.kind='text') AS body
     FROM lineage l JOIN messages m ON l.id=m.id JOIN turns t ON t.id=m.turn_id
     LEFT JOIN model_calls c ON m.call_id=c.id
-    WHERE m.state='final' AND (t.id=? OR (t.status='done' AND t.outcome IN ('answered','superseded')))
+    WHERE m.state='final' AND (t.id=? OR (t.status='done' AND t.outcome IN ('answered','superseded','tasks_created','plan_saved','task_replied')))
     AND m.role IN ('user','assistant') ORDER BY l.seq`).all(
     workspace,turn.conversationId,turn.messageId,turn.turnId,turn.branchId,turn.conversationId,turn.turnId)
   if (rows.at(-1)?.turn_id!==turn.turnId) throw new Error('CHAT_INPUT_NOT_FOUND')
@@ -30,6 +32,13 @@ export function chatHistory(db:DatabaseSync,workspace:string,turn:ActiveTurn,con
     const timestamp = Number(row.created_at)
     const text = String(row.body)
     if (row.role==='user') {
+      if(row.outcome==='tasks_created'||row.outcome==='task_replied') {
+        return {role:'user',content:text+'\n已核实的任务状态（只有 delivered 表示交付）：'+JSON.stringify(workFacts(db,workspace,String(row.turn_id))),timestamp}
+      }
+      if(row.outcome==='plan_saved') {
+        const plan=storedPlan(db,String(row.turn_id))
+        return {role:'user',content:text+'\n计划记录（不代表执行结果）：'+JSON.stringify(plan),timestamp}
+      }
       const version = selectedVersion(db,String(row.turn_id))
       return {role:'user',content:version ? text+'\n所选历史成果（仅元数据，未读取文件内容）：'+version : text,timestamp}
     }
