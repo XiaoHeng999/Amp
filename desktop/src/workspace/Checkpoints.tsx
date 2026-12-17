@@ -12,8 +12,8 @@ const labels:Record<string,string>={
 }
 function size(n:number|null) {return n===null?'不存在':n+' 字节'}
 
-export function Checkpoints({workspace,taskId,branchId,refresh}:{
-  workspace:string;taskId:string;branchId?:string;refresh:()=>void
+export function Checkpoints({available,workspace,taskId,branchId,refresh}:{
+  available:boolean;workspace:string;taskId:string;branchId?:string;refresh:()=>void
 }) {
   const [preview,setPreview]=useState<RestorePreview>()
   const [result,setResult]=useState<RestoreResult>()
@@ -44,6 +44,7 @@ export function Checkpoints({workspace,taskId,branchId,refresh}:{
     } catch {uncertain(true);warn('尚未确认执行结果，请查询回执。')}
     finally {setBusy(false)}
   }
+  if(!available&&!preview&&!busy&&!error) return null
   const locked=busy||unknown||!!result
   const needsDelete=preview?.items.some(f=>selected.includes(f.source)&&f.after===null&&!deletions.includes(f.source))
   return <section className="checkpoints stack">

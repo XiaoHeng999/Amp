@@ -105,7 +105,7 @@ function App(): React.JSX.Element {
           command(choice, { actionId: action.actionId }).catch(console.error)
         }} /> : action.status === 'pending' && <button onClick={() => dispatch({clear:true})}>返回待审批提案</button>)}
     {view.selection.kind !== 'task' && action?.status !== 'pending' && <button onClick={() => dispatch({clear:true})}>返回当前任务</button>}
-    {taskId && !!session.artifacts.length && <Checkpoints key={sessionKey} workspace={workspace} taskId={taskId} refresh={session.refresh}/>}
+    {taskId && <Checkpoints available={!!session.artifacts.length} key={sessionKey} workspace={workspace} taskId={taskId} refresh={session.refresh}/>}
     <Files session={session} view={view} workspace={workspace} open={inspect} />
     <Studio key={sessionKey} session={session} view={view} workspace={workspace} open={inspect} />
     {taskId && (view.mode === 'assistant' ? timeline : view.mode === 'workbench' ?
