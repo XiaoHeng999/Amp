@@ -11,7 +11,7 @@ export function suggestedSteps(text:string) {
 }
 
 const blank={goal:'',target:'',after:0}
-export function WorkPlan({turn,answer,disabled,submit,items}:{items:WorkItem[];turn:Turn;answer:string;disabled:boolean;submit:(fields:Pick<Submit,'steps'|'sources'|'launch'>,description:string)=>void}) {
+export function WorkPlan({turn,answer,disabled,submit,items,current}:{current:boolean;items:WorkItem[];turn:Turn;answer:string;disabled:boolean;submit:(fields:Pick<Submit,'steps'|'sources'|'launch'>,description:string)=>void}) {
   const [selected,choose]=useState<number[]>([])
   const assigned=items.filter(i=>i.planId===turn.id).map(i=>i.position)
   const missing=turn.plan?.steps.some((s,i)=>selected.includes(i+1) && s.after && !selected.includes(s.after) && !assigned.includes(s.after))
@@ -32,7 +32,7 @@ export function WorkPlan({turn,answer,disabled,submit,items}:{items:WorkItem[];t
       new Set(targets).size!==targets.length) {fail('请填写目标和不同的项目相对路径，例如 docs/report.md。');return}
     submit({steps:rows.map(r=>({...r,target:r.target.trim()})),sources:paths},'保存工作计划 · '+rows.length+' 项')
   }
-  return <details className="work-plan" open={edit || !!turn.plan} onToggle={e=>{if(!e.currentTarget.open) setEdit(false)}}>
+  return <details className="work-plan" open={edit || (current && !!turn.plan)} onToggle={e=>{if(!e.currentTarget.open) setEdit(false)}}>
     <summary>{turn.plan?'工作计划 · V'+turn.plan.version:'检查并编辑 AI 计划'}</summary>
     <small>可读文件 · {paths.join('、') || '无'}。保存仅记录版本，文件变更仍需审批。</small>
     {!edit && turn.plan ? <>
@@ -42,7 +42,7 @@ export function WorkPlan({turn,answer,disabled,submit,items}:{items:WorkItem[];t
       {missing && <small role="alert">请同时选择依赖的前置步骤。</small>}
       <div className="row">
         <button onClick={()=>setEdit(true)}>编辑新版本</button>
-        <button className="primary" disabled={disabled || !selected.length || missing}
+        <button className="primary" disabled={disabled || !selected.length || missing || selected.some(i=>assigned.includes(i))}
           onClick={()=>submit({launch:{planId:turn.id,positions:selected}},'创建执行任务 · 计划 V'+turn.plan?.version+' · 步骤 '+selected.join('、'))}>
           确认创建所选任务
         </button>

@@ -12,17 +12,22 @@ export function WorkRail({items,workspace,refresh,available,reply}:{
   reply:Reply;items:WorkItem[];workspace:string;refresh:()=>void;available:boolean
 }) {
   const [chosen,choose]=useState('')
-  const current=items.find(i=>i.taskId===chosen) ?? items.find(i=>i.status==='waiting') ?? items.at(-1)
+  const [attention,filter]=useState(false)
+  const pending=items.filter(i=>i.blocked || i.status==='waiting' || i.status==='failed')
+  const visible=attention && pending.length?pending:items
+  const current=visible.find(i=>i.taskId===chosen) ?? visible.find(i=>i.status==='waiting') ?? visible.find(i=>!i.blocked && i.status==='ready') ?? visible.find(i=>i.status==='running') ?? visible[0]
   if (!current) return null
   const count=(status:string)=>items.filter(i=>i.status===status).length
   return <aside className="work-rail" aria-label="项目执行">
     <h2>项目执行</h2>
     <small>完成 {count('completed')} / {items.length} · 待处理 {count('waiting')} · 失败 {count('failed')}</small>
+    {pending.length>0 && <button aria-pressed={attention} onClick={()=>filter(!attention)}>
+      {attention?'查看全部任务':'只看待处理、受阻和失败'} · {pending.length}</button>}
     <div className="work-list">
-      {items.map(item=><button key={item.taskId} aria-pressed={item.taskId===current.taskId}
+      {visible.map(item=><button key={item.taskId} aria-pressed={item.taskId===current.taskId}
         onClick={()=>choose(item.taskId)}>
         <span>{item.position?item.position+'. ':''}{item.title}</span>
-        {item.blocked?<small>等待前置</small>:<Badge status={item.status}/>}
+        {item.blocked && item.status==='ready'?<small>等待前置</small>:<Badge status={item.status}/>}
       </button>)}
     </div>
     <Run reply={reply} key={current.taskId} item={current} workspace={workspace} refresh={refresh} available={available}/>
