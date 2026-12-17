@@ -47,7 +47,7 @@ bpy.ops.wm.save_as_mainfile(filepath=${JSON.stringify(original)})
     const copy = createSceneCopy(original, dir, version)
     const color =
       id === 'X04' ? JSON.parse(source.text) : id === 'D04' && version === 1 ? [1, 0, 0] : [0, 0, 1]
-    if (id !== 'D01') setSceneMaterial(blender, copy, 'Cube', 'Test', true, color)
+    if (id !== 'D01') await setSceneMaterial(blender, copy, 'Cube', 'Test', true, color)
     execute(
       copy.path,
       `

@@ -36,7 +36,7 @@ try {
       `import bpy; r=bpy.context.scene.render; r.resolution_x=r.resolution_y=32; r.resolution_percentage=100; bpy.ops.wm.save_as_mainfile(filepath=${JSON.stringify(source)})`], { timeout: 30000 })
     for (const version of [1, 2]) {
       const scene = createSceneCopy(source, dir, version)
-      setSceneMaterial(blender, scene, 'Cube', 'AmpV' + version, true, version === 1 ? [1, 0, 0] : [0, 0, 1])
+      await setSceneMaterial(blender, scene, 'Cube', 'AmpV' + version, true, version === 1 ? [1, 0, 0] : [0, 0, 1])
       const job = createPreviewJob(db, taskId, version, readFileSync(scene.path), {})
       const done = await runPreviewJob(db, job.id, bytes => renderScenePreview(blender, bytes))
       assert.equal(done.status, 'completed', done.error)

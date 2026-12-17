@@ -10,14 +10,14 @@ import { openDatabase } from '../src/storage/database.js'
 import { createTask } from '../src/tasks/task-service.js'
 import { createPreviewJob, getPreviewJob, runPreviewJob } from '../src/domains/preview-jobs.js'
 
-await test('08.20 Blender probe reports version or missing environment', () => {
+await test('08.20 Blender probe reports version or missing environment', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'amp-blender-'))
   try {
     const executable = join(dir, 'blender')
     writeFileSync(executable, '#!/bin/sh\necho "Blender 4.5.3"\n')
     chmodSync(executable, 0o700)
-    assert.deepEqual(probeBlender(executable), { available: true, version: '4.5.3' })
-    assert.deepEqual(probeBlender(join(dir, 'missing')), { available: false, reason: 'not_found' })
+    assert.deepEqual(await probeBlender(executable), { available: true, version: '4.5.3' })
+    assert.deepEqual(await probeBlender(join(dir, 'missing')), { available: false, reason: 'not_found' })
   } finally { rmSync(dir, { recursive: true, force: true }) }
 })
 
@@ -31,8 +31,8 @@ await test('08.23 two scene versions produce their own render results', { skip: 
     assert.equal(setup.status, 0, setup.stderr)
     const first = createSceneCopy(source, dir, 1)
     const second = createSceneCopy(source, dir, 2)
-    setSceneMaterial(blender, first, 'Cube', 'AmpRed', true, [1, 0, 0])
-    setSceneMaterial(blender, second, 'Cube', 'AmpBlue', true, [0, 0, 1])
+    await setSceneMaterial(blender, first, 'Cube', 'AmpRed', true, [1, 0, 0])
+    await setSceneMaterial(blender, second, 'Cube', 'AmpBlue', true, [0, 0, 1])
     const { taskId } = createTask(db, dir, 'render-versions', 'render scenes')
     const firstJob = createPreviewJob(db, taskId, 1, readFileSync(first.path), {})
     const secondJob = createPreviewJob(db, taskId, 2, readFileSync(second.path), {})
@@ -43,7 +43,7 @@ await test('08.23 two scene versions produce their own render results', { skip: 
   } finally { db.close(); rmSync(dir, { recursive: true, force: true }) }
 })
 
-await test('08.22 controlled material edit survives reopening a Blender copy', { skip: !existsSync('/home/zjh/.cache/blender-video/blender-4.5.3-linux-x64/blender') }, () => {
+await test('08.22 controlled material edit survives reopening a Blender copy', { skip: !existsSync('/home/zjh/.cache/blender-video/blender-4.5.3-linux-x64/blender') }, async () => {
   const dir = mkdtempSync(join(tmpdir(), 'amp-blender-real-'))
   const blender = '/home/zjh/.cache/blender-video/blender-4.5.3-linux-x64/blender'
   try {
@@ -51,7 +51,7 @@ await test('08.22 controlled material edit survives reopening a Blender copy', {
     const setup = spawnSync(blender, ['-b', '--factory-startup', '--python-expr', `import bpy; bpy.ops.wm.save_as_mainfile(filepath=${JSON.stringify(source)})`], { encoding: 'utf8', timeout: 30_000 })
     assert.equal(setup.status, 0, setup.stderr)
     const copy = createSceneCopy(source, dir, 1)
-    setSceneMaterial(blender, copy, 'Cube', 'AmpBlue', true)
+    await setSceneMaterial(blender, copy, 'Cube', 'AmpBlue', true)
     const inspect = spawnSync(blender, ['-b', copy.path, '--python-expr', "import bpy; print('MATERIAL=' + bpy.data.objects['Cube'].active_material.name)"], { encoding: 'utf8', timeout: 30_000 })
     assert.equal(inspect.status, 0, inspect.stderr)
     assert.match(inspect.stdout, /MATERIAL=AmpBlue/)

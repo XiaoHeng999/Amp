@@ -1,14 +1,14 @@
-import { execFile, spawnSync } from 'node:child_process'
+import {runProcess} from '../process.js'
 import { createHash } from 'node:crypto'
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, constants } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
-import { promisify } from 'node:util'
+
 
 export type BlenderProbe = { available: true; version: string } | { available: false; reason: string }
 
-export function probeBlender(executable: string): BlenderProbe {
-  const result = spawnSync(executable, ['--version'], { encoding: 'utf8', timeout: 10_000 })
+export async function probeBlender(executable: string, signal?:AbortSignal): Promise<BlenderProbe> {
+  const result = await runProcess(executable, ['--version'], { signal, timeout: 10_000 })
   if (result.error && 'code' in result.error && result.error.code === 'ENOENT') return { available: false, reason: 'not_found' }
   if (result.error || result.status !== 0) return { available: false, reason: result.error?.message ?? `exit_${result.status}` }
   const version = /^Blender (\d+\.\d+\.\d+)/m.exec(result.stdout ?? '')?.[1]
@@ -26,21 +26,22 @@ export function createSceneCopy(source: string, outputDir: string, version: numb
   return { path, version, sourceDigest }
 }
 
-export function setSceneMaterial(executable: string, scene: SceneCopy, objectName: string, materialName: string, approved: boolean, rgb: [number, number, number] = [0.5, 0.5, 0.5]): void {
+export async function setSceneMaterial(executable: string, scene: SceneCopy, objectName: string, materialName: string, approved: boolean, rgb: [number, number, number] = [0.5, 0.5, 0.5], signal?:AbortSignal): Promise<void> {
   if (!approved) throw new Error('MATERIAL_ACTION_NOT_APPROVED')
   if (!/^[A-Za-z][A-Za-z0-9_-]{0,63}$/.test(objectName) || !/^[A-Za-z][A-Za-z0-9_-]{0,63}$/.test(materialName)) throw new Error('INVALID_MATERIAL_ACTION')
   if (rgb.some(value => !Number.isFinite(value) || value < 0 || value > 1)) throw new Error('INVALID_MATERIAL_COLOR')
   const script = `import bpy; obj=bpy.data.objects.get(${JSON.stringify(objectName)}); assert obj and obj.data; mat=bpy.data.materials.get(${JSON.stringify(materialName)}) or bpy.data.materials.new(${JSON.stringify(materialName)}); mat.diffuse_color=(${rgb.join(',')},1); mat.use_nodes=True; mat.node_tree.nodes.get('Principled BSDF').inputs['Base Color'].default_value=(${rgb.join(',')},1); obj.data.materials.clear(); obj.data.materials.append(mat); bpy.ops.wm.save_as_mainfile(filepath=${JSON.stringify(scene.path)})`
-  const result = spawnSync(executable, ['-b', scene.path, '--python-expr', script], { encoding: 'utf8', timeout: 30_000, maxBuffer: 1024 * 1024 })
+  const result = await runProcess(executable, ['-b', scene.path, '--python-expr', script], { signal, timeout: 30_000 })
   if (result.error || result.status !== 0) throw new Error(`BLENDER_MATERIAL_FAILED:${result.error?.message ?? result.stderr ?? result.status}`)
 }
 
-export async function renderScenePreview(executable: string, sceneBytes: Buffer): Promise<Buffer> {
+export async function renderScenePreview(executable: string, sceneBytes: Buffer, signal?:AbortSignal): Promise<Buffer> {
   const dir = mkdtempSync(join(tmpdir(), 'amp-render-'))
   try {
     const scene = join(dir, 'scene.blend')
     writeFileSync(scene, sceneBytes)
-    await promisify(execFile)(executable, ['-b', scene, '-o', join(dir, 'render'), '-F', 'PNG', '-f', '1'], { timeout: 60_000, maxBuffer: 1024 * 1024 })
+    const result=await runProcess(executable, ['-b', scene, '-o', join(dir, 'render'), '-F', 'PNG', '-f', '1'], { signal, timeout: 60_000 })
+    if(result.error || result.status!==0) throw new Error('BLENDER_RENDER_FAILED:'+(result.error?.message??result.stderr))
     return readFileSync(join(dir, 'render0001.png'))
   } finally { rmSync(dir, { recursive: true, force: true }) }
 }
