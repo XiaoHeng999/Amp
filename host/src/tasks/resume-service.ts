@@ -61,14 +61,15 @@ export function getWaitingQuestions(db: DatabaseSync, workspace: string, taskId:
 }
 
 export function replyToQuestion(db: DatabaseSync, workspace: string, requestId: string, questionId: string, answer: string): RunResult {
-  db.exec('BEGIN IMMEDIATE')
+  const nested=db.isTransaction
+  db.exec(nested?'SAVEPOINT task_reply':'BEGIN IMMEDIATE')
   try {
     const receipt = db.prepare('SELECT question_id, answer, task_id, run_id, version FROM reply_receipts WHERE workspace = ? AND request_id = ?').get(workspace, requestId)
     if (receipt) {
       if (receipt.question_id !== questionId || receipt.answer !== answer) throw new Error('REQUEST_CONFLICT')
       const run = db.prepare('SELECT step_id FROM runs WHERE id = ?').get(String(receipt.run_id))
       if (!run) throw new Error('MISSING_RUN')
-      db.exec('COMMIT')
+      db.exec(nested?'RELEASE task_reply':'COMMIT')
       return { taskId: String(receipt.task_id), stepId: String(run.step_id), runId: String(receipt.run_id), version: Number(receipt.version) }
     }
     const row = db.prepare(`SELECT q.status AS question_status, q.step_id, s.task_id, t.version, t.status AS task_status
@@ -85,13 +86,14 @@ export function replyToQuestion(db: DatabaseSync, workspace: string, requestId: 
     db.prepare("UPDATE tasks SET status = 'running', version = ? WHERE id = ?").run(version, taskId)
     appendTaskEvent(db, taskId, 'task.resumed', `问题 ${questionId} 已回复，Run ${runId} 已启动`)
     db.prepare('INSERT INTO reply_receipts (workspace, request_id, question_id, answer, task_id, run_id, version) VALUES (?, ?, ?, ?, ?, ?, ?)').run(workspace, requestId, questionId, answer, taskId, runId, version)
-    db.exec('COMMIT')
+    db.exec(nested?'RELEASE task_reply':'COMMIT')
     return { taskId, stepId, runId, version }
-  } catch (error) { db.exec('ROLLBACK'); throw error }
+  } catch (error) { db.exec(nested?'ROLLBACK TO task_reply; RELEASE task_reply':'ROLLBACK'); throw error }
 }
 
 export function finishRun(db: DatabaseSync, workspace: string, runId: string): { status: 'waiting' | 'completed'; version: number; questionId?: string } {
-  db.exec('BEGIN IMMEDIATE')
+  const nested=db.isTransaction
+  db.exec(nested?'SAVEPOINT task_reply':'BEGIN IMMEDIATE')
   try {
     const row = db.prepare(`SELECT r.status AS run_status, r.reason, r.step_id, s.task_id, t.goal, t.version
       FROM runs r JOIN steps s ON s.id = r.step_id JOIN tasks t ON t.id = s.task_id
@@ -109,7 +111,7 @@ export function finishRun(db: DatabaseSync, workspace: string, runId: string): {
       db.prepare("UPDATE steps SET status = 'completed', checkpoint = 'completed', output = ? WHERE id = ?").run(question.answer, stepId)
       db.prepare("UPDATE tasks SET status = 'completed', version = ? WHERE id = ?").run(version, taskId)
       appendTaskEvent(db, taskId, 'task.completed', `步骤 ${stepId} 验收通过：已提供交付内容`)
-      db.exec('COMMIT')
+      db.exec(nested?'RELEASE task_reply':'COMMIT')
       return { status: 'completed', version }
     }
     const newQuestionId = randomUUID()
@@ -117,9 +119,9 @@ export function finishRun(db: DatabaseSync, workspace: string, runId: string): {
     db.prepare("UPDATE steps SET status = 'waiting', checkpoint = 'awaiting_reply' WHERE id = ?").run(stepId)
     db.prepare("UPDATE tasks SET status = 'waiting', version = ? WHERE id = ?").run(version, taskId)
     appendTaskEvent(db, taskId, 'task.waiting', `步骤 ${stepId} 缺少规定输出，等待回复，问题 ${newQuestionId}`)
-    db.exec('COMMIT')
+    db.exec(nested?'RELEASE task_reply':'COMMIT')
     return { status: 'waiting', version, questionId: newQuestionId }
-  } catch (error) { db.exec('ROLLBACK'); throw error }
+  } catch (error) { db.exec(nested?'ROLLBACK TO task_reply; RELEASE task_reply':'ROLLBACK'); throw error }
 }
 
 export function cancelTask(db: DatabaseSync, workspace: string, taskId: string): { taskId: string; version: number } {

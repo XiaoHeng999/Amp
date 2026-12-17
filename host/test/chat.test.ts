@@ -299,3 +299,24 @@ await test('15.D03 atomic selected work checks dependencies, project sources and
   assert.deepEqual(items,workItems(db,w,c.id))
   assert.throws(()=>workItems(db,'elsewhere',c.id),/CONVERSATION_NOT_FOUND/)
 })
+
+import { waitForQuestion } from '../src/tasks/resume-service.js'
+await test('15.D04 reply consumes a linked question and commits its turn and receipt only once',t=>{
+  const {db,w,c}=setup(t)
+  const task=createTask(db,w,'task-q','summary')
+  const run=startRun(db,w,task.taskId,'test')
+  const {questionId}=waitForQuestion(db,w,run.runId,'what?')
+  const link=writeConversation(db,w,{version:1,command:'conversation.continue',taskId:task.taskId,requestId:'link-q'})
+  assert.ok(link.kind==='created')
+  const reply=(id:string):Submit=>{
+    const h=getConversation(db,w,id)
+    return {version:1,command:'turn.submit',intent:'execute',taskQuestion:questionId,requestId:'reply',conversationId:id,
+      branchId:h.branchId,expectedHead:h.headMessageId,revision:h.revision,parts:[{kind:'text',text:'交付内容：正文'}]}
+  }
+  assert.throws(()=>writeConversation(db,w,reply(c.id)),/QUESTION_NOT_OPEN/)
+  const request=reply(link.conversation.id)
+  const result=writeConversation(db,w,request)
+  assert.deepEqual(writeConversation(db,w,request),result)
+  assert.equal(getTask(db,w,task.taskId)?.status,'completed')
+  assert.equal(db.prepare("SELECT count(*) n FROM turn_tasks WHERE relation='continued'").get()?.n,1)
+})

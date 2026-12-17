@@ -1,3 +1,4 @@
+import { finishRun,replyToQuestion } from '../tasks/resume-service.js'
 import { savePlan,prepareWork } from './plans.js'
 import { resolveReference } from './references.js'
 import { createHash, randomUUID } from 'node:crypto'
@@ -31,6 +32,19 @@ function accept(db:DatabaseSync, workspace:string, request:Submit): Receipt {
   const now = Date.now()
   db.prepare(`INSERT INTO turns(id,conversation_id,branch_id,request_id,intent,status,created_at)
     VALUES(?,?,?,?,?,'queued',?)`).run(turnId,conversationId,branchId,requestId,intent,now)
+  if (request.taskQuestion) {
+    const q=db.prepare(`SELECT s.task_id FROM questions q JOIN steps s ON q.step_id=s.id
+      WHERE q.id=? AND q.status='open' AND s.task_id IN (
+        SELECT task_id FROM conversation_sources WHERE workspace=? AND conversation_id=?
+        UNION SELECT task_id FROM turn_tasks WHERE workspace=? AND conversation_id=?)`)
+      .get(request.taskQuestion,workspace,conversationId,workspace,conversationId)
+    if (!q) throw new Error('QUESTION_NOT_OPEN')
+    const answer=parts.map(p=>p.text).join('')
+    const run=replyToQuestion(db,workspace,'turn:'+turnId,request.taskQuestion,answer)
+    finishRun(db,workspace,run.runId)
+    db.prepare("INSERT INTO turn_tasks VALUES(?,?,?,?,'continued')").run(workspace,conversationId,turnId,run.taskId)
+    db.prepare("UPDATE turns SET status='done',outcome='task_replied' WHERE id=?").run(turnId)
+  }
   if (request.launch) prepareWork(db,workspace,request,turnId)
   if (request.steps) savePlan(db,branchId,turnId,request.steps)
   for (const path of request.sources ?? []) db.prepare('INSERT INTO turn_inputs(turn_id,path) VALUES(?,?)').run(turnId,path)

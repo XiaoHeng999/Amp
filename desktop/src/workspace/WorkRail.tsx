@@ -1,3 +1,5 @@
+import { Composer,type Drafts } from './Composer'
+import { useRef } from 'react'
 import { useState } from 'react'
 import type { WorkItem } from '../../../contracts/conversation'
 import { useSession } from '../session/useSession'
@@ -5,8 +7,8 @@ import { useCommands } from '../session/useCommands'
 import { Badge } from './Controls'
 import { Review,Timeline } from './Review'
 
-export function WorkRail({items,workspace,refresh,available}:{
-  items:WorkItem[];workspace:string;refresh:()=>void;available:boolean
+export function WorkRail({items,workspace,refresh,available,reply}:{
+  reply:Reply;items:WorkItem[];workspace:string;refresh:()=>void;available:boolean
 }) {
   const [chosen,choose]=useState('')
   const current=items.find(i=>i.taskId===chosen) ?? items.find(i=>i.status==='waiting') ?? items.at(-1)
@@ -22,11 +24,13 @@ export function WorkRail({items,workspace,refresh,available}:{
         {item.blocked?<small>等待前置</small>:<Badge status={item.status}/>}
       </button>)}
     </div>
-    <Run key={current.taskId} item={current} workspace={workspace} refresh={refresh} available={available}/>
+    <Run reply={reply} key={current.taskId} item={current} workspace={workspace} refresh={refresh} available={available}/>
   </aside>
 }
 
-function Run({item,workspace,refresh,available}:{item:WorkItem;workspace:string;refresh:()=>void;available:boolean}) {
+type Reply=(questionId:string,answer:string)=>Promise<boolean>
+function Run({item,workspace,refresh,available,reply}:{reply:Reply;item:WorkItem;workspace:string;refresh:()=>void;available:boolean}) {
+  const drafts=useRef<Drafts>(new Map()).current
   const taskId=item.taskId
   const session=useSession(workspace,taskId,true)
   const {command,busy,changing,failure,progress,verify}=useCommands(workspace,taskId,session)
@@ -42,6 +46,9 @@ function Run({item,workspace,refresh,available}:{item:WorkItem;workspace:string;
       onClick={()=>act('task.start',{taskId})}>启动此任务</button>}
     {(task?.status==='running'||task?.status==='waiting') && <button disabled={changing}
       onClick={()=>act('task.cancel',{taskId})}>取消此任务</button>}
+    {session.questions.map(q=><section key={q.id}><h3>{q.text}</h3>
+      <Composer drafts={drafts} scope={q.id} reply disabled={busy || !session.verified}
+        submit={answer=>reply(q.id,answer)}/></section>)}
     {action && task?.status!=='cancelled' && <Review key={action.actionId} action={action} mode="workbench"
       disabled={busy || !session.verified || task?.status!=='waiting'} inspect={()=>session.refresh()}
       respond={choice=>act(choice,{actionId:action.actionId})}/>}
