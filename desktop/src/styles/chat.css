@@ -80,3 +80,7 @@
 .scope-grid button {text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .source-note {display:grid;gap:4px;padding-left:12px;border-left:3px solid var(--accent)}
 .source-note strong {color:var(--accent)}
+.work-plan {padding:10px 14px;border-radius:12px;background:var(--rail);max-height:32vh;overflow:auto;flex:none}
+.work-plan summary {cursor:pointer;color:var(--accent);font-weight:600}
+.work-step {display:grid;grid-template-columns:auto 2fr 1fr auto auto;gap:5px;align-items:center;margin:6px 0}
+.work-step input {min-width:0;width:100%}

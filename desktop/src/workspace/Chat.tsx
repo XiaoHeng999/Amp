@@ -1,3 +1,4 @@
+import { WorkPlan } from './WorkPlan'
 import { ProjectScope,type Mode } from './ProjectScope'
 import { useChatDraft, useDraftWindow } from '../session/useChatDraft'
 import { ChatComposer } from './ChatComposer'
@@ -228,6 +229,14 @@ function Thread({workspace,id,branch,slot,available,target}:{target:Location;bra
       }}>取回问题并编辑重试</button>
     </div>}
     {volatile && <small role="alert">本机存储不可用，草稿仅保留在当前窗口。</small>}
+    {turn?.intent==='plan' && turn.status==='done' && snapshot && <WorkPlan key={turn.id} turn={turn}
+      disabled={!!pending || refreshing || !!error}
+      answer={snapshot.messages.at(-1)?.parts.map(p=>p.kind==='text'?p.text:'').join('') ?? ''}
+      submit={(fields,description)=>{
+        const c=snapshot.conversation
+        void submit({version:1,command:'turn.submit',requestId:crypto.randomUUID(),conversationId:id,branchId:branch,
+          expectedHead:c.headMessageId,revision:c.revision,intent:'plan',parts:[{kind:'text',text:description}],...fields})
+      }}/>}
     <ProjectScope workspace={workspace} mode={mode} setMode={setMode} paths={paths} change={change} locked={!!turn?.question}/>
     <ChatComposer select={select} initial={initial} text={text} change={update} disabled={disabled}
       send={send} busy={busy} stop={async()=>{
