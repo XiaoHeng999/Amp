@@ -2,6 +2,7 @@ import { modes, type Mode } from '../../shared/workspace-view'
 
 const fallback = new Map<string, string>()
 export const storage = {
+  temporary(key:string) {return fallback.has(key)},
   getItem(key: string) {
     if (fallback.has(key)) return fallback.get(key) || null
     try { return localStorage.getItem(key) } catch { return null }
