@@ -32,8 +32,8 @@ export function parseConversationRequest(value: unknown): ConversationRequest {
     throw new Error('INVALID_REQUEST')
   }
   if(command==='work.schedule' && id(taskId) && typeof value.enable==='boolean') return {version,command,taskId,enable:value.enable}
-  if(command==='work.guide' && id(taskId) && typeof value.text==='string' && value.text.trim() && value.text.length<=2000)
-    return {version,command,taskId,text:value.text}
+  if(command==='work.guide' && id(requestId) && id(taskId) && typeof value.text==='string' && value.text.trim() && value.text.length<=2000)
+    return {version,command,taskId,requestId,text:value.text}
   if(command==='conversation.work' && id(conversationId)) return {version,command,conversationId}
   if (command==='project.browse' && (value.folder==='' || validPath(value.folder))) return {version,command,folder:value.folder}
   if ((command==='turn.stop'||command==='turn.cancel') && id(conversationId) && id(value.turnId)) return {version,command,conversationId,turnId:value.turnId}

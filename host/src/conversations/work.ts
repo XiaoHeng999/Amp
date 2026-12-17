@@ -17,7 +17,7 @@ export function workItems(db:DatabaseSync,workspace:string,conversationId:string
   return rows.map(row=>{
     const taskId=String(row.id)
     const scope=workScope(db,taskId)
-    const guidance=db.prepare('SELECT * FROM work_guidance WHERE task_id=?').get(taskId)
+    const guidance=db.prepare('SELECT * FROM work_guidance WHERE task_id=? ORDER BY rowid DESC LIMIT 1').get(taskId)
     const scheduled=!!db.prepare("SELECT 1 FROM work_schedule WHERE task_id=?").get(taskId)
     return {taskId,scheduled,...(guidance?{guidance:{text:String(guidance.body),applied:!!guidance.applied_run,missed:!!guidance.missed}}:{}),status:String(row.status),title:scope?.target ?? String(row.goal).slice(0,100),
       messageId:row.origin?String(db.prepare("SELECT id FROM messages WHERE turn_id=? AND role='user'").get(row.origin)?.id ?? ''):'',

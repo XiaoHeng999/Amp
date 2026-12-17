@@ -19,7 +19,7 @@ import { send,taskHeader } from './http.js'
 
 function dispatch(db:DatabaseSync, workspace:string, input:Exclude<ConversationRequest,{command:'project.browse'|'work.schedule'}>, models:ModelConfig[]): ConversationResult {
   switch (input.command) {
-    case 'work.guide': return {kind:'work',items:workItems(db,workspace,guide(db,workspace,input.taskId,input.text))}
+    case 'work.guide': return {kind:'work',items:workItems(db,workspace,guide(db,workspace,input.taskId,input.text,input.requestId))}
     case 'conversation.work': return {kind:'work',items:workItems(db,workspace,input.conversationId)}
     case 'queue.change':
       changeQueue(db,workspace,input)

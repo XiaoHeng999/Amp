@@ -33,7 +33,7 @@ export interface QueueChange {
 }
 export type ConversationRequest = Submit | QueueChange
   | {version:1;command:'work.schedule';taskId:string;enable:boolean}
-  | {version:1;command:'work.guide';taskId:string;text:string}
+  | {version:1;command:'work.guide';requestId:string;taskId:string;text:string}
   | {version:1;command:'conversation.work';conversationId:string}
   | {version:1;command:'project.browse';folder:string}
   | {version:1;command:'turn.stop'|'turn.cancel';conversationId:string;turnId:string}

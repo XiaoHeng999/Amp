@@ -44,10 +44,13 @@ function Run({item,workspace,refresh,available,reply}:{reply:Reply;item:WorkItem
   const [guide,setGuide]=useState('')
   const [saving,save]=useState(false)
   const [notice,warn]=useState('')
+  const receipt=useRef<{text:string;id:string}|null>(null)
   async function submitGuide() {
     save(true);warn('')
     try {
-      await window.amp.conversation(workspace,{version:1,command:'work.guide',taskId,text:guide})
+      if(receipt.current?.text!==guide) receipt.current={text:guide,id:crypto.randomUUID()}
+      await window.amp.conversation(workspace,{version:1,command:'work.guide',requestId:receipt.current.id,taskId,text:guide})
+      receipt.current=null
       setGuide('');refresh()
     } catch {warn('未确认采纳，已保留输入。请核对当前执行状态。')}
     finally {save(false)}
@@ -72,6 +75,7 @@ function Run({item,workspace,refresh,available,reply}:{reply:Reply;item:WorkItem
           .then(refresh).catch(()=>warn('未能更改自动启动，请核对前置任务和计划版本。')).finally(()=>save(false))
       }}>{item.scheduled?'撤回自动启动':'前置交付后自动启动一次（调用模型）'}</button>}
     {item.guidance && <small>{item.guidance.applied?'已加入模型请求':!item.guidance.missed?'等待下一次模型请求':'未采纳，保留为草稿'} · {item.guidance.text}</small>}
+    {item.guidance?.missed && <button onClick={()=>links.insert(item.guidance?.text??'')}>取回未采纳指导</button>}
     {item.planId && (guide || item.status==='ready'||item.status==='running') && <div className="stack">
       <textarea aria-label="下一步指导" placeholder="补充下一步指导，目标路径和权限保持不变" maxLength={2000} value={guide}
         disabled={saving} onChange={e=>setGuide(e.target.value)}/>

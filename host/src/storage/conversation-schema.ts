@@ -249,4 +249,21 @@ export function migrateConversations(db: DatabaseSync): void {
       INSERT INTO schema_migrations(version) VALUES(50);
     `)
   }
+  if (!db.prepare('SELECT 1 FROM schema_migrations WHERE version=51').get()) {
+    db.exec(`
+      DROP TRIGGER missed_guidance;
+      ALTER TABLE work_guidance RENAME TO last_guidance;
+      CREATE TABLE work_guidance(
+        request_id TEXT PRIMARY KEY, task_id TEXT NOT NULL REFERENCES tasks(id),
+        body TEXT NOT NULL, applied_run TEXT REFERENCES runs(id), missed INTEGER NOT NULL DEFAULT 0
+      );
+      INSERT INTO work_guidance SELECT 'old-'||task_id,task_id,body,applied_run,missed FROM last_guidance;
+      DROP TABLE last_guidance;
+      CREATE UNIQUE INDEX pending_guidance ON work_guidance(task_id) WHERE applied_run IS NULL AND missed=0;
+      CREATE INDEX guidance_history ON work_guidance(task_id);
+      CREATE TRIGGER missed_guidance AFTER UPDATE OF status ON tasks WHEN NEW.status NOT IN ('ready','running')
+      BEGIN UPDATE work_guidance SET missed=1 WHERE task_id=NEW.id AND applied_run IS NULL; END;
+      INSERT INTO schema_migrations(version) VALUES(51);
+    `)
+  }
 }
