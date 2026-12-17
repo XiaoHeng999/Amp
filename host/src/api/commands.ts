@@ -1,3 +1,4 @@
+import {startDependents} from '../conversations/schedule.js'
 import { modelQuestion,resumeModel } from '../tasks/answer-model.js'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { DatabaseSync } from 'node:sqlite'
@@ -58,6 +59,7 @@ export async function handleCommand(db: DatabaseSync, request: IncomingMessage, 
         ? approveAction(db, workspace, actionId, actor, () => { if (consumeWriteFault(db, actionId)) process.exit(87) })
         : rejectAction(db, workspace, actionId, actor)
       send(response, 200, actionPayload(action))
+      if(modelConfig && action.status==='completed') await startDependents(db,workspace,action.taskId,actor,modelConfig,modelCandidates)
     } else if (input.command === 'action.armFault' && 'actionId' in input && typeof input.actionId === 'string') {
       if (!workspaceAllowed(workspace, workspaceRoot)) { send(response, 403, { code: 'WORKSPACE_NOT_ALLOWED' }); return true }
       armWriteFault(db, workspace, input.actionId)

@@ -132,7 +132,7 @@ function conversationResult(value: unknown): ConversationResult {
       typeof item.messageId!=='string' || typeof item.planId!=='string' || typeof item.turnId!=='string') return invalid()
     const g=item.guidance
     const guidance=record(g)&&typeof g.text==='string'&&typeof g.applied==='boolean'?{text:g.text,applied:g.applied,missed:g.missed===true}:undefined
-    return {...(guidance?{guidance}:{}),taskId:identifier(item.taskId),messageId:item.messageId,planId:item.planId,turnId:item.turnId,title:item.title,status:item.status,blocked:item.blocked,
+    return {...(guidance?{guidance}:{}),scheduled:item.scheduled===true,taskId:identifier(item.taskId),messageId:item.messageId,planId:item.planId,turnId:item.turnId,title:item.title,status:item.status,blocked:item.blocked,
       position:sequence(item.position),reads:sequence(item.reads),calls:sequence(item.calls),elapsedMs:sequence(item.elapsedMs)}
   })}
   if(kind==='files' && Array.isArray(value.items)) return {kind,items:value.items.map((item:unknown)=>{

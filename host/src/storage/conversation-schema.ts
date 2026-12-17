@@ -232,4 +232,21 @@ export function migrateConversations(db: DatabaseSync): void {
       INSERT INTO schema_migrations(version) VALUES(49);
     `)
   }
+  if (!db.prepare('SELECT 1 FROM schema_migrations WHERE version=50').get()) {
+    db.exec(`
+      CREATE TABLE work_schedule(task_id TEXT PRIMARY KEY REFERENCES tasks(id),
+        prerequisite TEXT NOT NULL REFERENCES tasks(id),actor TEXT NOT NULL);
+      CREATE TRIGGER disarm_task AFTER UPDATE OF status ON tasks WHEN NEW.status<>'ready'
+      BEGIN
+        DELETE FROM work_schedule WHERE task_id=NEW.id OR
+          (prerequisite=NEW.id AND NEW.status IN ('failed','cancelled'));
+      END;
+      CREATE TRIGGER disarm_plan AFTER INSERT ON workspace_plans
+      BEGIN DELETE FROM work_schedule WHERE task_id IN (SELECT w.task_id FROM plan_work w
+        JOIN workspace_plans p ON w.plan_id=p.turn_id WHERE p.branch_id=NEW.branch_id); END;
+      CREATE TRIGGER disarm_archive AFTER UPDATE OF archived_at ON conversations WHEN NEW.archived_at IS NOT NULL
+      BEGIN DELETE FROM work_schedule WHERE task_id IN (SELECT task_id FROM turn_tasks WHERE conversation_id=NEW.id); END;
+      INSERT INTO schema_migrations(version) VALUES(50);
+    `)
+  }
 }

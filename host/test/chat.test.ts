@@ -1,3 +1,4 @@
+import {scheduleWork} from '../src/conversations/schedule.js'
 import {guide,takeGuide} from '../src/conversations/guidance.js'
 import { workFacts } from '../src/conversations/work.js'
 import { workItems } from '../src/conversations/work.js'
@@ -283,6 +284,11 @@ await test('15.D03 atomic selected work checks dependencies, project sources and
   const first=String(tasks[0]?.task_id)
   const second=getTask(db,w,String(tasks[1]?.task_id))
   assert.ok(second)
+  assert.throws(()=>scheduleWork(db,w,first,'owner',true),/HEAD_CHANGED/)
+  scheduleWork(db,w,second.id,'owner',true)
+  assert.ok(workItems(db,w,c.id).find(i=>i.taskId===second.id)?.scheduled)
+  scheduleWork(db,w,second.id,'owner',false)
+  assert.equal(db.prepare('SELECT count(*) n FROM work_schedule').get()?.n,0)
   await assert.rejects(executeStart(db,w,second,{},'owner',true,config,[]),/TASK_NOT_READY/)
   assert.throws(()=>guide(db,'other',first,'invalid'),/HEAD_CHANGED/)
   guide(db,w,first,'保留空行')

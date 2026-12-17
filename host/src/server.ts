@@ -15,18 +15,21 @@ export async function startHost(config: HostConfig): Promise<{ url: string; clos
   if (typeof metadata !== 'object' || metadata === null || !('version' in metadata) || typeof metadata.version !== 'string') throw new Error('Invalid Host version')
   const health = { service: 'amp-host', version: metadata.version, pid: process.pid, piVersion: pi.version }
   const db = openDatabase(config.dataDir)
+  db.exec('DELETE FROM work_schedule')
   recoverActions(db)
   recoverInterruptedRuns(db)
   const chat = new ChatWorker(db)
   processOverdueTriggers(db, new Date().toISOString())
+  const pending=new Set<Promise<void>>()
   const server = createServer((request, response) => {
     response.setHeader('Content-Type', 'application/json')
     response.setHeader('Cache-Control', 'no-store')
     if (request.url !== '/health') {
-      handleTaskApi(db, request, response, config.token, config.workspaceRoot, config.model, config.models, config.workspaces, chat).then(handled => { if (!handled) response.writeHead(404).end('{}') }).catch((error: unknown) => {
+      const requestJob=handleTaskApi(db, request, response, config.token, config.workspaceRoot, config.model, config.models, config.workspaces, chat).then(handled => { if (!handled) response.writeHead(404).end('{}') }).catch((error: unknown) => {
         console.error('Task API error', error)
         if (!response.headersSent) response.writeHead(500).end(JSON.stringify({ code: 'INTERNAL_ERROR' }))
-      })
+      }).finally(()=>pending.delete(requestJob))
+      pending.add(requestJob)
       return
     }
     if (request.method !== 'GET') { response.setHeader('Allow', 'GET'); response.writeHead(405).end('{}'); return }
@@ -41,7 +44,8 @@ export async function startHost(config: HostConfig): Promise<{ url: string; clos
   const address = server.address()
   if (!address || typeof address === 'string') throw new Error('Missing Host address')
   return { url: `http://127.0.0.1:${address.port}`, close: () => new Promise<void>((resolve, reject) => {
-    const drained = chat.close()
+    db.exec('DELETE FROM work_schedule')
+    const drained = Promise.all([chat.close(),...pending])
     server.close(error => { void drained.then(() => { db.close(); if (error) reject(error); else resolve() },reject) })
     server.closeAllConnections()
   }) }

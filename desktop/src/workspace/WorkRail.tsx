@@ -65,6 +65,12 @@ function Run({item,workspace,refresh,available,reply}:{reply:Reply;item:WorkItem
       <button onClick={()=>links.open(taskId)}>打开任务页</button>
       {item.messageId && <button onClick={()=>links.locate(item.messageId)}>定位发起消息</button>}
     </div>
+    {item.blocked && item.status==='ready' && <button disabled={saving||!available} aria-pressed={!!item.scheduled}
+      onClick={()=>{
+        save(true);warn('')
+        void window.amp.conversation(workspace,{version:1,command:'work.schedule',taskId,enable:!item.scheduled})
+          .then(refresh).catch(()=>warn('未能更改自动启动，请核对前置任务和计划版本。')).finally(()=>save(false))
+      }}>{item.scheduled?'撤回自动启动':'前置交付后自动启动一次（调用模型）'}</button>}
     {item.guidance && <small>{item.guidance.applied?'已加入模型请求':!item.guidance.missed?'等待下一次模型请求':'未采纳，保留为草稿'} · {item.guidance.text}</small>}
     {item.planId && (guide || item.status==='ready'||item.status==='running') && <div className="stack">
       <textarea aria-label="下一步指导" placeholder="补充下一步指导，目标路径和权限保持不变" maxLength={2000} value={guide}
