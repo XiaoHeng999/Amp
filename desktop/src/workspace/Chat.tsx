@@ -5,15 +5,17 @@ import '../styles/chat.css'
 
 type Snapshot = Extract<ConversationResult,{kind:'snapshot'}>
 
-export function Chat({workspace}:{workspace:string}) {
+type Scope = {workspace:string;taskId:string}
+
+export function Chat({workspace,taskId}:Scope) {
   const [open,setOpen] = useState(false)
   return <div className="row">
     <button onClick={()=>setOpen(true)} aria-haspopup="dialog">打开对话</button>
-    {open && <ChatDialog workspace={workspace} close={()=>setOpen(false)} />}
+    {open && <ChatDialog workspace={workspace} taskId={taskId} close={()=>setOpen(false)} />}
   </div>
 }
 
-function ChatDialog({workspace,close}:{workspace:string;close:()=>void}) {
+function ChatDialog({workspace,taskId,close}:Scope & {close:()=>void}) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [list,setList] = useState<Conversation[]>([])
   const [model,setModel] = useState<string>()
@@ -35,14 +37,16 @@ function ChatDialog({workspace,close}:{workspace:string;close:()=>void}) {
     return ()=>{active=false;node?.close()}
   },[workspace,recent])
   const choose = (value:string)=>{select(value);storage.setItem(recent,value)}
-  async function create() {
+  async function create(link=false) {
     setCreating(true)
     setError('')
     try {
-      const result = await window.amp.conversation(workspace,{version:1,command:'conversation.create',
+      const result = await window.amp.conversation(workspace,link ?
+        {version:1,command:'conversation.continue',taskId,requestId:crypto.randomUUID()} :
+        {version:1,command:'conversation.create',
         title:'对话 '+new Date().toLocaleString(),requestId:crypto.randomUUID()})
       if (result.kind==='created') {
-        setList(old=>[result.conversation,...old])
+        setList(old=>[result.conversation,...old.filter(c=>c.id!==result.conversation.id)])
         choose(result.conversation.id)
       }
     } catch { setError('未能新建对话，请重新打开核实。') }
@@ -53,6 +57,7 @@ function ChatDialog({workspace,close}:{workspace:string;close:()=>void}) {
       {!!list.length && <select aria-label="切换对话" value={id} onChange={e=>choose(e.target.value)}>
         {list.map(c=><option key={c.id} value={c.id}>{c.title}</option>)}</select>}
       <button onClick={()=>void create()} disabled={model===undefined || creating}>新建对话</button>
+      {taskId && <button onClick={()=>void create(true)} disabled={model===undefined || creating}>关联当前任务</button>}
       <button className="quiet" onClick={close}>关闭对话</button>
     </div>
     {error && <p role="alert">{error}</p>}
@@ -92,12 +97,14 @@ function Thread({workspace,id,available}:{workspace:string;id:string;available:b
   },[snapshot])
   const turn = snapshot?.turns.at(-1)
   const busy = turn?.status==='running'||turn?.status==='queued'
-  const disabled = !available || !snapshot || sending || busy || !text.trim() || !!error || !!turn?.question
+  const [selection,setSelection] = useState<Submit['replyTo']>()
+  const reply = turn?.question && selection?.questionId===turn.id ? selection : undefined
+  const disabled = !available || !snapshot || sending || busy || !text.trim() || !!error || (!!turn?.question && !reply)
   async function send() {
     if (!snapshot || disabled || pending.current) return
     const c = snapshot.conversation
     const request:Submit = {version:1,command:'turn.submit',requestId:crypto.randomUUID(),conversationId:id,
-      branchId:c.branchId,expectedHead:c.headMessageId,revision:c.revision,intent:'chat',parts:[{kind:'text',text}]}
+      branchId:c.branchId,expectedHead:c.headMessageId,revision:c.revision,intent:'chat',...(reply ? {replyTo:reply} : {}),parts:[{kind:'text',text}]}
     pending.current=request
     setSending(true)
     try {
@@ -124,7 +131,15 @@ function Thread({workspace,id,available}:{workspace:string;id:string;available:b
     {busy && <small role="status">正在回答…</small>}
     {turn?.status==='interrupted' && <p role="status">上次对话中断，未自动重发。</p>}
     {turn?.status==='failed' && <p role="alert">回答失败，{turn.outcome}</p>}
-    {turn?.question && <p>需要确认引用的文件版本。</p>}
+    {turn?.question && <fieldset className="stack">
+      <legend>请选择要引用的成果，仅发送路径、版本和摘要</legend>
+      {turn.question.options.map(o=><label key={o.artifactId}>
+        <input type="radio" name="artifact" checked={reply?.artifactId===o.artifactId}
+          onChange={()=>setSelection({questionId:turn.id,artifactId:o.artifactId})} />
+        {o.path} · 版本 {o.version} · {o.digest.slice(0,12)}
+      </label>)}
+      <small>选好后输入追问并发送。</small>
+    </fieldset>}
     {error && <p role="alert">{error}<button onClick={()=>{setError('');setSnapshot(undefined);reload(n=>n+1)}}>刷新记录</button></p>}
     <textarea aria-label="对话输入" rows={3} maxLength={10000} placeholder="输入消息，Ctrl + Enter 发送"
       readOnly={sending} value={text} onChange={e=>{setText(e.target.value);storage.setItem(key,e.target.value)}}
