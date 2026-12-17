@@ -59,6 +59,12 @@ export function parseConversationRequest(value: unknown): ConversationRequest {
   if (command === 'turn.submit' && id(conversationId) && id(branchId) && (expectedHead === null || id(expectedHead))
     && count(revision) && intent(value.intent) && Array.isArray(parts) && parts.length <= 64 && parts.every(part)) {
     const {artifactIds,replyTo,sources} = value
+    let history
+    if(value.history!==undefined) {
+      if(!record(value.history)||!id(value.history.messageId)||value.history.op!=='edit'||
+        value.intent!=='chat'||artifactIds||replyTo||sources||value.taskQuestion||value.steps||value.launch) throw new Error('INVALID_REQUEST')
+      history={op:value.history.op,messageId:value.history.messageId} as const
+    }
     if (sources!==undefined && (!Array.isArray(sources) || sources.length>6 || !sources.every(validPath)
       || new Set(sources).size!==sources.length || !['analyze','review','plan'].includes(value.intent))) throw new Error('INVALID_REQUEST')
     if ((value.intent==='analyze'||value.intent==='review') && (!sources || !sources.length)) throw new Error('INVALID_REQUEST')
@@ -79,6 +85,7 @@ export function parseConversationRequest(value: unknown): ConversationRequest {
     const steps=value.steps===undefined?undefined:parseSteps(value.steps)
     const body = parts.map(p => p.text).join('')
     if (body.trim() && body.length <= 10000) return {version,command,requestId,conversationId,branchId,expectedHead,revision,intent:value.intent,
+      ...(history?{history}:{}),
       ...(taskQuestion?{taskQuestion}:{}),
       ...(launch?{launch}:{}),
       ...(steps?{steps}:{}),

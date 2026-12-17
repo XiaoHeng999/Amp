@@ -252,7 +252,7 @@ function Thread({sync,workspace,id,branch,slot,available,target,work,revision,in
   }
   return <>
     <ChatLog workspace={workspace} id={id} snapshot={snapshot} target={target} selected={selected} review={review}/>
-    {snapshot && <History workspace={workspace} snapshot={snapshot} selected={selected} close={()=>review(undefined)}
+    {snapshot && <History key={selected?.message.id??'head'} available={available} submit={submit} workspace={workspace} snapshot={snapshot} selected={selected} close={()=>review(undefined)}
       reload={reload} locked={refreshing||!!pending}/>}
     {running && <small role="status">正在回答…</small>}
     {snapshot && <ChatQueue draft={value=>insert.current?.(value,false)} workspace={workspace} snapshot={snapshot} reload={reload}/>}

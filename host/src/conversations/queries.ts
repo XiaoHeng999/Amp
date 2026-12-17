@@ -14,7 +14,7 @@ export function readSnapshot(db:DatabaseSync, workspace:string, id:string, befor
   return transaction(db,() => {
     const conversation = getConversation(db,workspace,id)
     const cursor = Number(db.prepare('SELECT max(seq) AS n FROM conversation_events WHERE conversation_id=?').get(id)?.n)
-    const rows = db.prepare(lineage+` SELECT m.id,m.seq,m.parent_id,m.turn_id,m.role,m.state,m.call_id,t.intent,t.status,t.outcome FROM messages m JOIN path ON path.id=m.id
+    const rows = db.prepare(lineage+` SELECT m.id,m.seq,o.origin_id,m.parent_id,m.turn_id,m.role,m.state,m.call_id,t.intent,t.status,t.outcome FROM messages m JOIN path ON path.id=m.id LEFT JOIN message_origins o ON m.id=o.message_id
       JOIN turns t ON t.id=m.turn_id WHERE m.conversation_id=? AND m.seq<? ORDER BY m.seq DESC LIMIT ?`)
       .all(conversation.branchId,id,id,before ?? Number.MAX_SAFE_INTEGER,limit+1)
     const messages: Message[] = []
@@ -28,7 +28,7 @@ export function readSnapshot(db:DatabaseSync, workspace:string, id:string, befor
       const plan=r.outcome==='plan_saved'?storedPlan(db,turnId):undefined
       const q=r.status==='queued'?db.prepare('SELECT hold,movable FROM turn_queue WHERE turn_id=?').get(turnId):undefined
       turns.set(turnId,{id:turnId,...(q?{queue:{hold:String(q.hold??''),movable:!!q.movable}}:{}),...(plan?{plan}:{}),...(r.intent!=='chat'?{sources:evidence(db,turnId)}:{}),...(r.status==='waiting_for_user'?{question:{id:turnId,options:options(db,turnId)}}:{}),intent:r.intent,status:r.status,outcome:r.outcome===null?null:String(r.outcome)})
-      messages.push({id:String(r.id),turnId,parentId:r.parent_id === null ? null : String(r.parent_id),role:r.role,state:r.state,callId:r.call_id===null?null:String(r.call_id),seq:Number(r.seq),
+      messages.push({id:String(r.id),...(r.origin_id?{originId:String(r.origin_id)}:{}),turnId,parentId:r.parent_id === null ? null : String(r.parent_id),role:r.role,state:r.state,callId:r.call_id===null?null:String(r.call_id),seq:Number(r.seq),
         parts:parts.all(String(r.id)).map(p => p.kind === 'text' ? {kind:'text',text:String(p.text)} : {kind:'unsupported',originalKind:String(p.kind)})})
     }
     return {kind:'snapshot',branches:branches(db,id),conversation,cursor,turns:[...turns.values()],messages,hasMore:rows.length>limit}

@@ -65,7 +65,7 @@ function message(value: unknown): Message {
   if (state!=='streaming' && state!=='partial' && state!=='final') return invalid()
   const role = value.role
   if (role !== 'user' && role !== 'assistant' && role !== 'tool' && role !== 'system') return invalid()
-  return {id:identifier(value.id),parentId:optionalId(value.parentId),role,state,callId:optionalId(value.callId ?? null),turnId:identifier(value.turnId),seq:sequence(value.seq),
+  return {...(value.originId?{originId:identifier(value.originId)}:{}),id:identifier(value.id),parentId:optionalId(value.parentId),role,state,callId:optionalId(value.callId ?? null),turnId:identifier(value.turnId),seq:sequence(value.seq),
     parts:value.parts.map((p: unknown) => {
       if (!record(p) || typeof p.kind !== 'string' || !p.kind) return invalid()
       if (p.kind !== 'text') return {kind:'unsupported',originalKind:p.kind}

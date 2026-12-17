@@ -1,4 +1,4 @@
-import {changeBranch} from './branches.js'
+import {anchor,changeBranch,fork} from './branches.js'
 import {changed} from './notify.js'
 import { finishRun,replyToQuestion } from '../tasks/resume-service.js'
 import { savePlan,prepareWork,workScope } from './plans.js'
@@ -26,10 +26,19 @@ export function readReceipt(db:DatabaseSync, workspace:string, requestId:string,
 }
 
 function accept(db:DatabaseSync, workspace:string, request:Submit): Receipt {
-  const {conversationId,branchId,expectedHead,revision,requestId,intent,parts} = request
+  const {conversationId,requestId,intent,parts,history} = request
+  let {branchId,expectedHead,revision}=request
   const current = getConversation(db,workspace,conversationId)
   if (db.prepare('SELECT archived_at FROM conversations WHERE id=?').get(conversationId)?.archived_at) throw new Error('HEAD_CHANGED')
   if (current.branchId !== branchId || current.headMessageId !== expectedHead || current.revision !== revision) throw new Error('HEAD_CHANGED')
+  if(history) {
+    const source=anchor(db,current,history.messageId)
+    if(source.role!=='user' || intent!=='chat' || request.launch || request.steps || request.taskQuestion ||
+      request.artifactIds || request.sources || request.replyTo) throw new Error('HEAD_CHANGED')
+    expectedHead=source.parent_id===null?null:String(source.parent_id)
+    branchId=fork(db,current,history.messageId,expectedHead,history.op)
+    revision=getConversation(db,workspace,conversationId).revision
+  }
   const turnId = randomUUID()
   const messageId = randomUUID()
   const now = Date.now()
@@ -56,6 +65,7 @@ function accept(db:DatabaseSync, workspace:string, request:Submit): Receipt {
   db.prepare(`INSERT INTO messages(id,conversation_id,turn_id,parent_id,role,seq)
     VALUES(?,?,?,?,'user',(SELECT coalesce(max(seq),-1)+2 FROM messages WHERE conversation_id=?))`)
     .run(messageId,conversationId,turnId,expectedHead,conversationId)
+  if(history) db.prepare('INSERT INTO message_origins VALUES(?,?,?)').run(messageId,history.messageId,history.op)
   db.prepare(`INSERT INTO turn_queue(turn_id,predecessor,movable)
     SELECT id,(SELECT t.id FROM turns t JOIN messages m ON m.turn_id=t.id
       WHERE t.branch_id=? AND t.id<>? AND t.status IN ('queued','running') AND m.role='user' ORDER BY m.seq DESC LIMIT 1),?

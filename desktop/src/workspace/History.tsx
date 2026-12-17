@@ -1,14 +1,23 @@
 import {useState} from 'react'
-import type {Message,Turn,BranchChange} from '../../../contracts/conversation'
+import type {Message,Turn,BranchChange,Submit,HistoryAction} from '../../../contracts/conversation'
 import type {Snapshot} from '../session/useConversation'
 
 export interface Selection {message:Message;turn:Turn}
-export function History({workspace,snapshot,selected,close,reload,locked}:{
+export function History({submit,available,workspace,snapshot,selected,close,reload,locked}:{
+  submit:(request:Submit)=>Promise<void>;available:boolean
   workspace:string;snapshot:Snapshot;selected:Selection|undefined;close:()=>void;reload:()=>void;locked:boolean
 }) {
   const [pending,setPending]=useState(false)
   const [error,warn]=useState('')
   const c=snapshot.conversation
+  const [editing,edit]=useState(false)
+  const [text,update]=useState(()=>selected?.message.parts.map(p=>p.kind==='text'?p.text:'').join('')??'')
+  function send(op:HistoryAction['op'],body:string) {
+    if(!selected||!body.trim()) return
+    void submit({version:1,command:'turn.submit',intent:'chat',requestId:crypto.randomUUID(),
+      conversationId:c.id,branchId:c.branchId,revision:c.revision,expectedHead:c.headMessageId,
+      history:{op,messageId:selected.message.id},parts:[{kind:'text',text:body}]})
+  }
   const branches=snapshot.branches??[]
   async function change(op:BranchChange['op'],target:string) {
     setPending(true);warn('')
@@ -29,8 +38,17 @@ export function History({workspace,snapshot,selected,close,reload,locked}:{
       </select>}
       <small>共用项目文件 · 切换和回退不会还原磁盘</small>
     </div>
-    {selected && <div className="row">
+    {editing && <div className="stack">
+      <textarea aria-label="编辑历史问题" rows={3} maxLength={10000} value={text} onChange={e=>update(e.target.value)}/>
+      <small>作为普通聊天另开分支，仅发送文本。原消息、任务和审批保留。</small>
+      <div className="row">
+        <button disabled={disabled||!available||!text.trim()} onClick={()=>send('edit',text)}>编辑并重发</button>
+        <button disabled={disabled} onClick={()=>edit(false)}>取消编辑</button>
+      </div>
+    </div>}
+    {selected && !editing && <div className="row">
       <strong>只读回看</strong>
+      {selected.message.role==='user' && <button disabled={disabled} onClick={()=>edit(true)}>编辑历史消息</button>}
       <button disabled={disabled} onClick={()=>void change('fork',selected.message.id)}>从这里继续</button>
       <button disabled={pending} onClick={close}>返回当前进度</button>
     </div>}

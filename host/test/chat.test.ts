@@ -526,3 +526,37 @@ await test('15.F02 historical branch preserves original suffix and is free to br
   assert.deepEqual(readSnapshot(db,w,c.id,null,20).messages,before.messages)
   assert.equal(db.prepare('SELECT count(*) n FROM model_calls').get()?.n,0)
 })
+
+function revise(s:ReturnType<typeof setup>,op:import('../../contracts/conversation.js').HistoryAction['op'],messageId:string,text:string) {
+  const {db,w,c}=s
+  const h=getConversation(db,w,c.id)
+  const input:Submit={version:1,command:'turn.submit',requestId:'revise-'+text,conversationId:c.id,branchId:h.branchId,
+    expectedHead:h.headMessageId,revision:h.revision,intent:'chat',history:{op,messageId},parts:[{kind:'text',text}]}
+  const result=writeConversation(db,w,input)
+  assert.ok(result.kind==='accepted')
+  assert.deepEqual(writeConversation(db,w,input),result)
+  return result.accepted
+}
+function complete(db:ReturnType<typeof setup>['db'],id:string,text:string) {
+  const turn=startAnswer(db,id)
+  finishAnswer(db,turn,completionPolicy({stopReason:'stop',content:[{type:'text',text}]}))
+  return turn
+}
+await test('15.F03 edit B creates a sibling with provenance and excludes C from the new model context',t=>{
+  const s=setup(t),{db,w,c,turnId}=s
+  complete(db,turnId,'A')
+  const b=complete(db,enqueue(s,'old-B'),'answer-B')
+  complete(db,enqueue(s,'old-C'),'answer-C')
+  const old=readSnapshot(db,w,c.id,null,20)
+  const origin=old.messages.find(m=>m.role==='user'&&m.turnId===b.turnId)
+  assert.ok(origin)
+  const next=revise(s,'edit',origin.id,'new-B')
+  const page=readSnapshot(db,w,c.id,null,20)
+  assert.equal(page.messages.at(-1)?.originId,origin.id)
+  assert.equal(page.messages.length,3)
+  const history=JSON.stringify(chatHistory(db,w,startAnswer(db,next.turnId),config))
+  assert.match(history,/new-B/)
+  assert.doesNotMatch(history,/old-B|old-C|answer-C/)
+  branch(s,'switch',c.branchId)
+  assert.deepEqual(readSnapshot(db,w,c.id,null,20).messages,old.messages)
+})
