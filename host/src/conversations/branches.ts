@@ -68,7 +68,7 @@ export function changeBranch(db:DatabaseSync,workspace:string,input:BranchChange
 
 // The standalone task page acts independently. Commands issued by a conversation
 // must still own the task when they reach the Host, even after another window switches.
-export function assertBranchCommand(db:DatabaseSync,workspace:string,input:object & {branchId:unknown}) {
+export function assertBranchCommand(db:DatabaseSync,workspace:string,input:{branchId:unknown;taskId?:unknown;actionId?:unknown}) {
   const taskId='actionId' in input && typeof input.actionId==='string'
     ? db.prepare('SELECT task_id FROM actions WHERE id=?').get(input.actionId)?.task_id
     : 'taskId' in input ? input.taskId : null
