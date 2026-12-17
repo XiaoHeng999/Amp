@@ -15,11 +15,11 @@ delete env.DEEPSEEK_API_KEY
 const live = process.argv.includes('--live')
 const result = {platform:process.platform,executablePath,passed:[],complete:false}
 try {
-  for (const name of ['package','task','workbench','fault','workbench-cases','layout','theme',...(live?['live']:[])]) {
+  for (const name of ['package','task','workbench','fault','workbench-cases','layout','theme','chat-ui',...(live?['live']:[])]) {
     console.log(name)
     const json = join(out,(name==='live'?'desktop-live':name)+'.json')
     const script = name==='fault'?'workbench':name
-    const args = ['layout','theme','live'].includes(name)
+    const args = ['layout','theme','chat-ui','live'].includes(name)
       ? [join(desktop,'scripts','smoke-'+name+'.mjs')]
       : [join(desktop,'dist-electron/scripts','smoke-'+script+'.js'),executablePath,json,...(name==='fault'?['--fault']:[])]
     execFileSync(process.execPath,args,{env:name==='live'?{...env,DEEPSEEK_API_KEY:process.env.DEEPSEEK_API_KEY}:env,stdio:'inherit'})
