@@ -1,3 +1,4 @@
+import {recordCheckpoint} from '../storage/checkpoints.js'
 import { randomUUID } from 'node:crypto'
 import type { DatabaseSync } from 'node:sqlite'
 import { readWorkspaceFile, resolveWorkspaceTarget, writeWorkspaceFile } from './file-tools.js'
@@ -184,6 +185,7 @@ export function completeAction(db: DatabaseSync, workspace: string, actionId: st
     db.prepare("UPDATE steps SET status = 'completed', checkpoint = 'completed' WHERE id = ?").run(action.stepId)
     db.prepare("UPDATE tasks SET status = 'completed', version = version + 1 WHERE id = ?").run(action.taskId)
     const artifact = registerArtifact(db, action, actualBytes)
+    recordCheckpoint(db,action,artifact.id)
     appendTaskEvent(db, action.taskId, 'action.completed', `动作 ${actionId} 已核实完成`)
     appendTaskEvent(db, action.taskId, 'artifact.created', `成果 ${artifact.id} 版本 ${artifact.version}`)
     releaseTarget(db, action)

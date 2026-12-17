@@ -164,7 +164,7 @@ def main():
                     return
         tests(
             "host",
-            """actions approval-http artifacts blender-workflow browser-workflow channel-adapter chat
+            """actions approval-http artifacts blender-workflow browser-workflow channel-adapter chat checkpoints
           coding-change-sets config conversation conversation-upgrade create-conflict create-transaction cross-domain database-init
           domain-packages duplicate-create extension-flow faults file-tools get-events get-task health
           mcp memory model-budget model-context model-routing pi-runner pi-tools preview-jobs protocol

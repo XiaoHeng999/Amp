@@ -334,4 +334,18 @@ export function migrateConversations(db: DatabaseSync): void {
       INSERT INTO schema_migrations(version) VALUES(56);
     `)
   }
+  if (!db.prepare('SELECT 1 FROM schema_migrations WHERE version=57').get()) {
+    db.exec(`
+      CREATE TABLE file_checkpoints(
+        seq INTEGER PRIMARY KEY, action_id TEXT UNIQUE NOT NULL REFERENCES actions(id),
+        artifact_id TEXT UNIQUE REFERENCES artifacts(id), source_turn TEXT REFERENCES turns(id),
+        identity TEXT, parent_identity TEXT, restored_from TEXT REFERENCES file_checkpoints(action_id)
+      );
+      INSERT INTO file_checkpoints(action_id,artifact_id,source_turn)
+        SELECT a.action_id,a.id,(SELECT turn_id FROM turn_tasks l WHERE l.task_id=a.task_id ORDER BY l.rowid DESC LIMIT 1)
+        FROM artifacts a JOIN actions x ON a.action_id=x.id WHERE x.status='completed' ORDER BY a.rowid;
+      CREATE INDEX checkpoint_turn ON file_checkpoints(source_turn);
+      INSERT INTO schema_migrations(version) VALUES(57);
+    `)
+  }
 }
