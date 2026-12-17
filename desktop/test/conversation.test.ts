@@ -28,3 +28,18 @@ test('15.A02 sandbox preload rejects malformed messages and isolates unknown blo
   response = fixture.events
   assert.equal((await api.conversation('root',{version:1,command:'conversation.events',conversationId:'c',after:1,limit:1})).kind,'events')
 }).catch((error:unknown) => {throw error})
+
+import {applyDeltas} from '../shared/conversation-feed'
+test('15.E09 duplicate deltas are harmless and gaps or expired cursors request a snapshot',()=>{
+  const initial:Parameters<typeof applyDeltas>[0]={
+    kind:'snapshot',cursor:5,conversation:{id:'c',title:'',branchId:'b',headMessageId:'m',revision:1,sourceTaskId:null},
+    messages:[{id:'m',parentId:null,turnId:'t',role:'assistant',state:'streaming',callId:'a',seq:2,parts:[{kind:'text',text:'甲'}]}],
+    turns:[],hasMore:false}
+  const delta={kind:'message.delta',conversationId:'c',seq:6,turnId:'t',messageId:'m',callId:'a',offset:1,body:'乙'} as const
+  const page={kind:'events',cursor:6,hasMore:false,events:[delta,delta]} as const
+  const result=applyDeltas(initial,{...page,events:[...page.events]})
+  assert.deepEqual(result?.messages[0]?.parts,[{kind:'text',text:'甲乙'}])
+  assert.equal(applyDeltas(initial,{...page,events:[{...delta,seq:7},delta]}),null)
+  assert.equal(applyDeltas(initial,{...page,events:[{...delta,offset:0}]}),null)
+  assert.equal(applyDeltas(initial,{...page,events:[],cursor:2}),null)
+}).catch((error:unknown)=>{throw error})

@@ -165,6 +165,11 @@ const bridge: AmpBridge = {
     const status: unknown = await ipcRenderer.invoke('amp:host-status')
     return parseStatus(status)
   },
+  onConversationChange: listener=>{
+    const handler=(_event:IpcRendererEvent,id:unknown)=>{if(typeof id==='string') listener(id)}
+    ipcRenderer.on('amp:conversation-changed',handler)
+    return ()=>{ipcRenderer.removeListener('amp:conversation-changed',handler)}
+  },
   onHostStatus: (listener) => {
     const handler = (_event: IpcRendererEvent, status: unknown): void => { listener(parseStatus(status)) }
     ipcRenderer.on('amp:host-status', handler)

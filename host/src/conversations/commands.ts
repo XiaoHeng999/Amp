@@ -1,3 +1,4 @@
+import {changed} from './notify.js'
 import { finishRun,replyToQuestion } from '../tasks/resume-service.js'
 import { savePlan,prepareWork,workScope } from './plans.js'
 import { resolveReference } from './references.js'
@@ -64,6 +65,7 @@ function accept(db:DatabaseSync, workspace:string, request:Submit): Receipt {
   const row = db.prepare(`INSERT INTO conversation_events(conversation_id,seq,kind,turn_id,message_id,source_key)
     VALUES(?,(SELECT max(seq)+1 FROM conversation_events WHERE conversation_id=?),'turn.accepted',?,?,?) RETURNING seq`)
     .get(conversationId,conversationId,turnId,messageId,'turn:'+turnId)
+  changed(conversationId)
   return {kind:'accepted',accepted:{conversationId,branchId,turnId,messageId,revision:revision+1,cursor:Number(row?.seq)}}
 }
 

@@ -1,3 +1,4 @@
+import {changed} from './notify.js'
 import type { DatabaseSync } from 'node:sqlite'
 import { randomUUID } from 'node:crypto'
 import { transaction } from './store.js'
@@ -11,6 +12,7 @@ export interface ActiveTurn {
 }
 
 export function emit(db:DatabaseSync, turn:ActiveTurn, kind:string, key:string, callId:string|null=null, offset:number|null=null, body:string|null=null) {
+  changed(turn.conversationId)
   db.prepare(`INSERT INTO conversation_events(conversation_id,seq,kind,turn_id,message_id,source_key,call_id,chunk_offset,body)
     VALUES(?,(SELECT max(seq)+1 FROM conversation_events WHERE conversation_id=?),?,?,?,?,?,?,?)`)
     .run(turn.conversationId,turn.conversationId,kind,turn.turnId,turn.messageId,key,callId,offset,body)

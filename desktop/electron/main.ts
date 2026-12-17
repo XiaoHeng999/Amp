@@ -112,6 +112,13 @@ let host: ChildProcess | undefined
 async function createWindow(): Promise<void> {
   await mkdir(app.getPath('userData'), { recursive: true })
   host = launchHost({ executable: process.execPath, entry: hostEntry({ isPackaged: app.isPackaged, resourcesPath: process.resourcesPath, mainDir: __dirname }), dataDir: app.getPath('userData'), token: hostToken, desktopWorkspaces: true })
+  host.on('message',(message:unknown)=>{
+    if(!message || typeof message!=='object'||!('type' in message)||message.type!=='conversation.changed'||
+      !('id' in message)||typeof message.id!=='string'||!/^[a-f0-9-]{36}$/.test(message.id)) return
+    for(const win of BrowserWindow.getAllWindows()) {
+      if(!win.isDestroyed()) win.webContents.send('amp:conversation-changed',message.id)
+    }
+  })
   workspaces = new Workspaces(host,app.getPath('userData'))
   delete process.env.DEEPSEEK_API_KEY
   host.on('error', (error: Error) => { console.error('Host 启动失败', error) })
