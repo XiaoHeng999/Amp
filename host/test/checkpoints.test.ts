@@ -95,3 +95,23 @@ await test('15.G03 refuse foreign actors, changed bytes, path aliases, locks and
   }
   assert.equal(readFileSync(path+'.old','utf8'),'manual')
 })
+
+import {applyRestore,preview} from '../src/restore/batch.js'
+import {artifactBytes,listArtifacts} from '../src/storage/artifacts.js'
+await test('15.G04 restore appends V3, redo V4, receipt is immutable and single-use',t=>{
+  const {db,dir,task,write}=setup(t)
+  write('v1')
+  const v2=write('v2')
+  const ticket=preview(db,dir,'alice',task)
+  const apply=()=>applyRestore(db,dir,'alice',ticket.id,[v2.id])
+  assert.throws(()=>applyRestore(db,dir,'bob',ticket.id,[v2.id]),/REQUEST_CONFLICT/)
+  assert.equal(apply()[0]?.status,'completed')
+  assert.equal(apply()[0]?.status,'completed')
+  assert.equal(readFileSync(join(dir,'a.txt'),'utf8'),'v1')
+  const again=preview(db,dir,'alice',task)
+  const latest=again.items[0]
+  assert.ok(latest)
+  applyRestore(db,dir,'alice',again.id,[latest.source])
+  assert.deepEqual(listArtifacts(db,task).map(a=>artifactBytes(db,a).toString()),['v2','v1','v2','v1'])
+  assert.equal(readFileSync(join(dir,'a.txt'),'utf8'),'v2')
+})

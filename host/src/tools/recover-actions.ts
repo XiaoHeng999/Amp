@@ -4,7 +4,7 @@ import { readWorkspaceFile, resolveWorkspaceTarget } from './file-tools.js'
 import { appendTaskEvent } from '../storage/task-events.js'
 
 export function recoverActions(db: DatabaseSync): void {
-  const rows = db.prepare("SELECT a.id, t.workspace FROM actions a JOIN tasks t ON t.id = a.task_id WHERE a.status = 'intent'").all()
+  const rows = db.prepare("SELECT a.id, t.workspace FROM actions a JOIN tasks t ON t.id = a.task_id WHERE a.status = 'intent' AND NOT EXISTS (SELECT 1 FROM restore_items i WHERE i.action_id=a.id)").all()
   for (const row of rows) {
     const id = String(row.id)
     const workspace = String(row.workspace)

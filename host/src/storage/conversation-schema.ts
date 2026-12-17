@@ -348,4 +348,18 @@ export function migrateConversations(db: DatabaseSync): void {
       INSERT INTO schema_migrations(version) VALUES(57);
     `)
   }
+  if (!db.prepare('SELECT 1 FROM schema_migrations WHERE version=58').get()) {
+    db.exec(`
+      CREATE TABLE restore_batches(
+        id TEXT PRIMARY KEY, workspace TEXT NOT NULL, actor TEXT NOT NULL,
+        selection TEXT NOT NULL, expires INTEGER NOT NULL
+      );
+      CREATE TABLE restore_items(
+        batch TEXT NOT NULL REFERENCES restore_batches(id), source TEXT NOT NULL REFERENCES file_checkpoints(action_id),
+        action_id TEXT UNIQUE REFERENCES actions(id), status TEXT NOT NULL,
+        PRIMARY KEY(batch,source)
+      );
+      INSERT INTO schema_migrations(version) VALUES(58);
+    `)
+  }
 }
