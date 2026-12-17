@@ -138,4 +138,16 @@ export function migrateConversations(db: DatabaseSync): void {
       INSERT INTO schema_migrations(version) VALUES(42);
     `)
   }
+  if (!db.prepare('SELECT 1 FROM schema_migrations WHERE version=43').get()) {
+    db.exec(`
+      ALTER TABLE messages ADD COLUMN state TEXT NOT NULL DEFAULT 'final';
+      ALTER TABLE messages ADD COLUMN call_id TEXT REFERENCES model_calls(id);
+      ALTER TABLE conversation_events ADD COLUMN call_id TEXT REFERENCES model_calls(id);
+      ALTER TABLE conversation_events ADD COLUMN chunk_offset INTEGER;
+      ALTER TABLE conversation_events ADD COLUMN body TEXT;
+      CREATE UNIQUE INDEX one_answer ON messages(turn_id) WHERE role='assistant';
+      CREATE INDEX chat_turns ON turns(conversation_id,status,created_at);
+      INSERT INTO schema_migrations(version) VALUES(43);
+    `)
+  }
 }

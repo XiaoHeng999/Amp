@@ -44,3 +44,30 @@ await test('15.B03 retry budget and per-provider usage survive failures',t=>{
   assert.deepEqual(db.prepare('SELECT * FROM model_calls ORDER BY attempt').all().map(r=>[r.model,r.stop_reason,r.input_tokens,r.output_tokens]),
     [['deepseek-flash','error',null,null],['second','stop',5,3]])
 })
+
+import { appendDelta, bindCall, finishAnswer, startAnswer } from '../src/conversations/stream.js'
+import { readSnapshot, eventsAfter } from '../src/conversations/queries.js'
+
+await test('15.B04 replay, gaps, Unicode offsets, provider switch and terminal fencing',t=>{
+  const {db,w,c,turnId} = setup(t)
+  const a = startAnswer(db,turnId)
+  const one = beginCall(db,turnId,config)
+  bindCall(db,a,one)
+  assert.ok(appendDelta(db,a,one,0,'字📝'))
+  assert.equal(appendDelta(db,a,one,0,'字📝'),false)
+  assert.throws(()=>appendDelta(db,a,one,4,'later'),/DELTA_GAP/)
+  assert.ok(appendDelta(db,a,one,3,'尾'))
+  endCall(db,one)
+  const two = beginCall(db,turnId,config)
+  bindCall(db,a,two)
+  assert.equal(appendDelta(db,a,one,0,'late'),false)
+  assert.ok(appendDelta(db,a,two,0,'新'))
+  const answer = completionPolicy({stopReason:'stop',content:[{type:'text',text:'新答复'}]})
+  assert.ok(finishAnswer(db,a,answer))
+  assert.equal(finishAnswer(db,a,answer),false)
+  assert.equal(appendDelta(db,a,two,1,'late'),false)
+  const page = readSnapshot(db,w,c.id,null,10)
+  assert.deepEqual(page.messages[1]?.parts,[{kind:'text',text:'新答复'}])
+  assert.equal(page.turns[0]?.outcome,'answered')
+  assert.equal(eventsAfter(db,w,c.id,0,100).events.filter(e=>e.kind==='message.delta').length,3)
+})

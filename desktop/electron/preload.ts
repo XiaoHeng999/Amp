@@ -61,9 +61,11 @@ function receipt(value: unknown): Receipt {
 }
 function message(value: unknown): Message {
   if (!record(value) || !Array.isArray(value.parts)) return invalid()
+  const state = value.state ?? 'final'
+  if (state!=='streaming' && state!=='partial' && state!=='final') return invalid()
   const role = value.role
   if (role !== 'user' && role !== 'assistant' && role !== 'tool' && role !== 'system') return invalid()
-  return {id:identifier(value.id),parentId:optionalId(value.parentId),role,turnId:identifier(value.turnId),seq:sequence(value.seq),
+  return {id:identifier(value.id),parentId:optionalId(value.parentId),role,state,callId:optionalId(value.callId ?? null),turnId:identifier(value.turnId),seq:sequence(value.seq),
     parts:value.parts.map((p: unknown) => {
       if (!record(p) || typeof p.kind !== 'string' || !p.kind) return invalid()
       if (p.kind !== 'text') return {kind:'unsupported',originalKind:p.kind}
@@ -72,15 +74,24 @@ function message(value: unknown): Message {
     })}
 }
 function turn(value: unknown): Turn {
-  if (!record(value) || value.status !== 'queued') return invalid()
+  if (!record(value)) return invalid()
+  const status = value.status
+  if (status!=='queued' && status!=='running' && status!=='done' && status!=='failed' && status!=='interrupted' && status!=='cancelled' && status!=='waiting_for_user') return invalid()
+  const outcome = value.outcome ?? null
+  if (outcome!==null && typeof outcome!=='string') return invalid()
   const intent = value.intent
   if (intent !== 'chat' && intent !== 'analyze' && intent !== 'plan' && intent !== 'execute' && intent !== 'review' && intent !== 'restore') return invalid()
-  return {id:identifier(value.id),status:value.status,intent}
+  return {id:identifier(value.id),status,outcome,intent}
 }
 function conversationEvent(value: unknown): ConversationEvent {
   if (!record(value)) return invalid()
   const base = {seq:sequence(value.seq),conversationId:identifier(value.conversationId)}
   if (value.kind === 'conversation.created') return {...base,kind:value.kind}
+  if (value.kind==='turn.started'||value.kind==='model.started'||value.kind==='message.delta'||value.kind==='turn.finished') {
+    if (value.body!==null && typeof value.body!=='string') return invalid()
+    return {...base,kind:value.kind,turnId:identifier(value.turnId),messageId:identifier(value.messageId),callId:optionalId(value.callId),
+      offset:value.offset===null?null:sequence(value.offset),body:value.body}
+  }
   if (value.kind !== 'turn.accepted') return invalid()
   return {...base,kind:value.kind,turnId:identifier(value.turnId),messageId:identifier(value.messageId)}
 }
