@@ -24,6 +24,7 @@
     "smoke:workspace:live": "node scripts/smoke-workspace-live.mjs && node scripts/smoke-work-reply-live.mjs",
     "smoke:queue:live": "node scripts/smoke-queue-live.mjs",
     "smoke:branch:live": "node scripts/smoke-branch-live.mjs",
+    "smoke:restore:live": "node scripts/smoke-restore-live.mjs",
     "smoke:package": "tsc -p tsconfig.electron.json && node dist-electron/scripts/smoke-package.js",
     "smoke:task": "tsc -p tsconfig.electron.json && node dist-electron/scripts/smoke-task.js",
     "smoke:workbench": "tsc -p tsconfig.electron.json && node dist-electron/scripts/smoke-workbench.js",
