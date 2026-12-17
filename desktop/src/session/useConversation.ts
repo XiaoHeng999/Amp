@@ -28,5 +28,5 @@ export function useConversation(workspace:string,id:string) {
     return ()=>{active=false;window.clearTimeout(timer)}
   },[workspace,id,epoch])
   const reload = ()=>{setError('');setSnapshot(undefined);setEpoch(n=>n+1)}
-  return {snapshot:snapshot?.conversation.id===id?snapshot:undefined,error,setError,reload}
+  return {snapshot:snapshot?.conversation.id===id?snapshot:undefined,error,reload}
 }
