@@ -84,3 +84,17 @@
 .work-plan summary {cursor:pointer;color:var(--accent);font-weight:600}
 .work-step {display:grid;grid-template-columns:auto 2fr 1fr auto auto;gap:5px;align-items:center;margin:6px 0}
 .work-step input {min-width:0;width:100%}
+.chat[open]:has(.work-rail) {width:min(1480px,97vw);grid-template-columns:200px minmax(0,1fr) minmax(320px,32%)}
+.work-rail {display:flex;flex-direction:column;gap:12px;overflow:auto;min-width:0;padding:16px;background:var(--rail);border-left:1px solid var(--line)}
+.work-rail>* {flex-shrink:0}
+.work-list {display:grid;gap:5px;overflow:auto;max-height:24vh}
+.work-list button {display:flex;align-items:center;justify-content:space-between;text-align:left;gap:8px}
+.work-list button[aria-pressed=true] {border-color:var(--accent)}
+.work-goal {white-space:pre-wrap;font-size:13px}
+.work-rail summary {cursor:pointer}
+.work-rail .comparison {grid-template-columns:minmax(0,1fr)}
+@media(max-width:1020px) {
+  .chat[open]:has(.work-rail) {display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(430px,1fr) auto;overflow:auto}
+  .chat:has(.work-rail) .chat-nav {max-height:180px;display:grid;grid-template-columns:1fr 1fr}
+  .work-rail {max-height:60vh}
+}
