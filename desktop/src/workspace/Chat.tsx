@@ -31,10 +31,12 @@ export function Chat({workspace,taskId,...layout}:Scope) {
 function ChatDialog({workspace,taskId,slot,close,layout,changeLayout,openWork}:Scope & {slot:number;close:()=>void}) {
   const dialog = useRef<HTMLDialogElement>(null)
   const insert=useRef<Links['insert']|null>(null)
+  const active=useRef('')
   const [list,setList] = useState<Conversation[]>([])
   const [model,setModel] = useState<string>()
   const [target,navigate] = useState<Location>({id:''})
   const {id}=target
+  active.current=id
   const work=useWork(workspace,id)
   const [revision,advance]=useState(0)
   const select=(value:string)=>navigate({id:value})
@@ -128,7 +130,7 @@ function ChatDialog({workspace,taskId,slot,close,layout,changeLayout,openWork}:S
     finally {setCreating(false)}
   }
   const links:Links={mode:layout,switchTo:changeLayout,open:(task,artifact)=>{openWork(task,artifact);close()},
-    locate:message=>choose(id,message),insert:(text,plan)=>insert.current?.(text,plan)}
+    locate:message=>choose(id,message),insert:(text,plan)=>{if(active.current===id) insert.current?.(text,plan)}}
   return <WorkLinks.Provider value={links}><dialog className="chat" data-layout={layout} aria-label="项目对话" ref={dialog} onCancel={close} onKeyDown={e=>{
     if (e.altKey && ['ArrowLeft','ArrowRight'].includes(e.key) && !(e.target as HTMLElement).closest('textarea,input,select')) {
       e.preventDefault();move(e.key==='ArrowRight')

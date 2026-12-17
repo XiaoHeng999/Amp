@@ -32,6 +32,7 @@ export function WorkRail({items,workspace,refresh,available,reply}:{
 type Reply=(questionId:string,answer:string)=>Promise<boolean>
 function Run({item,workspace,refresh,available,reply}:{reply:Reply;item:WorkItem;workspace:string;refresh:()=>void;available:boolean}) {
   const links=useLinks()
+  const [revision,revise]=useState('')
   const [version,show]=useState('')
   const drafts=useRef<Drafts>(new Map()).current
   const taskId=item.taskId
@@ -60,6 +61,18 @@ function Run({item,workspace,refresh,available,reply}:{reply:Reply;item:WorkItem
     {action && task?.status!=='cancelled' && <Review key={action.actionId} action={action} mode={links.mode}
       disabled={busy || !session.verified || task?.status!=='waiting'} inspect={()=>links.switchTo('workbench')}
       respond={choice=>act(choice,{actionId:action.actionId})}/>}
+    {action?.status==='pending' && task?.status==='waiting' && <details className="revision">
+      <summary>退回并重新规划</summary>
+      <p>确认后旧提案永久失效。修订要求仅加入草稿，请重新选择输入文件后再发送。</p>
+      <textarea rows={2} aria-label="修订要求" value={revision} maxLength={2000} onChange={e=>revise(e.target.value)}/>
+      <button className="danger" disabled={!revision.trim() || busy || !session.verified} onClick={()=>{
+        const instructions=revision
+        void command('action.reject',{actionId:action.actionId}).then(ok=>{
+          refresh()
+          if (ok) links.insert('请重新规划 '+action.target+'，旧提案已拒绝。修订要求：'+instructions,true)
+        })
+      }}>确认拒绝并起草修订</button>
+    </details>}
     {session.syncError && <p role="alert">{session.syncError}</p>}
     {task?.status==='failed' && session.latestEvent && <p role="alert">{session.latestEvent.text}</p>}
     {progress && <small role="status">{progress}</small>}
