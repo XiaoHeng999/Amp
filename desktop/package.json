@@ -21,7 +21,7 @@
     "pack:linux": "npm run build && npm run stage:host && electron-builder --linux --x64 --dir",
     "smoke:desktop": "tsc -p tsconfig.electron.json && node scripts/smoke-desktop.mjs",
     "smoke:chat:live": "node scripts/smoke-conversation-live.mjs && node scripts/smoke-reference-live.mjs",
-    "smoke:workspace:live": "node scripts/smoke-workspace-live.mjs",
+    "smoke:workspace:live": "node scripts/smoke-workspace-live.mjs && node scripts/smoke-work-reply-live.mjs",
     "smoke:package": "tsc -p tsconfig.electron.json && node dist-electron/scripts/smoke-package.js",
     "smoke:task": "tsc -p tsconfig.electron.json && node dist-electron/scripts/smoke-task.js",
     "smoke:workbench": "tsc -p tsconfig.electron.json && node dist-electron/scripts/smoke-workbench.js",
