@@ -1,3 +1,4 @@
+import { savePlan } from './plans.js'
 import { resolveReference } from './references.js'
 import { createHash, randomUUID } from 'node:crypto'
 import type { DatabaseSync } from 'node:sqlite'
@@ -30,6 +31,7 @@ function accept(db:DatabaseSync, workspace:string, request:Submit): Receipt {
   const now = Date.now()
   db.prepare(`INSERT INTO turns(id,conversation_id,branch_id,request_id,intent,status,created_at)
     VALUES(?,?,?,?,?,'queued',?)`).run(turnId,conversationId,branchId,requestId,intent,now)
+  if (request.steps) savePlan(db,branchId,turnId,request.steps)
   for (const path of request.sources ?? []) db.prepare('INSERT INTO turn_inputs(turn_id,path) VALUES(?,?)').run(turnId,path)
   if (intent==='chat') resolveReference(db,workspace,request,turnId)
   else if (db.prepare("SELECT 1 FROM turns WHERE branch_id=? AND status='waiting_for_user'").get(branchId)) throw new Error('QUESTION_OPEN')

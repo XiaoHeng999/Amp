@@ -175,4 +175,20 @@ export function migrateConversations(db: DatabaseSync): void {
       INSERT INTO schema_migrations(version) VALUES(45);
     `)
   }
+  if (!db.prepare('SELECT 1 FROM schema_migrations WHERE version=46').get()) {
+    db.exec(`
+      CREATE TABLE workspace_plans(
+        turn_id TEXT PRIMARY KEY REFERENCES turns(id),
+        branch_id TEXT NOT NULL REFERENCES branches(id),
+        version INTEGER NOT NULL, steps TEXT NOT NULL,
+        UNIQUE(branch_id,version)
+      );
+      CREATE TABLE plan_work(
+        plan_id TEXT NOT NULL REFERENCES workspace_plans(turn_id),
+        position INTEGER NOT NULL, task_id TEXT NOT NULL UNIQUE REFERENCES tasks(id),
+        PRIMARY KEY(plan_id,position)
+      );
+      INSERT INTO schema_migrations(version) VALUES(46);
+    `)
+  }
 }

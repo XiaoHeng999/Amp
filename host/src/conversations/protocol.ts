@@ -1,3 +1,4 @@
+import { parseSteps } from './plans.js'
 import { validPath } from './project.js'
 import type { ConversationRequest, Intent, TextPart } from '../../../contracts/conversation.js'
 
@@ -50,8 +51,11 @@ export function parseConversationRequest(value: unknown): ConversationRequest {
     if (artifactIds!==undefined && (!Array.isArray(artifactIds) || !artifactIds.every(id) || artifactIds.length>32 ||
       artifactIds.length<1 || new Set(artifactIds).size!==artifactIds.length)) throw new Error('INVALID_REQUEST')
     if (replyTo!==undefined && (artifactIds || !record(replyTo) || !id(replyTo.questionId) || !id(replyTo.artifactId))) throw new Error('INVALID_REQUEST')
+    if (value.steps!==undefined && (value.intent!=='plan'||replyTo||artifactIds)) throw new Error('INVALID_PLAN')
+    const steps=value.steps===undefined?undefined:parseSteps(value.steps)
     const body = parts.map(p => p.text).join('')
     if (body.trim() && body.length <= 10000) return {version,command,requestId,conversationId,branchId,expectedHead,revision,intent:value.intent,
+      ...(steps?{steps}:{}),
       ...(sources ? {sources} : {}),
       ...(artifactIds ? {artifactIds} : {}),
       ...(replyTo ? {replyTo:{questionId:String(replyTo.questionId),artifactId:String(replyTo.artifactId)}} : {}),
