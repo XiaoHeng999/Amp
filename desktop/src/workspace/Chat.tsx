@@ -172,7 +172,7 @@ function ChatDialog({workspace,taskId,slot,close}:Scope & {slot:number;close:()=
 function Thread({workspace,id,branch,slot,available,target}:{target:Location;branch:string;slot:number;workspace:string;id:string;available:boolean}) {
   const key='amp.drafts.'+JSON.stringify([workspace,id,branch,'chat',slot])
   const legacy=slot===0?'amp.chat.draft.'+JSON.stringify([workspace,id]):key+'.legacy'
-  const {text,update,initial,volatile}=useChatDraft(key,legacy)
+  const {text,update,initial,volatile,select}=useChatDraft(key,legacy)
   const {snapshot,error,reload,refreshing} = useConversation(workspace,id)
   const {pending,submit,checking,unconfirmed,discard} = useChatSend(workspace,key,reload)
   const turn = snapshot?.turns.at(-1)
@@ -222,7 +222,7 @@ function Thread({workspace,id,branch,slot,available,target}:{target:Location;bra
       }}>取回问题并编辑重试</button>
     </div>}
     {volatile && <small role="alert">本机存储不可用，草稿仅保留在当前窗口。</small>}
-    <ChatComposer initial={initial} text={text} change={update} disabled={disabled}
+    <ChatComposer select={select} initial={initial} text={text} change={update} disabled={disabled}
       send={send} busy={busy} stop={async()=>{
         if (!turn) return
         await window.amp.conversation(workspace,{version:1,command:'turn.stop',conversationId:id,turnId:turn.id})

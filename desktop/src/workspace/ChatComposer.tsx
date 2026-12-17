@@ -6,6 +6,7 @@ import { Icon } from './Icon'
 interface Props {
   text:string
   initial:{start:number;end:number}
+  select:(value:string,start:number,end:number)=>void
   change:(value:string,start?:number,end?:number)=>void
   disabled:boolean
   send:()=>Promise<void>
@@ -13,7 +14,7 @@ interface Props {
   stop:()=>Promise<void>
 }
 
-export function ChatComposer({initial,text,change,disabled,send,busy,stop}:Props) {
+export function ChatComposer({select,initial,text,change,disabled,send,busy,stop}:Props) {
   const input=useRef<HTMLTextAreaElement>(null)
   const composing=useRef(false)
   const [expanded,expand]=useState(false)
@@ -41,7 +42,8 @@ export function ChatComposer({initial,text,change,disabled,send,busy,stop}:Props
     <textarea ref={input} aria-label="对话输入" rows={2} maxLength={10000}
       placeholder={busy?'可先写下一条消息…':shortcut+' 发送，Shift + Enter 换行'}
       value={text} onChange={e=>change(e.target.value,e.target.selectionStart,e.target.selectionEnd)}
-      onSelect={e=>{const el=e.currentTarget;change(el.value,el.selectionStart,el.selectionEnd)}}
+      onBlur={e=>{const el=e.currentTarget;select(el.value,el.selectionStart,el.selectionEnd)}}
+      onSelect={e=>{const el=e.currentTarget;select(el.value,el.selectionStart,el.selectionEnd)}}
       onCompositionStart={()=>{composing.current=true}} onCompositionEnd={()=>{composing.current=false}}
       onKeyDown={e=>{
         if (e.nativeEvent.isComposing || composing.current || e.nativeEvent.keyCode===229) return
