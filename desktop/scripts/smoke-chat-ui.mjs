@@ -3,7 +3,7 @@ import { executablePath, profileArgs } from './packaged.mjs'
 import { selectWorkspace } from '../dist-electron/scripts/select-workspace.js'
 import { _electron } from 'playwright-core'
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync, realpathSync } from 'node:fs'
+import { mkdtempSync, rmSync, realpathSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { openDatabase } from '../../host/dist/src/storage/database.js'
@@ -80,6 +80,7 @@ try {
   await page.locator('.chat-composer input[type=file]').setInputFiles({name:'说明.txt',mimeType:'text/plain',buffer:Buffer.from('待审阅文本')})
   await click('插入草稿')
   assert.ok((await field.inputValue()).includes('待审阅文本'))
+  const contrast={}
   for (const theme of ['light','dark']) {
     await page.emulateMedia({colorScheme:theme,reducedMotion:'reduce'})
     await page.locator('html[data-theme='+theme+']').waitFor()
@@ -107,6 +108,7 @@ try {
       }
     })
     console.log(theme,sample)
+    contrast[theme]=sample
     assert.ok(sample.text>=4.5 && sample.button>=4.5 && sample.focus>=3 && sample.overflow<=1)
   }
   await page.getByLabel('打开项目时进入对话').check()
@@ -130,6 +132,7 @@ try {
   await second.getByText('本机存储不可用',{exact:false}).waitFor({timeout:3000})
   assert.equal(await otherInput.inputValue(),'仅保留在内存')
   assert.equal(db.prepare('SELECT count(*) AS n FROM model_calls').get().n,0)
+  if (process.env.AMP_EVAL_EVIDENCE) writeFileSync(join(process.env.AMP_EVAL_EVIDENCE,'chat-ui.json'),JSON.stringify({passed:true,contrast,messages:106,modelCalls:0},null,2))
   console.log('PASS history paging, search, archives, draft selection, text import, Markdown and clipboard')
 } finally {
   await app?.close()
