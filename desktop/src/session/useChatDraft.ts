@@ -64,5 +64,8 @@ export function useChatDraft(key:string,legacy:string) {
     window.addEventListener('pagehide',flush)
     return ()=>{window.removeEventListener('pagehide',flush);flush()}
   },[key])
-  return {text,update,initial,volatile}
+  function select(value:string,start:number,end:number) {
+    if (value===draft.current.text) update(value,start,end)
+  }
+  return {text,update,initial,volatile,select}
 }
