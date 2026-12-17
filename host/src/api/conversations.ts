@@ -1,3 +1,6 @@
+import { browse } from '../conversations/project.js'
+import { workspaceAllowed } from './http.js'
+import { realpathSync } from 'node:fs'
 import { stopChat, type ChatWorker } from "../conversations/worker.js"
 import type { ModelConfig } from '../config.js'
 import type { IncomingMessage, ServerResponse } from 'node:http'
@@ -9,7 +12,7 @@ import { listConversations } from '../conversations/store.js'
 import { parseConversationRequest } from '../conversations/protocol.js'
 import { send } from './http.js'
 
-function dispatch(db:DatabaseSync, workspace:string, input:ConversationRequest, models:ModelConfig[]): ConversationResult {
+function dispatch(db:DatabaseSync, workspace:string, input:Exclude<ConversationRequest,{command:'project.browse'}>, models:ModelConfig[]): ConversationResult {
   switch (input.command) {
     case "turn.stop":
       stopChat(db,workspace,input.conversationId,input.turnId)
@@ -17,7 +20,7 @@ function dispatch(db:DatabaseSync, workspace:string, input:ConversationRequest, 
     case 'conversation.models': return {kind:'models',models:models.map(({provider,model})=>({provider,model}))}
     case 'turn.submit':
       if (!readReceipt(db,workspace,input.requestId)) {
-        if (input.intent!=='chat') throw new Error('INTENT_UNAVAILABLE')
+        if (!['chat','analyze','plan','review'].includes(input.intent)) throw new Error('INTENT_UNAVAILABLE')
         if (!models.length) throw new Error('MODEL_NOT_CONFIGURED')
       }
       return writeConversation(db,workspace,input)
@@ -44,7 +47,7 @@ function dispatch(db:DatabaseSync, workspace:string, input:ConversationRequest, 
   }
 }
 
-export async function handleConversation(db:DatabaseSync, workspace:string, request:IncomingMessage, response:ServerResponse, models:ModelConfig[],chat?:ChatWorker): Promise<boolean> {
+export async function handleConversation(db:DatabaseSync, workspace:string, request:IncomingMessage, response:ServerResponse, models:ModelConfig[],chat?:ChatWorker,root?:string): Promise<boolean> {
   if (request.method !== 'POST') { send(response,405,{code:'METHOD_NOT_ALLOWED'}); return true }
   let command: ConversationRequest
   try {
@@ -57,6 +60,16 @@ export async function handleConversation(db:DatabaseSync, workspace:string, requ
     command = parseConversationRequest(JSON.parse(body))
   } catch { send(response,400,{code:'INVALID_REQUEST'}); return true }
   try {
+    if (command.command==='project.browse' || (command.command==='turn.submit' && command.intent!=='chat')) {
+      if (!workspaceAllowed(workspace,root) || realpathSync(workspace)!==workspace) {
+        send(response,403,{code:'WORKSPACE_NOT_ALLOWED'});return true
+      }
+      if (command.command==='project.browse') {
+        try {send(response,200,{kind:'files',items:await browse(workspace,command.folder)})}
+        catch {send(response,400,{code:'INVALID_FOLDER'})}
+        return true
+      }
+    }
     const result = dispatch(db,workspace,command,models)
     send(response,200,result)
     if (result.kind==="accepted" && models[0]) chat?.schedule(workspace,result.accepted.conversationId,models[0])

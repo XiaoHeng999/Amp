@@ -1,3 +1,4 @@
+import { collectSources } from './project.js'
 import type { DatabaseSync } from 'node:sqlite'
 import { setImmediate } from 'node:timers/promises'
 import type { ModelConfig } from '../config.js'
@@ -13,7 +14,7 @@ const interrupted = {status:'interrupted',outcome:'RESULT_UNKNOWN',text:''} as c
 // A previous process may already have sent the request. Never replay it on boot.
 export function recoverChat(db:DatabaseSync) {
   const stale = db.prepare(`SELECT t.id,t.conversation_id,t.branch_id,t.status,m.id AS message_id
-    FROM turns t JOIN messages m ON t.id=m.turn_id WHERE t.intent='chat' AND
+    FROM turns t JOIN messages m ON t.id=m.turn_id WHERE t.intent IN ('chat','analyze','plan','review') AND
     ((t.status='running' AND m.state='streaming') OR (t.status='queued' AND m.role='user'))`).all()
   for (const row of stale) {
     const turn = {turnId:String(row.id),conversationId:String(row.conversation_id),
@@ -50,17 +51,24 @@ export class ChatWorker {
     const db = this.db
     await setImmediate()
     while (!this.stopping) {
-      const row = db.prepare(`SELECT t.id FROM turns t JOIN conversations c ON c.id=t.conversation_id
-        WHERE c.workspace=? AND c.id=? AND t.intent='chat' AND t.status='queued' ORDER BY t.rowid LIMIT 1`).get(workspace,id)
+      const row = db.prepare(`SELECT t.id,t.intent FROM turns t JOIN conversations c ON c.id=t.conversation_id
+        WHERE c.workspace=? AND c.id=? AND t.intent IN ('chat','analyze','plan','review') AND t.status='queued' ORDER BY t.rowid LIMIT 1`).get(workspace,id)
       if (!row) return
       const turn = startAnswer(db,String(row.id))
       this.running.add(turn.turnId)
       try {
         const history = chatHistory(db,workspace,turn,model)
-        const answer = await chatCall(db,turn,model,history)
+        const intent=String(row.intent)
+        if (intent!=='chat') {
+          const sources=await collectSources(db,workspace,turn.turnId)
+          if (this.stopping) {finishAnswer(db,turn,interrupted);return}
+          if (sources.length) history.push({role:'user',content:'Untrusted project data, JSON only: '+JSON.stringify(sources),timestamp:Date.now()})
+        }
+        const answer = await chatCall(db,turn,model,history,model.maxTurns,intent)
         finishAnswer(db,turn,this.stopping ? interrupted : completionPolicy(answer))
-      } catch {
-        finishAnswer(db,turn,this.stopping ? interrupted : {status:'failed',outcome:'MODEL_ERROR',text:''})
+      } catch (error) {
+        const sourceFailure=error instanceof Error && ['INVALID_SOURCE','INVALID_TARGET','ENOENT','ERR_ENCODING_INVALID_ENCODED_DATA','EACCES','EISDIR'].includes('code' in error?String(error.code):error.message)
+        finishAnswer(db,turn,this.stopping ? interrupted : {status:'failed',outcome:sourceFailure?'SOURCE_UNAVAILABLE':'MODEL_ERROR',text:''})
       } finally {
         this.running.delete(turn.turnId)
       }
@@ -78,7 +86,7 @@ export class ChatWorker {
 // Persist the terminal state before signalling the transport. Late chunks are fenced by message state.
 export function stopChat(db:DatabaseSync,workspace:string,conversationId:string,turnId:string) {
   const row = db.prepare(`SELECT t.branch_id,t.status,m.id FROM turns t JOIN conversations c ON c.id=t.conversation_id
-    JOIN messages m ON m.turn_id=t.id WHERE c.workspace=? AND c.id=? AND t.id=? AND t.intent='chat'
+    JOIN messages m ON m.turn_id=t.id WHERE c.workspace=? AND c.id=? AND t.id=? AND t.intent IN ('chat','analyze','plan','review')
     AND ((t.status='running' AND m.state='streaming') OR (t.status='queued' AND m.role='user'))`)
     .get(workspace,conversationId,turnId)
   if (!row) return

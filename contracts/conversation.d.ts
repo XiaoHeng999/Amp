@@ -2,7 +2,9 @@ export type Intent = 'chat' | 'analyze' | 'plan' | 'execute' | 'review' | 'resto
 export interface TextPart { kind: 'text'; text: string }
 export type DisplayPart = TextPart | { kind: 'unsupported'; originalKind: string }
 export interface ReferenceOption {artifactId:string; path:string; version:number; digest:string}
+export interface Source {path:string;digest:string;bytes:number;elapsedMs:number}
 export interface Submit {
+  sources?:string[]
   artifactIds?: string[]
   replyTo?: {questionId:string;artifactId:string}
   version: 1
@@ -16,6 +18,7 @@ export interface Submit {
   parts: TextPart[]
 }
 export type ConversationRequest = Submit
+  | {version:1;command:'project.browse';folder:string}
   | {version:1;command:'turn.stop';conversationId:string;turnId:string}
   | {version:1;command:'conversation.edit';conversationId:string;change:{title:string}|{pinned:boolean}|{archived:boolean}}
   | {version:1;command:'conversation.search';text:string}
@@ -45,7 +48,7 @@ export interface Message {
   seq: number
   parts: DisplayPart[]
 }
-export interface Turn { question?: {id:string;options:ReferenceOption[]}; id: string; intent: Intent; status: 'queued' | 'running' | 'done' | 'failed' | 'interrupted' | 'cancelled' | 'waiting_for_user'; outcome?: string | null }
+export interface Turn { sources?:Source[]; question?: {id:string;options:ReferenceOption[]}; id: string; intent: Intent; status: 'queued' | 'running' | 'done' | 'failed' | 'interrupted' | 'cancelled' | 'waiting_for_user'; outcome?: string | null }
 export interface Accepted {
   conversationId: string
   branchId: string
@@ -59,6 +62,7 @@ export type ConversationEvent = { seq: number; kind: 'conversation.created'; con
   | { seq: number; kind: 'turn.accepted'; conversationId: string; turnId: string; messageId: string }
   | { seq:number; kind:'turn.started'|'model.started'|'message.delta'|'turn.finished'; conversationId:string; turnId:string; messageId:string; callId:string|null; offset:number|null; body:string|null }
 export type ConversationResult = Receipt
+  | {kind:'files';items:{name:string;directory:boolean}[]}
   | {kind:'hits';hits:{conversationId:string;messageId:string;excerpt:string}[]}
   | { kind:'models'; models:{provider:string;model:string}[] }
   | { kind:'receipt'; receipt: Receipt | null }

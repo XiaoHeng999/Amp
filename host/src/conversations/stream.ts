@@ -20,7 +20,7 @@ export function emit(db:DatabaseSync, turn:ActiveTurn, kind:string, key:string, 
 export function startAnswer(db:DatabaseSync,turnId:string): ActiveTurn {
   return transaction(db,()=>{
     const row = db.prepare(`SELECT t.conversation_id,t.branch_id,m.id,m.seq FROM turns t JOIN messages m ON m.turn_id=t.id
-      WHERE t.id=? AND t.status='queued' AND t.intent='chat' AND m.role='user'`).get(turnId)
+      WHERE t.id=? AND t.status='queued' AND t.intent IN ('chat','analyze','plan','review') AND m.role='user'`).get(turnId)
     if (!row) throw new Error('TURN_NOT_QUEUED')
     const conversationId = String(row.conversation_id)
     if (db.prepare("SELECT 1 FROM turns WHERE conversation_id=? AND status='running'").get(conversationId)) throw new Error('TURN_BUSY')

@@ -165,4 +165,14 @@ export function migrateConversations(db: DatabaseSync): void {
       INSERT INTO schema_migrations(version) VALUES(44);
     `)
   }
+  if (!db.prepare('SELECT 1 FROM schema_migrations WHERE version=45').get()) {
+    db.exec(`
+      CREATE TABLE turn_inputs (
+        turn_id TEXT NOT NULL REFERENCES turns(id),
+        path TEXT NOT NULL, digest TEXT, bytes INTEGER, elapsed_ms INTEGER,
+        PRIMARY KEY(turn_id,path)
+      );
+      INSERT INTO schema_migrations(version) VALUES(45);
+    `)
+  }
 }

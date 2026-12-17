@@ -19,8 +19,8 @@ export async function handleTaskApi(db: DatabaseSync, request: IncomingMessage, 
     send(response, 403, { code: 'WORKSPACE_NOT_ALLOWED' })
     return true
   }
-  if (url.pathname === '/conversations') return handleConversation(db,workspace,request,response,modelConfig ? [modelConfig,...modelCandidates] : modelCandidates,chat)
   const root = roots ? workspace : workspaceRoot
+  if (url.pathname === '/conversations') return handleConversation(db,workspace,request,response,modelConfig ? [modelConfig,...modelCandidates] : modelCandidates,chat,root)
   if (url.pathname === '/commands') {
     return handleCommand(db, request, response, workspace, root, modelConfig, modelCandidates)
   }

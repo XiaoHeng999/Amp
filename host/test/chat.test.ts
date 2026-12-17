@@ -214,3 +214,28 @@ await test('15.C06 stop is scoped, terminal and idempotent even with late deltas
   assert.equal(s.turns[0]?.status,'cancelled')
   assert.deepEqual(s.messages.at(-1)?.parts,[{kind:'text',text:'片段'}])
 })
+
+import { linkSync,writeFileSync } from 'node:fs'
+import { browse,collectSources,evidence,readSource } from '../src/conversations/project.js'
+import { parseConversationRequest } from '../src/conversations/protocol.js'
+await test('15.D01 explicit read scope rejects untrusted paths, aliases and oversized files, saves evidence only',async t=>{
+  const {db,w,c,turnId}=setup(t)
+  writeFileSync(join(w,'report.md'),'收入120')
+  writeFileSync(join(w,'.env'),'secret')
+  writeFileSync(join(w,'large.txt'),Buffer.alloc(32769))
+  writeFileSync(join(w,'bin.txt'),Buffer.from([0,1]))
+  linkSync(join(w,'.env'),join(w,'alias.txt'))
+  for (const path of ['../report.md','C:/report.md','.env','file:stream','large.txt','bin.txt','alias.txt'])
+    await assert.rejects(readSource(w,path))
+  assert.ok(!(await browse(w,'')).some(f=>f.name==='.env'))
+  const request={version:1,command:'turn.submit',intent:'chat',requestId:'new',conversationId:c.id,branchId:c.branchId,
+    revision:0,expectedHead:null,parts:[{kind:'text',text:'分析'}],sources:['report.md']}
+  assert.throws(()=>parseConversationRequest(request))
+  assert.throws(()=>parseConversationRequest({...request,intent:'analyze',sources:['../report.md']}))
+  db.prepare("UPDATE turns SET intent='analyze' WHERE id=?").run(turnId)
+  db.prepare("INSERT INTO turn_inputs(turn_id,path) VALUES(?,'report.md')").run(turnId)
+  startAnswer(db,turnId)
+  assert.deepEqual(await collectSources(db,w,turnId),[{path:'report.md',text:'收入120'}])
+  assert.equal(evidence(db,turnId)[0]?.digest.length,64)
+  assert.ok(!JSON.stringify(readSnapshot(db,w,c.id,null,10)).includes('收入120'))
+})
