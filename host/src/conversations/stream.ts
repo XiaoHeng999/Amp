@@ -21,8 +21,8 @@ export function emit(db:DatabaseSync, turn:ActiveTurn, kind:string, key:string, 
 // Leave later queued input on the same branch, after its predecessor's answer.
 export function startAnswer(db:DatabaseSync,turnId:string): ActiveTurn {
   return transaction(db,()=>{
-    const row = db.prepare(`SELECT t.conversation_id,t.branch_id,m.id,m.seq FROM turns t JOIN messages m ON m.turn_id=t.id
-      WHERE t.id=? AND t.status='queued' AND t.intent IN ('chat','analyze','plan','review') AND m.role='user'`).get(turnId)
+    const row = db.prepare(`SELECT t.conversation_id,t.branch_id,m.id,m.seq,m.role FROM turns t JOIN messages m ON m.turn_id=t.id
+      WHERE t.id=? AND t.status='queued' AND t.intent IN ('chat','analyze','plan','review')`).get(turnId)
     if (!row) throw new Error('TURN_NOT_QUEUED')
     const conversationId = String(row.conversation_id)
     if (db.prepare("SELECT 1 FROM turns WHERE conversation_id=? AND status='running'").get(conversationId)) throw new Error('TURN_BUSY')
@@ -36,9 +36,14 @@ export function startAnswer(db:DatabaseSync,turnId:string): ActiveTurn {
         WHERE b.id=? AND b.label='main' AND c.archived_at IS NULL)`)
       .run(randomUUID(),Date.now(),turnId,branchId,Number(row.seq),branchId)
     if (!lease.changes) throw new Error('QUEUE_BLOCKED')
-    const messageId = randomUUID()
+    const messageId = row.role==='assistant'?String(row.id):randomUUID()
     const turn = {conversationId,turnId,messageId,branchId}
     db.prepare("UPDATE turns SET status='running' WHERE id=?").run(turnId)
+    if(row.role==='assistant') {
+      db.prepare("UPDATE messages SET state='streaming' WHERE id=?").run(messageId)
+      emit(db,turn,'turn.started','start:'+turnId)
+      return turn
+    }
     db.prepare(`INSERT INTO messages(id,conversation_id,turn_id,parent_id,seq,role,state)
       VALUES(?,?,?,?,?,'assistant','streaming')`).run(messageId,conversationId,turnId,String(row.id),Number(row.seq)+1)
     db.prepare("INSERT INTO message_parts VALUES(?,0,'text','')").run(messageId)

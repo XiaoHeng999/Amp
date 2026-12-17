@@ -4,7 +4,7 @@ export type DisplayPart = TextPart | { kind: 'unsupported'; originalKind: string
 export interface ReferenceOption {artifactId:string; path:string; version:number; digest:string}
 export interface Source {path:string;digest:string;bytes:number;elapsedMs:number}
 export interface PlanStep {goal:string;target:string;after:number}
-export interface HistoryAction {op:'edit';messageId:string}
+export interface HistoryAction {op:'edit'|'regenerate';messageId:string}
 export interface Submit {
   history?:HistoryAction
   taskQuestion?:string
@@ -63,6 +63,7 @@ export interface Conversation {
   sourceTaskId: string | null
 }
 export interface Message {
+  candidates?:{id:string;branchId:string;tokens:number|null}[]
   originId?:string
   id: string
   state?: 'streaming' | 'partial' | 'final'

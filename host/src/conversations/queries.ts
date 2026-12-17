@@ -28,7 +28,12 @@ export function readSnapshot(db:DatabaseSync, workspace:string, id:string, befor
       const plan=r.outcome==='plan_saved'?storedPlan(db,turnId):undefined
       const q=r.status==='queued'?db.prepare('SELECT hold,movable FROM turn_queue WHERE turn_id=?').get(turnId):undefined
       turns.set(turnId,{id:turnId,...(q?{queue:{hold:String(q.hold??''),movable:!!q.movable}}:{}),...(plan?{plan}:{}),...(r.intent!=='chat'?{sources:evidence(db,turnId)}:{}),...(r.status==='waiting_for_user'?{question:{id:turnId,options:options(db,turnId)}}:{}),intent:r.intent,status:r.status,outcome:r.outcome===null?null:String(r.outcome)})
-      messages.push({id:String(r.id),...(r.origin_id?{originId:String(r.origin_id)}:{}),turnId,parentId:r.parent_id === null ? null : String(r.parent_id),role:r.role,state:r.state,callId:r.call_id===null?null:String(r.call_id),seq:Number(r.seq),
+      const candidates=r.role==='assistant'&&r.intent==='chat'?db.prepare(`SELECT m.id,t.branch_id,
+        (SELECT sum(input_tokens+output_tokens) FROM model_calls WHERE turn_id=t.id) tokens
+        FROM messages m JOIN turns t ON m.turn_id=t.id WHERE m.parent_id=? AND m.role='assistant'
+        AND m.conversation_id=? AND t.outcome IS NOT 'WITHDRAWN' ORDER BY m.seq`).all(String(r.parent_id),id)
+        .map(item=>({id:String(item.id),branchId:String(item.branch_id),tokens:item.tokens===null?null:Number(item.tokens)})):undefined
+      messages.push({id:String(r.id),...(candidates?{candidates}:{}),...(r.origin_id?{originId:String(r.origin_id)}:{}),turnId,parentId:r.parent_id === null ? null : String(r.parent_id),role:r.role,state:r.state,callId:r.call_id===null?null:String(r.call_id),seq:Number(r.seq),
         parts:parts.all(String(r.id)).map(p => p.kind === 'text' ? {kind:'text',text:String(p.text)} : {kind:'unsupported',originalKind:String(p.kind)})})
     }
     return {kind:'snapshot',branches:branches(db,id),conversation,cursor,turns:[...turns.values()],messages,hasMore:rows.length>limit}

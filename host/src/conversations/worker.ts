@@ -15,7 +15,7 @@ const interrupted = {status:'interrupted',outcome:'RESULT_UNKNOWN',text:''} as c
 export function recoverChat(db:DatabaseSync) {
   const stale = db.prepare(`SELECT t.id,t.conversation_id,t.branch_id,t.status,m.id AS message_id
     FROM turns t JOIN messages m ON t.id=m.turn_id WHERE t.intent IN ('chat','analyze','plan','review') AND
-    ((t.status='running' AND m.state='streaming') OR (t.status='queued' AND m.role='user'))`).all()
+    ((t.status='running' AND m.state='streaming') OR t.status='queued')`).all()
   for (const row of stale) {
     const turn = {turnId:String(row.id),conversationId:String(row.conversation_id),
       branchId:String(row.branch_id),messageId:String(row.message_id)}
@@ -67,7 +67,7 @@ export class ChatWorker {
     const db = this.db
     await setImmediate()
     if (!this.stopping) {
-      const row = db.prepare(`SELECT t.id,t.intent FROM turns t JOIN messages u ON u.turn_id=t.id AND u.role='user' JOIN conversations c ON c.id=t.conversation_id
+      const row = db.prepare(`SELECT t.id,t.intent FROM turns t JOIN messages u ON u.turn_id=t.id JOIN conversations c ON c.id=t.conversation_id
         JOIN branches b ON b.id=t.branch_id AND b.label='main' WHERE c.workspace=? AND c.id=? AND t.intent IN ('chat','analyze','plan','review') AND t.status='queued' ORDER BY u.seq LIMIT 1`).get(workspace,id)
       if (!row) return
       const turn = startAnswer(db,String(row.id))
@@ -104,7 +104,7 @@ export class ChatWorker {
 export function stopChat(db:DatabaseSync,workspace:string,conversationId:string,turnId:string) {
   const row = db.prepare(`SELECT t.branch_id,t.status,m.id FROM turns t JOIN conversations c ON c.id=t.conversation_id
     JOIN messages m ON m.turn_id=t.id WHERE c.workspace=? AND c.id=? AND t.id=? AND t.intent IN ('chat','analyze','plan','review')
-    AND ((t.status='running' AND m.state='streaming') OR (t.status='queued' AND m.role='user'))`)
+    AND ((t.status='running' AND m.state='streaming') OR t.status='queued')`)
     .get(workspace,conversationId,turnId)
   if (!row) return
   const turn = {conversationId,turnId,branchId:String(row.branch_id),messageId:String(row.id)}

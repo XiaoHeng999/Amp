@@ -560,3 +560,23 @@ await test('15.F03 edit B creates a sibling with provenance and excludes C from 
   branch(s,'switch',c.branchId)
   assert.deepEqual(readSnapshot(db,w,c.id,null,20).messages,old.messages)
 })
+
+await test('15.F04 candidates share an actual question, not previous answers or tools',t=>{
+  const s=setup(t),{db,w,c,turnId,messageId}=s
+  const original=complete(db,turnId,'previous')
+  const next=revise(s,'regenerate',original.messageId,'regenerate')
+  const candidate=startAnswer(db,next.turnId)
+  assert.equal(candidate.messageId,next.messageId)
+  const history=chatHistory(db,w,candidate,config)
+  assert.equal(history.length,1)
+  assert.equal(history[0]?.content,'第一条')
+  const call=beginCall(db,next.turnId,config)
+  bindCall(db,candidate,call)
+  endCall(db,call,{stopReason:'stop',usage:{input:4,output:2,cacheRead:0,cacheWrite:0,totalTokens:6,cost:{input:0,output:0,cacheRead:0,cacheWrite:0,total:0}}})
+  finishAnswer(db,candidate,completionPolicy({stopReason:'stop',content:[{type:'text',text:'second'}]}))
+  const result=readSnapshot(db,w,c.id,null,10)
+  assert.equal(result.messages.length,2)
+  assert.equal(result.messages[1]?.parentId,messageId)
+  assert.deepEqual(result.messages[1]?.candidates?.map(a=>a.tokens),[null,6])
+  assert.equal(db.prepare('SELECT count(*) n FROM actions').get()?.n,0)
+})

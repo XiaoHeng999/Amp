@@ -104,7 +104,7 @@ export function ChatLog({workspace,id,snapshot,target,selected,review}:{selected
         ? <small data-message={m.id}>已撤回 · 未发送给模型</small>
         : <MessageRow message={m}/>}
       {turn && turn.status!=='queued' && turn.status!=='running' && turn.outcome!=='WITHDRAWN' &&
-        <button className="quiet revisit" data-side={m.role} onClick={()=>review({message:m,turn})}>{m.originId?'已修订 · ':''}回到此处</button>}
+        <button className="quiet revisit" data-side={m.role} onClick={()=>review({message:m,turn})}>{m.role==='assistant'&&m.candidates&&m.candidates.length>1?'候选 '+(m.candidates.findIndex(a=>a.id===m.id)+1)+'/'+m.candidates.length+' · ':m.originId?'已修订 · ':''}回到此处</button>}
     </Fragment>
   }
   return <>

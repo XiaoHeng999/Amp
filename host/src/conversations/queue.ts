@@ -11,7 +11,7 @@ export function changeQueue(db:DatabaseSync, workspace:string, input:QueueChange
     if(db.prepare('SELECT archived_at FROM conversations WHERE id=?').get(conversationId)?.archived_at) throw new Error('HEAD_CHANGED')
     const rows=db.prepare(`SELECT t.id,m.id mid,m.seq,m.parent_id,q.predecessor,q.movable,q.hold
       FROM turns t JOIN turn_queue q ON q.turn_id=t.id JOIN messages m ON m.turn_id=t.id
-      WHERE t.branch_id=? AND t.status='queued' AND q.owner IS NULL AND m.role='user' ORDER BY m.seq`).all(c.branchId)
+      WHERE t.branch_id=? AND t.status='queued' AND q.owner IS NULL ORDER BY m.seq`).all(c.branchId)
     const index=rows.findIndex(r=>r.id===turnId)
     const row=rows[index]
     if (!row || revision!==c.revision) throw new Error('HEAD_CHANGED')

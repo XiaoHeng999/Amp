@@ -10,7 +10,7 @@ import type { ActiveTurn } from './stream.js'
 // Start at the input for this answer, never at the latest message in a busy conversation.
 export function chatHistory(db:DatabaseSync,workspace:string,turn:ActiveTurn,config:ModelConfig): Message[] {
   const rows = db.prepare(`WITH RECURSIVE lineage(id,parent_id,seq) AS (
-    SELECT u.id,u.parent_id,u.seq FROM messages a JOIN messages u ON a.parent_id=u.id AND u.turn_id=a.turn_id
+    SELECT u.id,u.parent_id,u.seq FROM messages a JOIN messages u ON a.parent_id=u.id AND u.conversation_id=a.conversation_id AND u.role='user'
       JOIN conversations c ON c.id=a.conversation_id JOIN turns t ON t.id=a.turn_id
       WHERE c.workspace=? AND c.id=? AND a.id=? AND a.turn_id=? AND t.branch_id=? AND a.role='assistant'
     UNION ALL
@@ -21,10 +21,10 @@ export function chatHistory(db:DatabaseSync,workspace:string,turn:ActiveTurn,con
     (SELECT group_concat(p.text,'' ORDER BY p.position) FROM message_parts p WHERE p.message_id=m.id AND p.kind='text') AS body
     FROM lineage l JOIN messages m ON l.id=m.id JOIN turns t ON t.id=m.turn_id
     LEFT JOIN model_calls c ON m.call_id=c.id
-    WHERE m.state='final' AND (t.id=? OR (t.status='done' AND t.outcome IN ('answered','superseded','tasks_created','plan_saved','task_replied')))
+    WHERE m.state='final' AND (m.id=(SELECT parent_id FROM messages WHERE id=?) OR (t.status='done' AND t.outcome IN ('answered','superseded','tasks_created','plan_saved','task_replied')))
     AND m.role IN ('user','assistant') ORDER BY l.seq`).all(
-    workspace,turn.conversationId,turn.messageId,turn.turnId,turn.branchId,turn.conversationId,turn.turnId)
-  if (rows.at(-1)?.turn_id!==turn.turnId) throw new Error('CHAT_INPUT_NOT_FOUND')
+    workspace,turn.conversationId,turn.messageId,turn.turnId,turn.branchId,turn.conversationId,turn.messageId)
+  if (rows.at(-1)?.role!=='user') throw new Error('CHAT_INPUT_NOT_FOUND')
   const models = configuredModels(config)
   const model = models.getModel(config.provider,config.model)
   if (!model) throw new Error('MODEL_NOT_FOUND')

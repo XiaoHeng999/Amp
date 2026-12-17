@@ -61,7 +61,7 @@ export function parseConversationRequest(value: unknown): ConversationRequest {
     const {artifactIds,replyTo,sources} = value
     let history
     if(value.history!==undefined) {
-      if(!record(value.history)||!id(value.history.messageId)||value.history.op!=='edit'||
+      if(!record(value.history)||!id(value.history.messageId)||(value.history.op!=='edit'&&value.history.op!=='regenerate')||
         value.intent!=='chat'||artifactIds||replyTo||sources||value.taskQuestion||value.steps||value.launch) throw new Error('INVALID_REQUEST')
       history={op:value.history.op,messageId:value.history.messageId} as const
     }

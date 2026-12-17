@@ -48,6 +48,11 @@ export function History({submit,available,workspace,snapshot,selected,close,relo
     </div>}
     {selected && !editing && <div className="row">
       <strong>只读回看</strong>
+      {selected.message.role==='assistant' && selected.turn.intent==='chat' && selected.turn.status==='done' &&
+        <button disabled={disabled||!available} title="仅使用聊天上下文，产生一次新请求" onClick={()=>send('regenerate','重新生成')}>重新生成</button>}
+      {selected.message.candidates?.map((item,i)=><button key={item.id} disabled={disabled||item.id===selected.message.id}
+        aria-pressed={item.id===selected.message.id} onClick={()=>void change('switch',item.branchId)}>
+        候选 {i+1} · {item.tokens===null?'用量未知':item.tokens+' tokens'}</button>)}
       {selected.message.role==='user' && <button disabled={disabled} onClick={()=>edit(true)}>编辑历史消息</button>}
       <button disabled={disabled} onClick={()=>void change('fork',selected.message.id)}>从这里继续</button>
       <button disabled={pending} onClick={close}>返回当前进度</button>
