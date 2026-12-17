@@ -47,7 +47,11 @@ export function Review({ action, mode, disabled, respond, inspect }: {
   const snapshot = useSnapshotText(action.status === 'pending' ? action.original.base64 ?? '' : undefined, action.proposed.base64 ?? '')
   if (action.status !== 'pending') {
     const result = action.result
+    const status=action.status==='intent'?'写入结果待核实，请勿重复操作':action.status==='expired'?'审批已过期':
+      action.status==='conflict'?'文件已更改，旧提案失效':action.status==='rejected'?'提案已拒绝':
+      action.status==='completed'?'已写入':'提案已失效'
     return <div className="card stack"><b>{action.status === 'completed' ? <span aria-hidden="true">🎉 </span> : <Icon name="file" />}{action.target}</b>
+      <small>{status}</small>
       {result && <p className={action.status === 'completed' ? 'completed' : 'waiting'} role="status">{result === 'user_rejected' ? '已拒绝，原件保留' : result === 'preflight_conflict' ? '文件已改变，未写入。请重新检查。' : '操作已处理'} · 处理结果：{result}</p>}</div>
   }
   if (snapshot === undefined) return <p role="status">正在读取提案…</p>

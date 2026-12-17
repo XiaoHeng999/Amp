@@ -3,7 +3,7 @@ import type { WorkItem } from '../../../contracts/conversation'
 import { useSession } from '../session/useSession'
 import { useCommands } from '../session/useCommands'
 import { Badge } from './Controls'
-import { Timeline } from './Review'
+import { Review,Timeline } from './Review'
 
 export function WorkRail({items,workspace,refresh,available}:{
   items:WorkItem[];workspace:string;refresh:()=>void;available:boolean
@@ -31,6 +31,7 @@ function Run({item,workspace,refresh,available}:{item:WorkItem;workspace:string;
   const session=useSession(workspace,taskId,true)
   const {command,busy,changing,failure,progress,verify}=useCommands(workspace,taskId,session)
   const task=session.selectedTask
+  const action=session.action
   const act=(name:Parameters<typeof command>[0],fields:Record<string,string>)=>{
     void command(name,fields).then(refresh)
   }
@@ -41,6 +42,11 @@ function Run({item,workspace,refresh,available}:{item:WorkItem;workspace:string;
       onClick={()=>act('task.start',{taskId})}>启动此任务</button>}
     {(task?.status==='running'||task?.status==='waiting') && <button disabled={changing}
       onClick={()=>act('task.cancel',{taskId})}>取消此任务</button>}
+    {action && task?.status!=='cancelled' && <Review key={action.actionId} action={action} mode="workbench"
+      disabled={busy || !session.verified || task?.status!=='waiting'} inspect={()=>session.refresh()}
+      respond={choice=>act(choice,{actionId:action.actionId})}/>}
+    {session.syncError && <p role="alert">{session.syncError}</p>}
+    {task?.status==='failed' && session.latestEvent && <p role="alert">{session.latestEvent.text}</p>}
     {progress && <small role="status">{progress}</small>}
     {failure && <p role="alert">{failure}</p>}
     {verify && <button onClick={verify}>核实操作结果</button>}
