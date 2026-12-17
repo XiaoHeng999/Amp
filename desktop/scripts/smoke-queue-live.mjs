@@ -81,9 +81,10 @@ try {
   const c=await create('前置交付')
   const plan=await submit(c.id,'两步交付',{intent:'plan',steps:[
     {goal:'提交文件，内容只包含 A',target:'a.md',after:0},
-    {goal:'提交文件，内容仅为补充指导指定的代号',target:'b.md',after:1}]})
-  await submit(c.id,'创建任务',{intent:'execute',launch:{planId:plan.accepted.turnId,positions:[1,2]}})
-  const [a,b]=db.prepare('SELECT task_id FROM plan_work ORDER BY position').all()
+    {goal:'提交文件，内容仅为补充指导指定的代号',target:'b.md',after:1},
+    {goal:'标题尚未提供，第一步必须使用 ask_user 询问标题，禁止自行编造。',target:'question.md',after:0}]})
+  await submit(c.id,'创建任务',{intent:'execute',launch:{planId:plan.accepted.turnId,positions:[1,2,3]}})
+  const [a,b,q]=db.prepare('SELECT task_id FROM plan_work ORDER BY position').all()
   await api('work.schedule',{taskId:b.task_id,enable:true})
   const guidance={taskId:b.task_id,requestId:crypto.randomUUID(),text:'代号为 AMP732，文件内容只写 AMP732'}
   await api('work.guide',guidance)
@@ -99,10 +100,17 @@ try {
   assert.equal(db.prepare("SELECT count(*) n FROM task_events WHERE kind='guidance.applied'").get().n,1)
   assert.ok(Buffer.from(db.prepare('SELECT content FROM snapshots WHERE id=?').get(action(b).proposed_id).content).toString().includes('AMP732'))
   console.log('PASS verified dependency, single steering receipt and fresh approval required')
+  await command('task.start',{taskId:q.task_id})
+  const question=db.prepare("SELECT id FROM questions WHERE status='open'").get()
+  assert.ok(question)
   const crash=await create('中断')
   await submit(crash.id,'写一千五百字游记，直接开始正文。')
   await waitFor(()=>db.prepare("SELECT 1 FROM conversation_events WHERE conversation_id=? AND kind='message.delta'").get(crash.id),'crash stream')
   await submit(crash.id,'不应自动执行')
+  const parallel=await create('独立对话')
+  await submit(parallel.id,'请只答 OK')
+  await waitFor(async()=>(await snapshot(parallel.id)).turns[0].status==='done','parallel response')
+  assert.equal((await snapshot(crash.id)).turns[0].status,'running')
   const before=count()
   const {health}=await page.evaluate(()=>window.amp.getHostStatus())
   process.kill(health.pid,'SIGKILL')
@@ -111,8 +119,9 @@ try {
   assert.deepEqual((await snapshot(crash.id)).turns.map(t=>t.outcome),['RESULT_UNKNOWN','NOT_STARTED'])
   assert.equal(action(b).status,'pending')
   assert.equal(action(b).attempt_count,0)
+  assert.equal(db.prepare('SELECT status FROM questions WHERE id=?').get(question.id).status,'open')
   assert.equal(count(),before)
-  console.log('PASS killed Host retains pending approval and separates unknown from unstarted')
+  console.log('PASS concurrent reply, killed Host retains pending question and approval and separates unknown from unstarted')
 } finally {
   db?.close()
   await app?.close()

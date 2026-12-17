@@ -22,6 +22,7 @@
     "smoke:desktop": "tsc -p tsconfig.electron.json && node scripts/smoke-desktop.mjs",
     "smoke:chat:live": "node scripts/smoke-conversation-live.mjs && node scripts/smoke-reference-live.mjs",
     "smoke:workspace:live": "node scripts/smoke-workspace-live.mjs && node scripts/smoke-work-reply-live.mjs",
+    "smoke:queue:live": "node scripts/smoke-queue-live.mjs",
     "smoke:package": "tsc -p tsconfig.electron.json && node dist-electron/scripts/smoke-package.js",
     "smoke:task": "tsc -p tsconfig.electron.json && node dist-electron/scripts/smoke-task.js",
     "smoke:workbench": "tsc -p tsconfig.electron.json && node dist-electron/scripts/smoke-workbench.js",
