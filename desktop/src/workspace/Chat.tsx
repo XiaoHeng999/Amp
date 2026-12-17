@@ -1,3 +1,4 @@
+import { ChatComposer } from './ChatComposer'
 import { useChatSend } from '../session/useChatSend'
 import { MessageRow } from './MessageList'
 import { useEffect, useRef, useState } from 'react'
@@ -162,9 +163,19 @@ function Thread({workspace,id,available}:{workspace:string;id:string;available:b
       }}>恢复到空草稿</button>
       <button disabled={checking} onClick={()=>{discard();reload()}}>清除待发记录</button>
     </div>}
-    <textarea aria-label="对话输入" rows={3} maxLength={10000} placeholder="输入消息，Ctrl + Enter 发送"
-      value={text} onChange={e=>{setText(e.target.value);storage.setItem(key,e.target.value)}}
-      onKeyDown={e=>{if(e.key==='Enter' && e.ctrlKey && !e.nativeEvent.isComposing){e.preventDefault();void send()}}}/>
-    <div className="row"><small>草稿保存在本机</small><button className="primary" disabled={disabled} onClick={()=>void send()}>发送消息</button></div>
+    {turn && ['failed','cancelled','interrupted'].includes(turn.status) && <div className="row">
+      {turn.status==='cancelled' && <small role="status">已停止生成</small>}
+      <button disabled={!!text} onClick={()=>{
+        const question=snapshot?.messages.find(m=>m.role==='user' && m.turnId===turn.id)
+        const value=question?.parts.map(p=>p.kind==='text'?p.text:'').join('') ?? ''
+        setText(value);storage.setItem(key,value)
+      }}>取回问题并编辑重试</button>
+    </div>}
+    <ChatComposer text={text} change={value=>{setText(value);storage.setItem(key,value)}} disabled={disabled}
+      send={send} busy={busy} stop={async()=>{
+        if (!turn) return
+        await window.amp.conversation(workspace,{version:1,command:'turn.stop',conversationId:id,turnId:turn.id})
+        reload()
+      }}/>
   </>
 }
