@@ -67,3 +67,31 @@ await test('15.G02 reverse diff merges contiguous same-turn writes, splits manua
   write('v4')
   assert.equal(chains(db,dir).length,2)
 })
+
+import {guard} from '../src/restore/guard.js'
+import {renameSync,symlinkSync} from 'node:fs'
+await test('15.G03 refuse foreign actors, changed bytes, path aliases, locks and equal-byte replacements',t=>{
+  const {db,dir,write}=setup(t)
+  const path=join(dir,'a.txt')
+  writeFileSync(path,'v1')
+  const a=write('v2')
+  const group=chains(db,dir)[0]
+  assert.ok(group)
+  const check=()=>guard(db,dir,'alice',group)
+  assert.equal(check().after.bytes?.toString(),'v1')
+  assert.throws(()=>guard(db,dir,'bob',group),/FORBIDDEN/)
+  db.prepare('INSERT INTO target_locks VALUES(?,?)').run(path,a.id)
+  assert.throws(check,/TARGET_BUSY/)
+  db.exec('DELETE FROM target_locks')
+  writeFileSync(path,'manual')
+  assert.throws(check,/FILE_CHANGED/)
+  renameSync(path,path+'.old')
+  writeFileSync(path,'v2')
+  assert.throws(check,/FILE_CHANGED/)
+  if(process.platform!=='win32') {
+    rmSync(path)
+    symlinkSync(path+'.old',path)
+    assert.throws(check,/INVALID_TARGET/)
+  }
+  assert.equal(readFileSync(path+'.old','utf8'),'manual')
+})
