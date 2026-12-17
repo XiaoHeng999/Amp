@@ -91,7 +91,7 @@ function App(): React.JSX.Element {
     <div className="row">
     {taskId && <details><summary>任务 ID</summary><code>{taskId}</code></details>}
     {(selectedTask?.status === 'ready' || selectedTask?.status === 'completed') && <button className="primary" disabled={busy} onClick={() => { command('task.start', { taskId }).catch((error: unknown) => { setMessage(String(error)) }) }}><Icon name="play" />{selectedTask.status === 'completed' ? '再次运行' : '开始任务'}</button>}
-    {selectedTask && ['ready', 'running', 'waiting'].includes(selectedTask.status) && <button className="danger" disabled={changing} onClick={() => { command('task.cancel', { taskId }).catch((error: unknown) => { setMessage(String(error)) }) }}><Icon name={cancelling ? 'spinner' : 'stop'} />{cancelling ? '正在取消…' : '取消任务'}</button>}
+    {selectedTask && action?.status!=='verify' && action?.status!=='intent' && ['ready', 'running', 'waiting'].includes(selectedTask.status) && <button className="danger" disabled={changing} onClick={() => { command('task.cancel', { taskId }).catch((error: unknown) => { setMessage(String(error)) }) }}><Icon name={cancelling ? 'spinner' : 'stop'} />{cancelling ? '正在取消…' : '取消任务'}</button>}
     </div>
     {selectedTask?.status === 'waiting' && questions.map(q => <section key={q.id} className="stack"><h2>{q.text}</h2>
       <Composer drafts={drafts} scope={sessionKey + q.id} reply disabled={busy} submit={async answer => {

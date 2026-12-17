@@ -47,6 +47,12 @@ export function Review({ action, mode, disabled, respond, inspect }: {
   const snapshot = useSnapshotText(action.status === 'pending' ? action.original.base64 ?? '' : undefined, action.proposed.base64 ?? '')
   if (action.status !== 'pending') {
     const result = action.result
+    if(action.status==='verify') return <section className="card stack" role="alert">
+      <b>{action.target}</b>
+      <strong>写入结果待人工核实</strong>
+      <small>已登记 {action.attemptCount} 次写入意图。请比对磁盘文件和提案摘要，避免重复写入。</small>
+      <code>{action.proposed.digest}</code>
+    </section>
     const status=action.status==='intent'?'写入结果待核实，请勿重复操作':action.status==='expired'?'审批已过期':
       action.status==='conflict'?'文件已更改，旧提案失效':action.status==='rejected'?'提案已拒绝':
       action.status==='completed'?'已写入':'提案已失效'

@@ -84,7 +84,7 @@ function Run({item,workspace,refresh,available,reply}:{reply:Reply;item:WorkItem
     <small>读取 {item.reads} 次 · 模型请求 {item.calls} 次 · {(item.elapsedMs/1000).toFixed(1)} 秒</small>
     {task?.status==='ready' && <button className="primary" disabled={busy || item.blocked || !available}
       onClick={()=>act('task.start',{taskId})}>启动此任务</button>}
-    {(task?.status==='running'||task?.status==='waiting') && <button disabled={changing}
+    {action?.status!=='verify' && action?.status!=='intent' && (task?.status==='running'||task?.status==='waiting') && <button disabled={changing}
       onClick={()=>act('task.cancel',{taskId})}>取消此任务</button>}
     {session.questions.map(q=><section key={q.id}><h3>{q.text}</h3>
       <Composer drafts={drafts} scope={q.id} reply disabled={busy || !session.verified}
