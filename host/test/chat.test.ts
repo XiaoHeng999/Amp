@@ -71,3 +71,31 @@ await test('15.B04 replay, gaps, Unicode offsets, provider switch and terminal f
   assert.equal(page.turns[0]?.outcome,'answered')
   assert.equal(eventsAfter(db,w,c.id,0,100).events.filter(e=>e.kind==='message.delta').length,3)
 })
+
+import { chatHistory } from '../src/conversations/context.js'
+import { getConversation } from '../src/conversations/store.js'
+
+await test('15.B05 lineage excludes other workspaces, siblings, future prompts and incomplete attempts',t=>{
+  const {db,w,c,turnId} = setup(t)
+  function queue(n:number) {
+    const current = getConversation(db,w,c.id)
+    const r = writeConversation(db,w,{version:1,command:'turn.submit',requestId:'follow-'+n,conversationId:c.id,branchId:c.branchId,
+      revision:current.revision,expectedHead:current.headMessageId,intent:'chat',parts:[{kind:'text',text:'follow '+n}]})
+    assert.ok(r.kind==='accepted')
+    return r.accepted.turnId
+  }
+  const a = startAnswer(db,turnId)
+  bindCall(db,a,beginCall(db,turnId,config))
+  finishAnswer(db,a,{status:'done',outcome:'answered',text:'secret'})
+  const failed = startAnswer(db,queue(2))
+  finishAnswer(db,failed,{status:'failed',outcome:'MODEL_ERROR',text:'not confirmed'})
+  const next = startAnswer(db,queue(3))
+  queue(4)
+  const history = chatHistory(db,w,next,config)
+  assert.deepEqual(history.map(m=>m.role),['user','assistant','user'])
+  assert.deepEqual(history[1]?.content,[{type:'text',text:'secret'}])
+  assert.equal(history[2]?.content,'follow 3')
+  assert.throws(()=>chatHistory(db,'other',next,config),/NOT_FOUND/)
+  db.prepare('UPDATE messages SET parent_id=NULL WHERE turn_id=? AND role=?').run(next.turnId,'user')
+  assert.equal(chatHistory(db,w,next,config).length,1)
+})

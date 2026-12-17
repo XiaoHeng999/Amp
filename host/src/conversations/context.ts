@@ -1,0 +1,38 @@
+import type { DatabaseSync } from 'node:sqlite'
+import type { Message } from '@earendil-works/pi-ai'
+import { configuredModels } from '../pi-models.js'
+import type { ModelConfig } from '../config.js'
+import type { ActiveTurn } from './stream.js'
+
+// Start at the input for this answer, never at the latest message in a busy conversation.
+export function chatHistory(db:DatabaseSync,workspace:string,turn:ActiveTurn,config:ModelConfig): Message[] {
+  const rows = db.prepare(`WITH RECURSIVE lineage(id,parent_id,seq) AS (
+    SELECT u.id,u.parent_id,u.seq FROM messages a JOIN messages u ON a.parent_id=u.id AND u.turn_id=a.turn_id
+      JOIN conversations c ON c.id=a.conversation_id JOIN turns t ON t.id=a.turn_id
+      WHERE c.workspace=? AND c.id=? AND a.id=? AND a.turn_id=? AND t.branch_id=? AND a.role='assistant'
+    UNION ALL
+    SELECT m.id,m.parent_id,m.seq FROM messages m JOIN lineage l ON m.id=l.parent_id
+      WHERE m.conversation_id=? AND m.seq<l.seq
+  )
+  SELECT m.id,m.role,m.turn_id,t.created_at,c.model,c.provider,c.input_tokens,c.output_tokens,
+    (SELECT group_concat(p.text,'' ORDER BY p.position) FROM message_parts p WHERE p.message_id=m.id AND p.kind='text') AS body
+    FROM lineage l JOIN messages m ON l.id=m.id JOIN turns t ON t.id=m.turn_id
+    LEFT JOIN model_calls c ON m.call_id=c.id
+    WHERE m.state='final' AND (t.id=? OR (t.status='done' AND t.outcome='answered'))
+    AND m.role IN ('user','assistant') ORDER BY l.seq`).all(
+    workspace,turn.conversationId,turn.messageId,turn.turnId,turn.branchId,turn.conversationId,turn.turnId)
+  if (rows.at(-1)?.turn_id!==turn.turnId) throw new Error('CHAT_INPUT_NOT_FOUND')
+  const models = configuredModels(config)
+  const model = models.getModel(config.provider,config.model)
+  if (!model) throw new Error('MODEL_NOT_FOUND')
+  return rows.map(row=>{
+    const timestamp = Number(row.created_at)
+    const text = String(row.body)
+    if (row.role==='user') return {role:'user',content:text,timestamp}
+    const input = Number(row.input_tokens)
+    const output = Number(row.output_tokens)
+    return {role:'assistant',content:[{type:'text',text}],timestamp,api:model.api,
+      provider:String(row.provider),model:String(row.model),stopReason:'stop',
+      usage:{input,output,cacheRead:0,cacheWrite:0,totalTokens:input+output,cost:{input:0,output:0,cacheRead:0,cacheWrite:0,total:0}}}
+  })
+}
