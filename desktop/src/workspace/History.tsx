@@ -14,7 +14,7 @@ export function History({submit,available,workspace,snapshot,selected,close,relo
   const [text,update]=useState(()=>selected?.message.parts.map(p=>p.kind==='text'?p.text:'').join('')??'')
   function send(op:HistoryAction['op'],body:string) {
     if(!selected||!body.trim()) return
-    void submit({version:1,command:'turn.submit',intent:'chat',requestId:crypto.randomUUID(),
+    void submit({version:1,command:'turn.submit',intent:op==='retry'?selected.turn.intent:'chat',requestId:crypto.randomUUID(),
       conversationId:c.id,branchId:c.branchId,revision:c.revision,expectedHead:c.headMessageId,
       history:{op,messageId:selected.message.id},parts:[{kind:'text',text:body}]})
   }
@@ -50,6 +50,10 @@ export function History({submit,available,workspace,snapshot,selected,close,relo
       <strong>只读回看</strong>
       {selected.message.role==='assistant' && selected.turn.intent==='chat' && selected.turn.status==='done' &&
         <button disabled={disabled||!available} title="仅使用聊天上下文，产生一次新请求" onClick={()=>send('regenerate','重新生成')}>重新生成</button>}
+      {selected.turn.status==='failed' && selected.message.role==='assistant' &&
+        <button disabled={disabled||!available} onClick={()=>send('retry','重试本轮')}>重试本轮{selected.turn.intent!=='chat'?'（重新读取原路径）':''}</button>}
+      {selected.message.state==='partial' && text.trim() &&
+        <button disabled={disabled||!available} title="发起新请求，仅携带历史和已有片段" onClick={()=>send('continue','接着上一段未完成的回答继续，不要重复已有内容。')}>继续生成</button>}
       {selected.message.candidates?.map((item,i)=><button key={item.id} disabled={disabled||item.id===selected.message.id}
         aria-pressed={item.id===selected.message.id} onClick={()=>void change('switch',item.branchId)}>
         候选 {i+1} · {item.tokens===null?'用量未知':item.tokens+' tokens'}</button>)}

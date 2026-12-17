@@ -21,7 +21,12 @@ export function chatHistory(db:DatabaseSync,workspace:string,turn:ActiveTurn,con
     (SELECT group_concat(p.text,'' ORDER BY p.position) FROM message_parts p WHERE p.message_id=m.id AND p.kind='text') AS body
     FROM lineage l JOIN messages m ON l.id=m.id JOIN turns t ON t.id=m.turn_id
     LEFT JOIN model_calls c ON m.call_id=c.id
-    WHERE m.state='final' AND (m.id=(SELECT parent_id FROM messages WHERE id=?) OR (t.status='done' AND t.outcome IN ('answered','superseded','tasks_created','plan_saved','task_replied')))
+    WHERE ((m.state='final' AND (m.id=(SELECT parent_id FROM messages WHERE id=?) OR (t.status='done' AND t.outcome IN ('answered','superseded','tasks_created','plan_saved','task_replied'))))
+      OR EXISTS(SELECT 1 FROM lineage child JOIN message_origins o ON o.message_id=child.id
+        JOIN messages partial ON partial.id=o.origin_id WHERE o.operation='continue'
+          AND (m.id=partial.id OR m.id=partial.parent_id))
+      OR (m.role='user' AND EXISTS(SELECT 1 FROM lineage child JOIN messages a ON a.id=child.id
+        JOIN turns done ON a.turn_id=done.id WHERE a.parent_id=m.id AND a.role='assistant' AND done.status='done')))
     AND m.role IN ('user','assistant') ORDER BY l.seq`).all(
     workspace,turn.conversationId,turn.messageId,turn.turnId,turn.branchId,turn.conversationId,turn.messageId)
   if (rows.at(-1)?.role!=='user') throw new Error('CHAT_INPUT_NOT_FOUND')

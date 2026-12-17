@@ -26,7 +26,7 @@ export function ChatQueue({workspace,snapshot,reload,draft}:{draft:(text:string)
       <button onClick={()=>setEdit(undefined)}>关闭编辑</button>
     </div>}
     {rows.map(({id,queue},i)=>{
-      const text=snapshot.messages.find(m=>m.turnId===id)?.parts.map(p=>p.kind==='text'?p.text:'').join('')??''
+      const text=snapshot.messages.find(m=>m.turnId===id)?.parts.map(p=>p.kind==='text'?p.text:'').join('')||'候选回答'
       const action=(op:QueueChange['op'],label:string)=><button disabled={pending} className="quiet" onClick={()=>void change(id,op)}>{label}</button>
       const canMove=(j:number)=>queue?.movable&&!queue.hold&&rows[j]?.queue?.movable&&!rows[j]?.queue?.hold
       return <div className="row" key={id}>

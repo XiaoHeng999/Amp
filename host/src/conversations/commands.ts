@@ -31,12 +31,21 @@ function accept(db:DatabaseSync, workspace:string, request:Submit): Receipt {
   const current = getConversation(db,workspace,conversationId)
   if (db.prepare('SELECT archived_at FROM conversations WHERE id=?').get(conversationId)?.archived_at) throw new Error('HEAD_CHANGED')
   if (current.branchId !== branchId || current.headMessageId !== expectedHead || current.revision !== revision) throw new Error('HEAD_CHANGED')
-  const candidate=history?.op==='regenerate'
+  const candidate=history?.op==='regenerate'||history?.op==='retry'
+  let retrySource:string|undefined
   if(history) {
     const source=anchor(db,current,history.messageId)
-    if((candidate ? source.role!=='assistant'||source.status!=='done'||source.intent!=='chat' : source.role!=='user') || intent!=='chat' || request.launch || request.steps || request.taskQuestion ||
+    if((history.op==='edit'?source.role!=='user':source.role!=='assistant') ||
+      (history.op!=='retry' && intent!=='chat') || request.launch || request.steps || request.taskQuestion ||
       request.artifactIds || request.sources || request.replyTo) throw new Error('HEAD_CHANGED')
-    expectedHead=source.parent_id===null?null:String(source.parent_id)
+    if(history.op==='regenerate' && (source.status!=='done'||source.intent!=='chat')) throw new Error('HEAD_CHANGED')
+    if(history.op==='retry') {
+      if(source.status!=='failed'||source.intent!==intent||!['chat','plan','review','analyze'].includes(intent)) throw new Error('HEAD_CHANGED')
+      retrySource=String(source.turn_id)
+    }
+    if(history.op==='continue' && (source.state!=='partial'||!db.prepare("SELECT 1 FROM message_parts WHERE message_id=? AND length(trim(text))>0").get(history.messageId)))
+      throw new Error('HEAD_CHANGED')
+    expectedHead=history.op==='continue'?history.messageId:source.parent_id===null?null:String(source.parent_id)
     branchId=fork(db,current,history.messageId,expectedHead,history.op)
     revision=getConversation(db,workspace,conversationId).revision
   }
@@ -45,6 +54,7 @@ function accept(db:DatabaseSync, workspace:string, request:Submit): Receipt {
   const now = Date.now()
   db.prepare(`INSERT INTO turns(id,conversation_id,branch_id,request_id,intent,status,created_at)
     VALUES(?,?,?,?,?,'queued',?)`).run(turnId,conversationId,branchId,requestId,intent,now)
+  if(retrySource) db.prepare('INSERT INTO turn_inputs(turn_id,path) SELECT ?,path FROM turn_inputs WHERE turn_id=?').run(turnId,retrySource)
   if (request.taskQuestion) {
     const q=db.prepare(`SELECT s.task_id FROM questions q JOIN steps s ON q.step_id=s.id
       WHERE q.id=? AND q.status='open' AND s.task_id IN (
@@ -71,7 +81,7 @@ function accept(db:DatabaseSync, workspace:string, request:Submit): Receipt {
     SELECT id,(SELECT t.id FROM turns t JOIN messages m ON m.turn_id=t.id
       WHERE t.branch_id=? AND t.id<>? AND t.status IN ('queued','running') ORDER BY m.seq DESC LIMIT 1),?
     FROM turns WHERE id=? AND status='queued'`).run(branchId,turnId,
-      Number(!candidate && intent==='chat' && parts.length===1 && !db.prepare('SELECT 1 FROM chat_selections WHERE turn_id=?').get(turnId)),turnId)
+      Number(!history && intent==='chat' && parts.length===1 && !db.prepare('SELECT 1 FROM chat_selections WHERE turn_id=?').get(turnId)),turnId)
   const insert = db.prepare('INSERT INTO message_parts(message_id,position,kind,text) VALUES(?,?,?,?)')
   if(candidate) insert.run(messageId,0,'text','')
   else parts.forEach((part,index) => insert.run(messageId,index,part.kind,part.text))
