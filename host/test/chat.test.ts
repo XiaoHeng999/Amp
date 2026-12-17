@@ -660,3 +660,24 @@ await test('15.F07 shared file changes are visible across branches without resto
   assert.equal(readFileSync(join(w,'shared.txt'),'utf8'),'V2')
   assert.equal(db.prepare('SELECT count(*) n FROM actions').get()?.n,2)
 })
+
+await test('15.F04 project variants inherit only original input paths and cannot escalate intent',t=>{
+  const s=setup(t),{db,c,w,turnId}=s
+  complete(db,turnId,'ok')
+  const h=getConversation(db,w,c.id)
+  const input:Submit={version:1,command:'turn.submit',conversationId:c.id,branchId:h.branchId,revision:h.revision,
+    expectedHead:h.headMessageId,requestId:'analysis',intent:'analyze',sources:['report.md'],parts:[{kind:'text',text:'analyze'}]}
+  const q=writeConversation(db,w,input)
+  assert.ok(q.kind==='accepted')
+  const old=complete(db,q.accepted.turnId,'result')
+  const latest=getConversation(db,w,c.id)
+  const replay:Submit={...input,revision:latest.revision,expectedHead:latest.headMessageId,requestId:'candidate',
+    history:{op:'regenerate',messageId:old.messageId}}
+  assert.throws(()=>writeConversation(db,w,{...replay,sources:['other.md']}),/HEAD_CHANGED/)
+  delete replay.sources
+  assert.throws(()=>writeConversation(db,w,{...replay,intent:'execute'}),/HEAD_CHANGED/)
+  const candidate=writeConversation(db,w,replay)
+  assert.ok(candidate.kind==='accepted')
+  assert.equal(db.prepare('SELECT path FROM turn_inputs WHERE turn_id=?').get(candidate.accepted.turnId)?.path,'report.md')
+  assert.equal(db.prepare('SELECT count(*) n FROM tasks').get()?.n,0)
+})

@@ -14,7 +14,7 @@ export function History({submit,available,workspace,snapshot,selected,close,relo
   const [text,update]=useState(()=>selected?.message.parts.map(p=>p.kind==='text'?p.text:'').join('')??'')
   function send(op:HistoryAction['op'],body:string) {
     if(!selected||!body.trim()) return
-    void submit({version:1,command:'turn.submit',intent:op==='retry'?selected.turn.intent:'chat',requestId:crypto.randomUUID(),
+    void submit({version:1,command:'turn.submit',intent:op==='retry'||op==='regenerate'?selected.turn.intent:'chat',requestId:crypto.randomUUID(),
       conversationId:c.id,branchId:c.branchId,revision:c.revision,expectedHead:c.headMessageId,
       history:{op,messageId:selected.message.id},parts:[{kind:'text',text:body}]})
   }
@@ -72,8 +72,8 @@ export function History({submit,available,workspace,snapshot,selected,close,relo
     </div>}
     {selected && !editing && <div className="row">
       <strong>只读回看</strong>
-      {selected.message.role==='assistant' && selected.turn.intent==='chat' && selected.turn.status==='done' &&
-        <button disabled={disabled||!available} title="仅使用聊天上下文，产生一次新请求" onClick={()=>send('regenerate','重新生成')}>重新生成</button>}
+      {selected.message.role==='assistant' && selected.turn.status==='done' &&
+        <button disabled={disabled||!available} title="产生一次新的只读请求，不会执行文件写入" onClick={()=>send('regenerate','重新生成')}>重新生成{selected.turn.intent!=='chat'?'（重新读取原路径）':''}</button>}
       {selected.turn.status==='failed' && selected.message.role==='assistant' &&
         <button disabled={disabled||!available} onClick={()=>send('retry','重试本轮')}>重试本轮{selected.turn.intent!=='chat'?'（重新读取原路径）':''}</button>}
       {selected.message.state==='partial' && text.trim() &&

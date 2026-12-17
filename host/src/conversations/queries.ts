@@ -28,7 +28,7 @@ export function readSnapshot(db:DatabaseSync, workspace:string, id:string, befor
       const plan=r.branch_id===conversation.branchId&&r.outcome==='plan_saved'?storedPlan(db,turnId):undefined
       const q=r.status==='queued'?db.prepare('SELECT hold,movable FROM turn_queue WHERE turn_id=?').get(turnId):undefined
       turns.set(turnId,{id:turnId,...(r.branch_id!==conversation.branchId?{inherited:true}:{}),...(q?{queue:{hold:String(q.hold??''),movable:!!q.movable}}:{}),...(plan?{plan}:{}),...(r.intent!=='chat'?{sources:evidence(db,turnId)}:{}),...(r.branch_id===conversation.branchId&&r.status==='waiting_for_user'?{question:{id:turnId,options:options(db,turnId)}}:{}),intent:r.intent,status:r.status,outcome:r.outcome===null?null:String(r.outcome)})
-      const candidates=r.role==='assistant'&&r.intent==='chat'?db.prepare(`SELECT m.id,t.branch_id,
+      const candidates=r.role==='assistant'?db.prepare(`SELECT m.id,t.branch_id,
         (SELECT sum(input_tokens+output_tokens) FROM model_calls WHERE turn_id=t.id) tokens
         FROM messages m JOIN turns t ON m.turn_id=t.id WHERE m.parent_id=? AND m.role='assistant'
         AND m.conversation_id=? AND t.outcome IS NOT 'WITHDRAWN' ORDER BY m.seq`).all(String(r.parent_id),id)

@@ -62,12 +62,12 @@ export function parseConversationRequest(value: unknown): ConversationRequest {
     let history
     if(value.history!==undefined) {
       if(!record(value.history)||!id(value.history.messageId)||(value.history.op!=='edit'&&value.history.op!=='regenerate'&&value.history.op!=='retry'&&value.history.op!=='continue')||
-        (value.intent!=='chat'&&value.history.op!=='retry')||artifactIds||replyTo||sources||value.taskQuestion||value.steps||value.launch) throw new Error('INVALID_REQUEST')
+        (value.intent!=='chat'&&value.history.op!=='retry'&&value.history.op!=='regenerate')||artifactIds||replyTo||sources||value.taskQuestion||value.steps||value.launch) throw new Error('INVALID_REQUEST')
       history={op:value.history.op,messageId:value.history.messageId} as const
     }
     if (sources!==undefined && (!Array.isArray(sources) || sources.length>6 || !sources.every(validPath)
       || new Set(sources).size!==sources.length || !['analyze','review','plan'].includes(value.intent))) throw new Error('INVALID_REQUEST')
-    if (history?.op!=='retry' && (value.intent==='analyze'||value.intent==='review') && (!sources || !sources.length)) throw new Error('INVALID_REQUEST')
+    if (history?.op!=='retry' && history?.op!=='regenerate' && (value.intent==='analyze'||value.intent==='review') && (!sources || !sources.length)) throw new Error('INVALID_REQUEST')
     if (artifactIds!==undefined && (!Array.isArray(artifactIds) || !artifactIds.every(id) || artifactIds.length>32 ||
       artifactIds.length<1 || new Set(artifactIds).size!==artifactIds.length)) throw new Error('INVALID_REQUEST')
     if (replyTo!==undefined && (artifactIds || !record(replyTo) || !id(replyTo.questionId) || !id(replyTo.artifactId))) throw new Error('INVALID_REQUEST')

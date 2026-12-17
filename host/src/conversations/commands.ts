@@ -36,11 +36,11 @@ function accept(db:DatabaseSync, workspace:string, request:Submit): Receipt {
   if(history) {
     const source=anchor(db,current,history.messageId)
     if((history.op==='edit'?source.role!=='user':source.role!=='assistant') ||
-      (history.op!=='retry' && intent!=='chat') || request.launch || request.steps || request.taskQuestion ||
+      (!candidate && intent!=='chat') || request.launch || request.steps || request.taskQuestion ||
       request.artifactIds || request.sources || request.replyTo) throw new Error('HEAD_CHANGED')
-    if(history.op==='regenerate' && (source.status!=='done'||source.intent!=='chat')) throw new Error('HEAD_CHANGED')
-    if(history.op==='retry') {
-      if(source.status!=='failed'||source.intent!==intent||!['chat','plan','review','analyze'].includes(intent)) throw new Error('HEAD_CHANGED')
+    if(candidate) {
+      const requiredStatus=history.op==='retry'?'failed':'done'
+      if(source.status!==requiredStatus||source.intent!==intent||!['chat','plan','review','analyze'].includes(intent)) throw new Error('HEAD_CHANGED')
       retrySource=String(source.turn_id)
     }
     if(history.op==='continue' && (source.state!=='partial'||!db.prepare("SELECT 1 FROM message_parts WHERE message_id=? AND length(trim(text))>0").get(history.messageId)))
