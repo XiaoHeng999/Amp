@@ -22,8 +22,10 @@ export function resolveReference(db:DatabaseSync,workspace:string,request:Submit
   let ids = artifactIds ?? []
   const text = request.parts.map(part=>part.text).join('')
   if (!ids.length && /那份|刚才的文件|that report/i.test(text)) {
-    ids = db.prepare(`SELECT a.id FROM artifacts a JOIN conversation_sources s ON s.task_id=a.task_id
-      WHERE s.conversation_id=? AND s.workspace=? ORDER BY a.version DESC`).all(conversationId,workspace).map(r=>String(r.id))
+    ids = db.prepare(`SELECT a.id FROM artifacts a WHERE a.task_id IN (
+      SELECT task_id FROM conversation_sources WHERE conversation_id=? AND workspace=?
+      UNION SELECT task_id FROM turn_tasks WHERE conversation_id=? AND workspace=?)
+      ORDER BY a.version DESC`).all(conversationId,workspace,conversationId,workspace).map(r=>String(r.id))
   }
   for (const id of ids) {
     if (!db.prepare(`SELECT 1 FROM artifacts a JOIN tasks t ON a.task_id=t.id WHERE a.id=? AND t.workspace=?`).get(id,workspace)) {

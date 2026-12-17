@@ -18,6 +18,7 @@ export function workItems(db:DatabaseSync,workspace:string,conversationId:string
     const taskId=String(row.id)
     const scope=workScope(db,taskId)
     return {taskId,status:String(row.status),title:scope?.target ?? String(row.goal).slice(0,100),
+      messageId:row.origin?String(db.prepare("SELECT id FROM messages WHERE turn_id=? AND role='user'").get(row.origin)?.id ?? ''):'',
       turnId:String(row.origin ?? ''),planId:String(row.plan_id ?? ''),position:Number(row.position),
       blocked:scope?.blocked ?? false,reads:Number(row.reads),calls:Number(row.calls),elapsedMs:Math.max(0,Math.round(Number(row.elapsed)))}
   })
