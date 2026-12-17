@@ -1,0 +1,9 @@
+.chat {width:min(720px,94vw);color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:20px}
+.chat[open] {display:flex;flex-direction:column;gap:12px;max-height:92vh}
+.chat::backdrop {background:oklch(12% .025 267 / .48)}
+.chat .row>:last-child {margin-left:auto}
+.chat select {max-width:45%}
+.chat-log {height:46vh;min-height:100px;overflow:auto;padding:8px}
+.chat article {max-width:92%;padding:8px 12px;white-space:pre-wrap}
+.chat article[data-role=user] {justify-self:end;background:var(--soft);border-radius:var(--radius)}
+.chat textarea {flex-shrink:0;max-height:25vh}
