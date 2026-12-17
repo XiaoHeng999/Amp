@@ -46,7 +46,8 @@ export function piReadTool(db: DatabaseSync, workspace: string, taskId: string, 
       const finish=(text:string)=>{
         if (db.prepare('SELECT status FROM runs WHERE id=?').get(runId)?.status!=='running') throw new Error('RUN_NOT_ACTIVE')
         appendTaskEvent(db, taskId, 'tool.read', `Run ${runId} 读取 ${path}`)
-        return {content:[{type:'text' as const,text}],details:{runId,path}}
+        const content=scope?JSON.stringify({path,text,endsWithNewline:text.endsWith('\n')}):text
+        return {content:[{type:'text' as const,text:content}],details:{runId,path}}
       }
       return scope ? readSource(workspace,path).then(file=>finish(file.text))
         : Promise.resolve(finish(readWorkspaceFile(workspace,path).toString('utf8')))
