@@ -12,6 +12,7 @@ import { setTimeout as delay } from 'node:timers/promises'
 if (!process.env.DEEPSEEK_API_KEY) throw new Error('Missing DeepSeek credential')
 const root = mkdtempSync(join(tmpdir(),'amp-dialog-'))
 const workspace = mkdtempSync(join(tmpdir(),'Amp 对话-'))
+const otherRoot = mkdtempSync(join(tmpdir(),'Amp 隔离-'))
 let app, page, db
 async function open() {
   app = await _electron.launch({executablePath,args:profileArgs(root),env:{...process.env,AMP_DESKTOP_LIVE:'deepseek'}})
@@ -111,10 +112,33 @@ try {
   assert.equal(await page.getByLabel('对话输入').inputValue(),'下一条草稿')
   assert.equal((await snapshot(a.id)).turns.at(-1).status,'cancelled')
   assert.equal(db.prepare('SELECT count(*) AS n FROM model_calls').get().n,6)
+  const usage=db.prepare('SELECT input_tokens,output_tokens FROM model_calls WHERE turn_id IN (SELECT id FROM turns WHERE conversation_id=?) ORDER BY rowid LIMIT 2').all(a.id)
+  assert.ok(usage.length===2 && usage.every(r=>r.input_tokens>0 && r.output_tokens>0))
+  console.log('First two turns',usage)
+  await button('关闭对话').click()
+  await selectWorkspace(app,page,otherRoot,'选择工作区')
+  const inOther=(command,args={})=>page.evaluate(({root,input})=>window.amp.conversation(root,input),
+    {root:otherRoot,input:{version:1,command,...args}})
+  assert.equal((await inOther('conversation.list')).conversations.length,0)
+  assert.equal(db.prepare('SELECT count(*) AS n FROM model_calls').get().n,6)
+  const other=(await inOther('conversation.create',{title:'另一个项目',requestId:crypto.randomUUID()})).conversation
+  await inOther('turn.submit',ask(other,'没有提供代号就只输出 NONE，否则只输出代号。'))
+  for (let i=0;i<350;i++) {
+    const result=await inOther('conversation.snapshot',{conversationId:other.id,before:null,limit:10})
+    if (result.turns[0]?.status==='done') {
+      const text=result.messages.at(-1).parts[0].text
+      assert.ok(text.includes('NONE') && !text.includes(token))
+      break
+    }
+    if(i===349) throw new Error('Other workspace answer timeout')
+    await delay(100)
+  }
+  assert.equal(db.prepare('SELECT count(*) AS n FROM model_calls').get().n,7)
+  console.log('PASS cross-project isolation')
   console.log('PASS IME, stop and next draft')
   console.log('PASS restart, partial preservation, no automatic retry, four answers and one interruption')
 } finally {
   db?.close()
   await app?.close()
-  for(const dir of [workspace,root]) rmSync(dir,{recursive:true,force:true,maxRetries:5})
+  for(const dir of [otherRoot,workspace,root]) rmSync(dir,{recursive:true,force:true,maxRetries:5})
 }
