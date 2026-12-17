@@ -16,14 +16,17 @@ export interface Submit {
   parts: TextPart[]
 }
 export type ConversationRequest = Submit
+  | {version:1;command:'conversation.edit';conversationId:string;change:{title:string}|{pinned:boolean}|{archived:boolean}}
+  | {version:1;command:'conversation.search';text:string}
   | { version:1; command:'conversation.models' }
   | { version: 1; command: 'conversation.create'; requestId: string; title: string }
   | { version: 1; command: 'conversation.continue'; requestId: string; taskId: string }
-  | { version: 1; command: 'conversation.list' }
+  | { version: 1; command: 'conversation.list'; archived?:boolean }
   | { version: 1; command: 'conversation.snapshot'; conversationId: string; before: number | null; limit: number }
   | { version: 1; command: 'conversation.events'; conversationId: string; after: number; limit: number }
   | { version: 1; command: 'conversation.receipt'; requestId: string }
 export interface Conversation {
+  pinned?:boolean
   id: string
   title: string
   branchId: string
@@ -55,6 +58,7 @@ export type ConversationEvent = { seq: number; kind: 'conversation.created'; con
   | { seq: number; kind: 'turn.accepted'; conversationId: string; turnId: string; messageId: string }
   | { seq:number; kind:'turn.started'|'model.started'|'message.delta'|'turn.finished'; conversationId:string; turnId:string; messageId:string; callId:string|null; offset:number|null; body:string|null }
 export type ConversationResult = Receipt
+  | {kind:'hits';hits:{conversationId:string;messageId:string;excerpt:string}[]}
   | { kind:'models'; models:{provider:string;model:string}[] }
   | { kind:'receipt'; receipt: Receipt | null }
   | { kind:'list'; conversations: Conversation[] }

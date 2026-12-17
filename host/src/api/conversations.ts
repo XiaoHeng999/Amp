@@ -18,7 +18,22 @@ function dispatch(db:DatabaseSync, workspace:string, input:ConversationRequest, 
         if (!models.length) throw new Error('MODEL_NOT_CONFIGURED')
       }
       return writeConversation(db,workspace,input)
-    case 'conversation.list': return {kind:'list',conversations:listConversations(db,workspace)}
+    case 'conversation.search': {
+      const rows = db.prepare(`SELECT m.conversation_id,m.id,substr(p.text,max(1,instr(lower(p.text),lower(?))-24),110) AS excerpt
+        FROM conversations c JOIN messages m ON c.id=m.conversation_id JOIN message_parts p ON m.id=p.message_id
+        WHERE c.workspace=? AND c.archived_at IS NULL AND p.kind='text' AND instr(lower(p.text),lower(?))>0
+        ORDER BY c.last_activity DESC,m.seq DESC LIMIT 50`).all(input.text,workspace,input.text)
+      return {kind:'hits',hits:rows.map(r=>({conversationId:String(r.conversation_id),messageId:String(r.id),excerpt:String(r.excerpt)}))}
+    }
+    case 'conversation.edit': {
+      const change = input.change
+      const [column,value] = 'title' in change ? ['title',change.title] as const :
+        'pinned' in change ? ['pinned',Number(change.pinned)] as const : ['archived_at',change.archived?Date.now():null] as const
+      if (!db.prepare('UPDATE conversations SET '+column+'=? WHERE workspace=? AND id=?').run(value,workspace,input.conversationId).changes)
+        throw new Error('CONVERSATION_NOT_FOUND')
+      return {kind:'list',conversations:listConversations(db,workspace)}
+    }
+    case 'conversation.list': return {kind:'list',conversations:listConversations(db,workspace,input.archived)}
     case 'conversation.snapshot': return readSnapshot(db,workspace,input.conversationId,input.before,input.limit)
     case 'conversation.events': return eventsAfter(db,workspace,input.conversationId,input.after,input.limit)
     case 'conversation.receipt': return {kind:'receipt',receipt:readReceipt(db,workspace,input.requestId)}

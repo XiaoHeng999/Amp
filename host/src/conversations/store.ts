@@ -11,19 +11,19 @@ export function transaction<T>(db:DatabaseSync, apply:()=>T, readOnly=false): T 
   } catch (error) { db.exec('ROLLBACK'); throw error }
 }
 
-const select = `SELECT c.id,c.title,b.id AS branch_id,b.revision,b.head_message_id,s.task_id
+const select = `SELECT c.id,c.title,c.pinned,b.id AS branch_id,b.revision,b.head_message_id,s.task_id
   FROM conversations c JOIN branches b ON b.conversation_id=c.id AND b.label='main'
   LEFT JOIN conversation_sources s ON s.conversation_id=c.id
   WHERE c.workspace=?`
 
 function view(row:Record<string,SQLOutputValue>): Conversation {
-  return { id:String(row.id), title:String(row.title), branchId:String(row.branch_id), revision:Number(row.revision),
+  return { ...(row.pinned?{pinned:true}:{}),id:String(row.id), title:String(row.title), branchId:String(row.branch_id), revision:Number(row.revision),
     headMessageId:row.head_message_id === null ? null : String(row.head_message_id),
     sourceTaskId:row.task_id === null ? null : String(row.task_id) }
 }
 
-export function listConversations(db:DatabaseSync, workspace:string): Conversation[] {
-  return db.prepare(select+' AND c.archived_at IS NULL ORDER BY c.pinned DESC,c.last_activity DESC,c.rowid DESC').all(workspace).map(view)
+export function listConversations(db:DatabaseSync, workspace:string, archived=false): Conversation[] {
+  return db.prepare(select+' AND c.archived_at IS '+(archived?'NOT ':'')+'NULL ORDER BY c.pinned DESC,c.last_activity DESC,c.rowid DESC').all(workspace).map(view)
 }
 
 export function getConversation(db:DatabaseSync, workspace:string, id:string): Conversation {
