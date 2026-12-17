@@ -22,7 +22,7 @@ export interface Submit {
   parts: TextPart[]
 }
 export interface WorkItem {
-  taskId:string;turnId:string;planId:string;title:string;status:string;position:number
+  taskId:string;turnId:string;messageId:string;planId:string;title:string;status:string;position:number
   blocked:boolean;reads:number;calls:number;elapsedMs:number
 }
 export type ConversationRequest = Submit
