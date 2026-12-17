@@ -239,3 +239,12 @@ await test('15.D01 explicit read scope rejects untrusted paths, aliases and over
   assert.equal(evidence(db,turnId)[0]?.digest.length,64)
   assert.ok(!JSON.stringify(readSnapshot(db,w,c.id,null,10)).includes('收入120'))
 })
+
+import { parseSteps } from '../src/conversations/plans.js'
+await test('15.D02 plans reject forward edges, path escapes and duplicate Windows targets',()=>{
+  const a={goal:'review',target:'a.md',after:0}
+  const b={goal:'summarize',target:'b.md',after:1}
+  assert.deepEqual(parseSteps([a,b]),[a,b])
+  for(const rows of [[b,a],[a,{...b,after:2}],[a,{...b,target:'A.md'}],[{...a,target:'../bad'}]])
+    assert.throws(()=>parseSteps(rows),/INVALID_PLAN/)
+})

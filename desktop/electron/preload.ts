@@ -87,6 +87,13 @@ function turn(value: unknown): Turn {
       if(!record(s) || typeof s.path!=='string' || typeof s.digest!=='string') return invalid()
       return {path:s.path,digest:s.digest,bytes:sequence(s.bytes),elapsedMs:sequence(s.elapsedMs)}
     })
+    if (record(value.plan) && Array.isArray(value.plan.steps)) {
+      const steps=value.plan.steps.map((s:unknown)=>{
+        if(!record(s) || typeof s.target!=='string'||typeof s.goal!=='string') return invalid()
+        return {goal:s.goal,target:s.target,after:sequence(s.after)}
+      })
+      return {...base,sources,plan:{steps,version:sequence(value.plan.version)}}
+    }
     return {...base,sources}
   }
   if (status!=='waiting_for_user') return base

@@ -3,7 +3,9 @@ export interface TextPart { kind: 'text'; text: string }
 export type DisplayPart = TextPart | { kind: 'unsupported'; originalKind: string }
 export interface ReferenceOption {artifactId:string; path:string; version:number; digest:string}
 export interface Source {path:string;digest:string;bytes:number;elapsedMs:number}
+export interface PlanStep {goal:string;target:string;after:number}
 export interface Submit {
+  steps?:PlanStep[]
   sources?:string[]
   artifactIds?: string[]
   replyTo?: {questionId:string;artifactId:string}
@@ -48,7 +50,7 @@ export interface Message {
   seq: number
   parts: DisplayPart[]
 }
-export interface Turn { sources?:Source[]; question?: {id:string;options:ReferenceOption[]}; id: string; intent: Intent; status: 'queued' | 'running' | 'done' | 'failed' | 'interrupted' | 'cancelled' | 'waiting_for_user'; outcome?: string | null }
+export interface Turn { plan?:{version:number;steps:PlanStep[]}; sources?:Source[]; question?: {id:string;options:ReferenceOption[]}; id: string; intent: Intent; status: 'queued' | 'running' | 'done' | 'failed' | 'interrupted' | 'cancelled' | 'waiting_for_user'; outcome?: string | null }
 export interface Accepted {
   conversationId: string
   branchId: string
