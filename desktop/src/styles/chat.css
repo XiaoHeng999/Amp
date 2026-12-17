@@ -38,3 +38,7 @@
 .chat-composer textarea {resize:none;max-height:35vh;border:0;outline:none;padding:6px;display:block}
 .chat-composer select {font-size:12px;color:var(--muted);padding:6px}
 .chat-composer .row {gap:6px}
+.chat-empty {text-align:center;margin-top:12vh;color:var(--muted)}
+.chat-empty h2 {font-size:22px;color:var(--ink);margin-bottom:6px}
+.chat-latest {align-self:center;border-radius:20px;color:var(--accent)}
+.chat-log article:focus {outline:2px solid var(--focus);border-radius:8px}
