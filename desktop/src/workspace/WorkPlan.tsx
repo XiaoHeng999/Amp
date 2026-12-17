@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { PlanStep,Submit,Turn } from '../../../contracts/conversation'
+import type { PlanStep,Submit,Turn,WorkItem } from '../../../contracts/conversation'
 
 export function suggestedSteps(text:string) {
   const steps:PlanStep[]=[]
@@ -11,7 +11,10 @@ export function suggestedSteps(text:string) {
 }
 
 const blank={goal:'',target:'',after:0}
-export function WorkPlan({turn,answer,disabled,submit}:{turn:Turn;answer:string;disabled:boolean;submit:(fields:Pick<Submit,'steps'|'sources'>,description:string)=>void}) {
+export function WorkPlan({turn,answer,disabled,submit,items}:{items:WorkItem[];turn:Turn;answer:string;disabled:boolean;submit:(fields:Pick<Submit,'steps'|'sources'|'launch'>,description:string)=>void}) {
+  const [selected,choose]=useState<number[]>([])
+  const assigned=items.filter(i=>i.planId===turn.id).map(i=>i.position)
+  const missing=turn.plan?.steps.some((s,i)=>selected.includes(i+1) && s.after && !selected.includes(s.after) && !assigned.includes(s.after))
   const [edit,setEdit]=useState(false)
   const [rows,setRows]=useState(()=>{
     const items=turn.plan?.steps ?? suggestedSteps(answer)
@@ -33,8 +36,17 @@ export function WorkPlan({turn,answer,disabled,submit}:{turn:Turn;answer:string;
     <summary>{turn.plan?'工作计划 · V'+turn.plan.version:'检查并编辑 AI 计划'}</summary>
     <small>可读文件 · {paths.join('、') || '无'}。保存仅记录版本，文件变更仍需审批。</small>
     {!edit && turn.plan ? <>
-      <ol>{turn.plan.steps.map((s,i)=><li key={i}>{s.goal} → {s.target}{s.after?' · 依赖 '+s.after:''}</li>)}</ol>
-      <button onClick={()=>setEdit(true)}>编辑新版本</button>
+      <ol>{turn.plan.steps.map((s,i)=><li key={i}><label><input type="checkbox" aria-label={'选择步骤 '+(i+1)}
+        disabled={assigned.includes(i+1)} checked={selected.includes(i+1)}
+        onChange={e=>choose(e.target.checked?[...selected,i+1]:selected.filter(n=>n!==i+1))}/>{s.goal}</label> → {s.target}{s.after?' · 依赖 '+s.after:''}</li>)}</ol>
+      {missing && <small role="alert">请同时选择依赖的前置步骤。</small>}
+      <div className="row">
+        <button onClick={()=>setEdit(true)}>编辑新版本</button>
+        <button className="primary" disabled={disabled || !selected.length || missing}
+          onClick={()=>submit({launch:{planId:turn.id,positions:selected}},'创建执行任务 · 计划 V'+turn.plan?.version+' · 步骤 '+selected.join('、'))}>
+          确认创建所选任务
+        </button>
+      </div>
     </> : <>
       {rows.map((r,i)=><div key={i} className="work-step">
         <b>{i+1}</b>

@@ -1,3 +1,5 @@
+import { WorkRail } from './WorkRail'
+import { useWork } from '../session/useWork'
 import { WorkPlan } from './WorkPlan'
 import { ProjectScope,type Mode } from './ProjectScope'
 import { useChatDraft, useDraftWindow } from '../session/useChatDraft'
@@ -29,6 +31,7 @@ function ChatDialog({workspace,taskId,slot,close}:Scope & {slot:number;close:()=
   const [model,setModel] = useState<string>()
   const [target,navigate] = useState<Location>({id:''})
   const {id}=target
+  const work=useWork(workspace,id)
   const select=(value:string)=>navigate({id:value})
   const [back,setBack]=useState<Location[]>([])
   const [next,setNext]=useState<Location[]>([])
@@ -166,18 +169,20 @@ function ChatDialog({workspace,taskId,slot,close}:Scope & {slot:number;close:()=
     {error && <p role="alert">{error}</p>}
     {model!==undefined && <small>{model ? model+' · 项目工作区' :
       '未配置模型，可查看历史并保留草稿。请设置 AMP_DESKTOP_LIVE=deepseek 和 DEEPSEEK_API_KEY 后重启。'}</small>}
-    {current ? <Thread target={target} key={current.branchId} branch={current.branchId} slot={slot} workspace={workspace} id={id} available={!!model}/> :
+    {work.error && <button onClick={work.refresh}>执行状态未同步，点击核实</button>}
+    {current ? <Thread work={work} target={target} key={current.branchId} branch={current.branchId} slot={slot} workspace={workspace} id={id} available={!!model}/> :
       <p>{model===undefined?'正在连接…':'新建对话，写下你的第一个问题。'}</p>}
     </div>
+    {current && !work.error && <WorkRail key={id} workspace={workspace} items={work.items} refresh={work.refresh} available={!!model}/>}
   </dialog>
 }
 
-function Thread({workspace,id,branch,slot,available,target}:{target:Location;branch:string;slot:number;workspace:string;id:string;available:boolean}) {
+function Thread({workspace,id,branch,slot,available,target,work}:{work:ReturnType<typeof useWork>;target:Location;branch:string;slot:number;workspace:string;id:string;available:boolean}) {
   const key='amp.drafts.'+JSON.stringify([workspace,id,branch,'chat',slot])
   const legacy=slot===0?'amp.chat.draft.'+JSON.stringify([workspace,id]):key+'.legacy'
   const {text,update,initial,volatile,select}=useChatDraft(key,legacy)
   const {snapshot,error,reload,refreshing} = useConversation(workspace,id)
-  const {pending,submit,checking,unconfirmed,discard} = useChatSend(workspace,key,reload)
+  const {pending,submit,checking,unconfirmed,discard} = useChatSend(workspace,key,()=>{reload();work.refresh()})
   const turn = snapshot?.turns.at(-1)
   const busy = turn?.status==='running'||turn?.status==='queued'
   const [selection,setSelection] = useState<Submit['replyTo']>()
@@ -229,13 +234,13 @@ function Thread({workspace,id,branch,slot,available,target}:{target:Location;bra
       }}>取回问题并编辑重试</button>
     </div>}
     {volatile && <small role="alert">本机存储不可用，草稿仅保留在当前窗口。</small>}
-    {turn?.intent==='plan' && turn.status==='done' && snapshot && <WorkPlan key={turn.id} turn={turn}
+    {turn?.intent==='plan' && turn.status==='done' && snapshot && <WorkPlan key={turn.id} turn={turn} items={work.items}
       disabled={!!pending || refreshing || !!error}
       answer={snapshot.messages.at(-1)?.parts.map(p=>p.kind==='text'?p.text:'').join('') ?? ''}
       submit={(fields,description)=>{
         const c=snapshot.conversation
         void submit({version:1,command:'turn.submit',requestId:crypto.randomUUID(),conversationId:id,branchId:branch,
-          expectedHead:c.headMessageId,revision:c.revision,intent:'plan',parts:[{kind:'text',text:description}],...fields})
+          expectedHead:c.headMessageId,revision:c.revision,intent:fields.launch?'execute':'plan',parts:[{kind:'text',text:description}],...fields})
       }}/>}
     <ProjectScope workspace={workspace} mode={mode} setMode={setMode} paths={paths} change={change} locked={!!turn?.question}/>
     <ChatComposer select={select} initial={initial} text={text} change={update} disabled={disabled}

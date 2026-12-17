@@ -1,0 +1,50 @@
+import { useState } from 'react'
+import type { WorkItem } from '../../../contracts/conversation'
+import { useSession } from '../session/useSession'
+import { useCommands } from '../session/useCommands'
+import { Badge } from './Controls'
+import { Timeline } from './Review'
+
+export function WorkRail({items,workspace,refresh,available}:{
+  items:WorkItem[];workspace:string;refresh:()=>void;available:boolean
+}) {
+  const [chosen,choose]=useState('')
+  const current=items.find(i=>i.taskId===chosen) ?? items.find(i=>i.status==='waiting') ?? items.at(-1)
+  if (!current) return null
+  const count=(status:string)=>items.filter(i=>i.status===status).length
+  return <aside className="work-rail" aria-label="项目执行">
+    <h2>项目执行</h2>
+    <small>完成 {count('completed')} / {items.length} · 待处理 {count('waiting')} · 失败 {count('failed')}</small>
+    <div className="work-list">
+      {items.map(item=><button key={item.taskId} aria-pressed={item.taskId===current.taskId}
+        onClick={()=>choose(item.taskId)}>
+        <span>{item.position?item.position+'. ':''}{item.title}</span>
+        {item.blocked?<small>等待前置</small>:<Badge status={item.status}/>}
+      </button>)}
+    </div>
+    <Run key={current.taskId} item={current} workspace={workspace} refresh={refresh} available={available}/>
+  </aside>
+}
+
+function Run({item,workspace,refresh,available}:{item:WorkItem;workspace:string;refresh:()=>void;available:boolean}) {
+  const taskId=item.taskId
+  const session=useSession(workspace,taskId,true)
+  const {command,busy,changing,failure,progress,verify}=useCommands(workspace,taskId,session)
+  const task=session.selectedTask
+  const act=(name:Parameters<typeof command>[0],fields:Record<string,string>)=>{
+    void command(name,fields).then(refresh)
+  }
+  return <>
+    <div className="work-goal">{task?.goal}</div>
+    <small>读取 {item.reads} 次 · 模型请求 {item.calls} 次 · {(item.elapsedMs/1000).toFixed(1)} 秒</small>
+    {task?.status==='ready' && <button className="primary" disabled={busy || item.blocked || !available}
+      onClick={()=>act('task.start',{taskId})}>启动此任务</button>}
+    {(task?.status==='running'||task?.status==='waiting') && <button disabled={changing}
+      onClick={()=>act('task.cancel',{taskId})}>取消此任务</button>}
+    {progress && <small role="status">{progress}</small>}
+    {failure && <p role="alert">{failure}</p>}
+    {verify && <button onClick={verify}>核实操作结果</button>}
+    {session.errors.map((e,i)=><button key={i} onClick={e.retry}>{e.message} · 重试</button>)}
+    <details><summary>执行过程 · {session.events.length} 条事件</summary><Timeline events={session.events}/></details>
+  </>
+}
