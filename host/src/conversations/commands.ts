@@ -1,3 +1,4 @@
+import { resolveReference } from './references.js'
 import { createHash, randomUUID } from 'node:crypto'
 import type { DatabaseSync } from 'node:sqlite'
 import type { ConversationRequest, Receipt, Submit } from '../../../contracts/conversation.js'
@@ -29,6 +30,7 @@ function accept(db:DatabaseSync, workspace:string, request:Submit): Receipt {
   const now = Date.now()
   db.prepare(`INSERT INTO turns(id,conversation_id,branch_id,request_id,intent,status,created_at)
     VALUES(?,?,?,?,?,'queued',?)`).run(turnId,conversationId,branchId,requestId,intent,now)
+  resolveReference(db,workspace,request,turnId)
   db.prepare(`INSERT INTO messages(id,conversation_id,turn_id,parent_id,role,seq)
     VALUES(?,?,?,?,'user',(SELECT coalesce(max(seq),-1)+2 FROM messages WHERE conversation_id=?))`)
     .run(messageId,conversationId,turnId,expectedHead,conversationId)

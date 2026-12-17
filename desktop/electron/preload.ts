@@ -81,7 +81,14 @@ function turn(value: unknown): Turn {
   if (outcome!==null && typeof outcome!=='string') return invalid()
   const intent = value.intent
   if (intent !== 'chat' && intent !== 'analyze' && intent !== 'plan' && intent !== 'execute' && intent !== 'review' && intent !== 'restore') return invalid()
-  return {id:identifier(value.id),status,outcome,intent}
+  const base = {id:identifier(value.id),status,outcome,intent} satisfies Turn
+  if (status!=='waiting_for_user') return base
+  const q = value.question
+  if (!record(q) || !Array.isArray(q.options) || q.id!==base.id) return invalid()
+  return {...base,question:{id:base.id,options:q.options.map((item:unknown)=>{
+    if (!record(item) || typeof item.path!=='string') return invalid()
+    return {path:item.path,version:sequence(item.version),digest:identifier(item.digest),artifactId:identifier(item.artifactId)}
+  })}}
 }
 function conversationEvent(value: unknown): ConversationEvent {
   if (!record(value)) return invalid()

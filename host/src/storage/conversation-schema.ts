@@ -150,4 +150,19 @@ export function migrateConversations(db: DatabaseSync): void {
       INSERT INTO schema_migrations(version) VALUES(43);
     `)
   }
+  if (!db.prepare('SELECT 1 FROM schema_migrations WHERE version=44').get()) {
+    db.exec(`
+      CREATE TABLE chat_choices (
+        turn_id TEXT NOT NULL REFERENCES turns(id),
+        artifact_id TEXT NOT NULL REFERENCES artifacts(id),
+        PRIMARY KEY(turn_id,artifact_id)
+      );
+      CREATE TABLE chat_selections (
+        turn_id TEXT PRIMARY KEY REFERENCES turns(id),
+        artifact_id TEXT NOT NULL REFERENCES artifacts(id),
+        question_id TEXT UNIQUE REFERENCES turns(id)
+      );
+      INSERT INTO schema_migrations(version) VALUES(44);
+    `)
+  }
 }

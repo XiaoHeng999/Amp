@@ -34,7 +34,7 @@ export async function handleConversation(db:DatabaseSync, workspace:string, requ
   } catch (error) {
     if (!(error instanceof Error)) throw error
     const code = error.message
-    if (code === 'HEAD_CHANGED' || code === 'REQUEST_CONFLICT') send(response,409,{code})
+    if (code === 'INVALID_CHOICE' || code === 'QUESTION_OPEN' || code === 'HEAD_CHANGED' || code === 'REQUEST_CONFLICT') send(response,409,{code})
     else if (code === 'TASK_NOT_FOUND' || code === 'CONVERSATION_NOT_FOUND') send(response,404,{code})
     else throw error
   }
