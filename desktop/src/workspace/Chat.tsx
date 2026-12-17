@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import type { Conversation, ConversationResult, Submit } from '../../../contracts/conversation'
+import type { Conversation, Submit } from '../../../contracts/conversation'
 import { storage } from './preferences'
 import '../styles/chat.css'
 
-type Snapshot = Extract<ConversationResult,{kind:'snapshot'}>
+import { useConversation } from '../session/useConversation'
 
 type Scope = {workspace:string;taskId:string}
 
@@ -71,27 +71,11 @@ function ChatDialog({workspace,taskId,close}:Scope & {close:()=>void}) {
 function Thread({workspace,id,available}:{workspace:string;id:string;available:boolean}) {
   const key = 'amp.chat.draft.'+JSON.stringify([workspace,id])
   const [text,setText] = useState(()=>storage.getItem(key) ?? '')
-  const [snapshot,setSnapshot] = useState<Snapshot>()
-  const [epoch,reload] = useState(0)
-  const [error,setError] = useState('')
+  const {snapshot,error,setError,reload} = useConversation(workspace,id)
   const [sending,setSending] = useState(false)
   const pending = useRef<Submit|null>(null)
   const log = useRef<HTMLDivElement>(null)
   const follow = useRef(true)
-  useEffect(()=>{
-    let active = true
-    let timer:number|undefined
-    async function refresh() {
-      try {
-        const result = await window.amp.conversation(workspace,{version:1,command:'conversation.snapshot',conversationId:id,before:null,limit:100})
-        if (!active || result.kind!=='snapshot') return
-        setSnapshot(result)
-        if (result.turns.some(t=>t.status==='running'||t.status==='queued')) timer=window.setTimeout(()=>void refresh(),300)
-      } catch {if(active) setError('读取失败，请重新加载。')}
-    }
-    void refresh()
-    return ()=>{active=false;window.clearTimeout(timer)}
-  },[workspace,id,epoch])
   useEffect(()=>{
     if (follow.current && log.current) log.current.scrollTop=log.current.scrollHeight
   },[snapshot])
@@ -113,9 +97,9 @@ function Thread({workspace,id,available}:{workspace:string;id:string;available:b
       if (storage.getItem(key)===text) storage.setItem(key,'')
       setText('')
       follow.current=true
-      setSnapshot(undefined)
+      reload()
     } catch {setError('发送未确认，草稿已保留。请刷新记录核实后再发送。')}
-    finally {pending.current=null;setSending(false);reload(n=>n+1)}
+    finally {pending.current=null;setSending(false)}
   }
   return <>
     <div className="chat-log stack" ref={log} onScroll={e=>{
@@ -140,7 +124,7 @@ function Thread({workspace,id,available}:{workspace:string;id:string;available:b
       </label>)}
       <small>选好后输入追问并发送。</small>
     </fieldset>}
-    {error && <p role="alert">{error}<button onClick={()=>{setError('');setSnapshot(undefined);reload(n=>n+1)}}>刷新记录</button></p>}
+    {error && <p role="alert">{error}<button onClick={reload}>刷新记录</button></p>}
     <textarea aria-label="对话输入" rows={3} maxLength={10000} placeholder="输入消息，Ctrl + Enter 发送"
       readOnly={sending} value={text} onChange={e=>{setText(e.target.value);storage.setItem(key,e.target.value)}}
       onKeyDown={e=>{if(e.key==='Enter' && e.ctrlKey && !e.nativeEvent.isComposing){e.preventDefault();void send()}}}/>
