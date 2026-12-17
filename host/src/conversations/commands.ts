@@ -58,7 +58,7 @@ function accept(db:DatabaseSync, workspace:string, request:Submit): Receipt {
     SELECT id,(SELECT t.id FROM turns t JOIN messages m ON m.turn_id=t.id
       WHERE t.conversation_id=? AND t.id<>? AND t.status IN ('queued','running') AND m.role='user' ORDER BY m.seq DESC LIMIT 1),?
     FROM turns WHERE id=? AND status='queued'`).run(conversationId,turnId,
-      Number(intent==='chat' && !request.replyTo && !request.artifactIds?.length && parts.length===1),turnId)
+      Number(intent==='chat' && parts.length===1 && !db.prepare('SELECT 1 FROM chat_selections WHERE turn_id=?').get(turnId)),turnId)
   const insert = db.prepare('INSERT INTO message_parts(message_id,position,kind,text) VALUES(?,?,?,?)')
   parts.forEach((part,index) => insert.run(messageId,index,part.kind,part.text))
   db.prepare('UPDATE branches SET revision=revision+1,head_message_id=? WHERE id=?').run(messageId,branchId)

@@ -37,7 +37,7 @@ export function changeQueue(db:DatabaseSync, workspace:string, input:QueueChange
       db.prepare("UPDATE turns SET status='cancelled',outcome='WITHDRAWN' WHERE id=?").run(turnId)
       db.prepare(`UPDATE turn_queue SET predecessor=?,hold=CASE WHEN ? IS NULL OR ?='paused' THEN hold ELSE ? END
         WHERE predecessor=?`).run(row.predecessor??null,row.hold??null,row.hold??null,row.hold??null,turnId)
-    } else if (op==='confirm' && row.hold && row.hold!=='paused' && index===0) {
+    } else if (op==='confirm' && row.hold && row.hold!=='branch' && row.hold!=='paused' && index===0) {
       db.prepare('UPDATE turn_queue SET hold=NULL,predecessor=NULL WHERE turn_id=?').run(turnId)
     } else if (op==='pause' && !row.hold) {
       db.prepare("UPDATE turn_queue SET hold='paused' WHERE turn_id=?").run(turnId)
