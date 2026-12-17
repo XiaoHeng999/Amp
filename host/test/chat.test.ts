@@ -496,3 +496,15 @@ await test('15.E02/E03 withdrawing the middle repairs lineage, archive restore r
   assert.match(history,/completed/)
   assert.doesNotMatch(history,/middle/)
 })
+
+await test('15.F01 snapshot follows only head ancestors and rejects cyclic parents',t=>{
+  const s=setup(t),{db,c,w,messageId}=s
+  const later=enqueue(s,'later')
+  const last=getConversation(db,w,c.id).headMessageId
+  assert.ok(last)
+  const reparent=db.prepare('UPDATE messages SET parent_id=? WHERE id=?')
+  assert.throws(()=>reparent.run(last,messageId),/INVALID_PARENT/)
+  assert.throws(()=>reparent.run(last,last),/INVALID_PARENT/)
+  reparent.run(null,last)
+  assert.deepEqual(readSnapshot(db,w,c.id,null,10).turns.map(turn=>turn.id),[later])
+})

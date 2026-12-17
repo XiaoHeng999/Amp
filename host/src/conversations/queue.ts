@@ -23,9 +23,9 @@ export function changeQueue(db:DatabaseSync, workspace:string, input:QueueChange
         throw new Error('HEAD_CHANGED')
       const move=db.prepare('UPDATE messages SET seq=?,parent_id=? WHERE id=?')
       db.prepare('UPDATE messages SET seq=(SELECT max(seq)+2 FROM messages WHERE conversation_id=?) WHERE id=?').run(conversationId,String(a.mid))
-      db.prepare('UPDATE messages SET parent_id=? WHERE parent_id=?').run(String(a.mid),String(b.mid))
       move.run(Number(a.seq),a.parent_id??null,String(b.mid))
       move.run(Number(b.seq),String(b.mid),String(a.mid))
+      db.prepare('UPDATE messages SET parent_id=? WHERE parent_id=? AND id<>?').run(String(a.mid),String(b.mid),String(a.mid))
       db.prepare('UPDATE branches SET head_message_id=? WHERE id=? AND head_message_id=?').run(String(a.mid),c.branchId,String(b.mid))
       const link=db.prepare('UPDATE turn_queue SET predecessor=? WHERE turn_id=?')
       db.prepare('UPDATE turn_queue SET predecessor=? WHERE predecessor=?').run(String(a.id),String(b.id))
@@ -36,6 +36,7 @@ export function changeQueue(db:DatabaseSync, workspace:string, input:QueueChange
       db.prepare('UPDATE message_parts SET text=? WHERE message_id=? AND position=0').run(input.text,messageId)
     } else if (op==='withdraw') {
       db.prepare("UPDATE turns SET status='cancelled',outcome='WITHDRAWN' WHERE id=?").run(turnId)
+      db.prepare("UPDATE messages SET parent_id=NULL WHERE id=?").run(messageId)
       db.prepare(`UPDATE messages SET parent_id=? WHERE parent_id=? AND turn_id IN
         (SELECT id FROM turns WHERE branch_id=? AND status='queued')`).run(row.parent_id??null,messageId,c.branchId)
       db.prepare('UPDATE branches SET head_message_id=? WHERE id=? AND head_message_id=?').run(row.parent_id??null,c.branchId,messageId)

@@ -279,4 +279,27 @@ export function migrateConversations(db: DatabaseSync): void {
       INSERT INTO schema_migrations(version) VALUES(52);
     `)
   }
+  if (!db.prepare('SELECT 1 FROM schema_migrations WHERE version=53').get()) {
+    db.exec(`
+      CREATE TABLE branch_origins(
+        branch_id TEXT PRIMARY KEY REFERENCES branches(id),
+        parent_branch TEXT NOT NULL REFERENCES branches(id),
+        origin_id TEXT NOT NULL REFERENCES messages(id),
+        operation TEXT NOT NULL
+      );
+      CREATE TABLE message_origins(
+        message_id TEXT PRIMARY KEY REFERENCES messages(id),
+        origin_id TEXT NOT NULL REFERENCES messages(id), operation TEXT NOT NULL
+      );
+      CREATE TRIGGER valid_message_parent BEFORE INSERT ON messages
+        WHEN NEW.parent_id IS NOT NULL AND NOT EXISTS(SELECT 1 FROM messages
+          WHERE id=NEW.parent_id AND conversation_id=NEW.conversation_id AND seq<NEW.seq)
+        BEGIN SELECT RAISE(ABORT,'INVALID_PARENT'); END;
+      CREATE TRIGGER valid_reparent BEFORE UPDATE OF parent_id,seq ON messages
+        WHEN NEW.parent_id IS NOT NULL AND (NEW.parent_id=NEW.id OR NOT EXISTS(SELECT 1 FROM messages
+          WHERE id=NEW.parent_id AND conversation_id=NEW.conversation_id AND seq<NEW.seq))
+        BEGIN SELECT RAISE(ABORT,'INVALID_PARENT'); END;
+      INSERT INTO schema_migrations(version) VALUES(53);
+    `)
+  }
 }

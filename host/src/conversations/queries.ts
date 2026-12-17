@@ -1,3 +1,4 @@
+import {lineage} from './branches.js'
 import { storedPlan } from './plans.js'
 import { evidence } from './project.js'
 import { options } from './references.js'
@@ -13,9 +14,9 @@ export function readSnapshot(db:DatabaseSync, workspace:string, id:string, befor
   return transaction(db,() => {
     const conversation = getConversation(db,workspace,id)
     const cursor = Number(db.prepare('SELECT max(seq) AS n FROM conversation_events WHERE conversation_id=?').get(id)?.n)
-    const rows = db.prepare(`SELECT m.id,m.seq,m.parent_id,m.turn_id,m.role,m.state,m.call_id,t.intent,t.status,t.outcome FROM messages m
+    const rows = db.prepare(lineage+` SELECT m.id,m.seq,m.parent_id,m.turn_id,m.role,m.state,m.call_id,t.intent,t.status,t.outcome FROM messages m JOIN path ON path.id=m.id
       JOIN turns t ON t.id=m.turn_id WHERE m.conversation_id=? AND m.seq<? ORDER BY m.seq DESC LIMIT ?`)
-      .all(id,before ?? Number.MAX_SAFE_INTEGER,limit+1)
+      .all(conversation.branchId,id,id,before ?? Number.MAX_SAFE_INTEGER,limit+1)
     const messages: Message[] = []
     const turns = new Map<string,Turn>()
     const parts = db.prepare('SELECT kind,text FROM message_parts WHERE message_id=? ORDER BY position')
