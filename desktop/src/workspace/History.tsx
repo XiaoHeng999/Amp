@@ -19,6 +19,8 @@ export function History({submit,available,workspace,snapshot,selected,close,relo
       history:{op,messageId:selected.message.id},parts:[{kind:'text',text:body}]})
   }
   const branches=snapshot.branches??[]
+  const operations:Record<string,string>={edit:'编辑',regenerate:'重生成',fork:'从此继续',continue:'续写',retry:'重试'}
+  const label=(i:number)=>i===0?'原始对话':'分支 '+i
   async function change(op:BranchChange['op'],target:string) {
     setPending(true);warn('')
     try {
@@ -36,10 +38,23 @@ export function History({submit,available,workspace,snapshot,selected,close,relo
     <div className="row">
       {branches.length>1 && <select disabled={disabled} aria-label="切换对话分支" value={c.branchId}
         onChange={e=>void change('switch',e.target.value)}>
-        {branches.map((b,i)=><option key={b.id} value={b.id}>{i===0?'原始对话':'分支 '+i+' · 来自 '+(branches.findIndex(p=>p.id===b.parent)||'原始对话')}</option>)}
+        {branches.map((b,i)=><option key={b.id} value={b.id}>{label(i)}{b.parent?' · '+operations[b.operation]:''}</option>)}
       </select>}
       <small>共用项目文件 · 切换和回退不会还原磁盘</small>
     </div>
+    {branches.length>1 && <details>
+      <summary>分支路径 · {branches.length}</summary>
+      <div className="branch-paths">
+        {branches.map((b,i)=>{
+          const parent=branches.findIndex(p=>p.id===b.parent)
+          return <button key={b.id} disabled={disabled||b.id===c.branchId} aria-current={b.id===c.branchId?'page':undefined}
+            onClick={()=>void change('switch',b.id)}>
+            {parent>=0?label(parent)+' → ':''}{label(i)}{parent>=0?' · '+operations[b.operation]:''}
+            {b.id===c.branchId?'（当前）':''}
+          </button>
+        })}
+      </div>
+    </details>}
     {deliveries.length>0 && <details>
       <summary>{changes.length?'分支基线后有 '+changes.length+' 份成果变化':'查看分支来源成果'}</summary>
       <small>仅比较 Amp 交付记录，外部修改需另行核对。版本号按任务计算。</small>

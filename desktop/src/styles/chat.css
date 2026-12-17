@@ -118,3 +118,8 @@
 .chat-history button,.chat-log .revisit {font-size:12px;min-height:26px;padding:4px 8px}
 .chat-log .revisit {justify-self:start;color:var(--muted)}
 .chat-log .revisit[data-side=user] {justify-self:end}
+.chat-history summary {font-size:13px;cursor:pointer;padding:4px 0}
+.chat-history details {overflow-wrap:anywhere}
+.branch-paths {display:grid;gap:4px}
+.branch-paths button {text-align:left}
+.branch-paths [aria-current] {color:var(--accent);opacity:1}

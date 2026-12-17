@@ -145,7 +145,7 @@ function conversationResult(value: unknown): ConversationResult {
   })}
   if (kind==='hits' && Array.isArray(value.hits)) return {kind,hits:value.hits.map((h:unknown)=>{
     if (!record(h) || typeof h.excerpt!=='string') return invalid()
-    return {conversationId:identifier(h.conversationId),messageId:identifier(h.messageId),excerpt:h.excerpt}
+    return {conversationId:identifier(h.conversationId),messageId:identifier(h.messageId),branchId:identifier(h.branchId),excerpt:h.excerpt}
   })}
   if (kind === 'list' && Array.isArray(value.conversations)) return {kind,conversations:value.conversations.map(conversation)}
   if (typeof hasMore !== 'boolean') return invalid()

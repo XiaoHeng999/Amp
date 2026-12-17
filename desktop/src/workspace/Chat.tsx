@@ -92,6 +92,23 @@ function ChatDialog({workspace,taskId,slot,close,layout,changeLayout,openWork}:S
     setNext([])
     visit({id:value,...(message?{message}:{})})
   }
+  async function locateHit(hit:typeof hits[number]) {
+    setCreating(true);setError('')
+    try {
+      const result=await window.amp.conversation(workspace,{version:1,command:'conversation.snapshot',conversationId:hit.conversationId,before:null,limit:1})
+      if(result.kind!=='snapshot') return
+      let c=result.conversation
+      if(c.branchId!==hit.branchId) {
+        const switched=await window.amp.conversation(workspace,{version:1,command:'branch.change',requestId:crypto.randomUUID(),
+          conversationId:c.id,branchId:c.branchId,revision:c.revision,op:'switch',target:hit.branchId})
+        if(switched.kind!=='created') return
+        c=switched.conversation
+      }
+      setList(old=>old.map(entry=>entry.id===c.id?c:entry))
+      choose(c.id,hit.messageId)
+    } catch {setError('暂时无法定位该分支，请刷新后重试。')}
+    finally {setCreating(false)}
+  }
   function move(forward:boolean) {
     const from=forward?next:back
     const dest=from.at(-1)
@@ -161,7 +178,8 @@ function ChatDialog({workspace,taskId,slot,close,layout,changeLayout,openWork}:S
           </section>
         })}
         {!!hits.length && <section><small>消息匹配</small>
-          {hits.map((hit,i)=><button key={i} className="quiet" onClick={()=>choose(hit.conversationId,hit.messageId)}>{hit.excerpt}</button>)}
+          {hits.map((hit,i)=><button key={i} className="quiet" disabled={creating} onClick={()=>void locateHit(hit)}>
+            {list.some(c=>c.id===hit.conversationId&&c.branchId!==hit.branchId)?'切换分支 · ':''}{hit.excerpt}</button>)}
         </section>}
         </>}
       </div>

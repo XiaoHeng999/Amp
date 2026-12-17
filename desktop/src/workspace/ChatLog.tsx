@@ -33,7 +33,7 @@ export function ChatLog({workspace,id,snapshot,target,selected,review}:{selected
     setFailed(false)
     try {
       const result=await window.amp.conversation(workspace,{version:1,command:'conversation.snapshot',conversationId:id,before,limit:100})
-      if (result.kind!=='snapshot') throw new Error()
+      if (result.kind!=='snapshot'||result.conversation.branchId!==snapshot?.conversation.branchId) throw new Error()
       const el=log.current?.querySelector<HTMLElement>('article')
       if(el) anchor.current={el,y:el.getBoundingClientRect().top}
       setOlder(prev=>[...result.messages,...prev])
@@ -89,11 +89,13 @@ export function ChatLog({workspace,id,snapshot,target,selected,review}:{selected
     return ()=>node.removeEventListener('scroll',remember)
   },[key])
   const turns=new Map([...past,...(snapshot?.turns ?? [])].map(t=>[t.id,t]))
+  const previewing=useRef(false)
   useLayoutEffect(()=>{
     if(selected) {
+      previewing.current=true
       follow.current=false
       log.current?.querySelector('[data-message="'+CSS.escape(selected.message.id)+'"]')?.scrollIntoView({block:'nearest'})
-    } else if(location.current && !target.message) latest()
+    } else if(previewing.current) {previewing.current=false;latest()}
   },[selected])
   const row=(m:Message)=>{
     if(selected && m.seq>selected.message.seq) return null

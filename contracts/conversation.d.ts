@@ -91,7 +91,7 @@ export type ConversationEvent = { seq: number; kind: 'conversation.created'|'bra
 export type ConversationResult = Receipt
   | {kind:'work';items:WorkItem[]}
   | {kind:'files';items:{name:string;directory:boolean}[]}
-  | {kind:'hits';hits:{conversationId:string;messageId:string;excerpt:string}[]}
+  | {kind:'hits';hits:{conversationId:string;messageId:string;branchId:string;excerpt:string}[]}
   | { kind:'models'; models:{provider:string;model:string}[] }
   | { kind:'receipt'; receipt: Receipt | null }
   | { kind:'list'; conversations: Conversation[] }
