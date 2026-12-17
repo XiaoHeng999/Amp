@@ -72,6 +72,8 @@ try {
   assert.ok(db.prepare("SELECT count(*) n FROM task_events WHERE kind='tool.read'").get().n>=1)
   const proposed=db.prepare('SELECT content FROM snapshots WHERE id=(SELECT proposed_id FROM actions)').get()
   assert.equal(Buffer.from(proposed.content).toString('utf8'),readFileSync(file('cost.csv'),'utf8'))
+  await click('收起项目执行 · 1')
+  await click('展开项目执行 · 1')
   const before=count('model_calls')
   await input.fill('本轮草稿')
   for (const mode of ['studio','assistant','workbench']) {
