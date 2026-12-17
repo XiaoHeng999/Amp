@@ -1,3 +1,4 @@
+import { TextImport } from './TextImport'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { storage } from './preferences'
 import { Icon } from './Icon'
@@ -52,6 +53,7 @@ export function ChatComposer({initial,text,change,disabled,send,busy,stop}:Props
         if (!disabled && !e.repeat) void send()
       }}/>
     <div className="row">
+      <TextImport text={text} insert={value=>{change(value);input.current?.focus()}}/>
       <button className="quiet" aria-pressed={expanded} title="Ctrl + Shift + Enter" onClick={toggle}>{expanded?'收起':'展开'}</button>
       <select aria-label="发送快捷键" value={ctrl?'ctrl':'enter'} onChange={e=>{
         storage.setItem('amp.chat.shortcut',e.target.value);setCtrl(e.target.value==='ctrl')
