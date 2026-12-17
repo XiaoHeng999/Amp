@@ -1,3 +1,4 @@
+import { workItems } from '../src/conversations/work.js'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { completionPolicy } from '../src/conversations/completion.js'
@@ -290,4 +291,10 @@ await test('15.D03 atomic selected work checks dependencies, project sources and
   assert.equal(workScope(db,second.id)?.blocked,true)
   approveAction(db,w,String(db.prepare('SELECT id FROM actions').get()?.id),'owner')
   assert.equal(workScope(db,second.id)?.blocked,false)
+  const items=workItems(db,w,c.id)
+  assert.equal(items.length,2)
+  assert.equal(items.find(i=>i.taskId===first)?.reads,1)
+  assert.equal(items.find(i=>i.taskId===first)?.status,'completed')
+  assert.deepEqual(items,workItems(db,w,c.id))
+  assert.throws(()=>workItems(db,'elsewhere',c.id),/CONVERSATION_NOT_FOUND/)
 })

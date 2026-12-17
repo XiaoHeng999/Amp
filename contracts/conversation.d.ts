@@ -20,7 +20,12 @@ export interface Submit {
   intent: Intent
   parts: TextPart[]
 }
+export interface WorkItem {
+  taskId:string;turnId:string;planId:string;title:string;status:string;position:number
+  blocked:boolean;reads:number;calls:number;elapsedMs:number
+}
 export type ConversationRequest = Submit
+  | {version:1;command:'conversation.work';conversationId:string}
   | {version:1;command:'project.browse';folder:string}
   | {version:1;command:'turn.stop';conversationId:string;turnId:string}
   | {version:1;command:'conversation.edit';conversationId:string;change:{title:string}|{pinned:boolean}|{archived:boolean}}
@@ -65,6 +70,7 @@ export type ConversationEvent = { seq: number; kind: 'conversation.created'; con
   | { seq: number; kind: 'turn.accepted'; conversationId: string; turnId: string; messageId: string }
   | { seq:number; kind:'turn.started'|'model.started'|'message.delta'|'turn.finished'; conversationId:string; turnId:string; messageId:string; callId:string|null; offset:number|null; body:string|null }
 export type ConversationResult = Receipt
+  | {kind:'work';items:WorkItem[]}
   | {kind:'files';items:{name:string;directory:boolean}[]}
   | {kind:'hits';hits:{conversationId:string;messageId:string;excerpt:string}[]}
   | { kind:'models'; models:{provider:string;model:string}[] }

@@ -1,3 +1,4 @@
+import { workItems } from '../conversations/work.js'
 import { browse } from '../conversations/project.js'
 import { workspaceAllowed } from './http.js'
 import { realpathSync } from 'node:fs'
@@ -14,6 +15,7 @@ import { send } from './http.js'
 
 function dispatch(db:DatabaseSync, workspace:string, input:Exclude<ConversationRequest,{command:'project.browse'}>, models:ModelConfig[]): ConversationResult {
   switch (input.command) {
+    case 'conversation.work': return {kind:'work',items:workItems(db,workspace,input.conversationId)}
     case "turn.stop":
       stopChat(db,workspace,input.conversationId,input.turnId)
       return readSnapshot(db,workspace,input.conversationId,null,100)
