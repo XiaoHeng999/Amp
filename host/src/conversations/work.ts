@@ -34,7 +34,8 @@ export function workFacts(db:DatabaseSync,workspace:string,turnId:string) {
     LEFT JOIN plan_work w ON w.task_id=t.id
     WHERE l.workspace=? AND l.turn_id=? ORDER BY w.position`).all(workspace,turnId)
   return rows.map(r=>{
-    const delivered=db.prepare(`SELECT target,version,actual_id FROM artifacts WHERE task_id=? ORDER BY version DESC LIMIT 1`).get(String(r.id))
+    const delivered=db.prepare(`SELECT f.target,f.version,f.actual_id FROM file_checkpoints p JOIN artifacts f ON p.artifact_id=f.id
+      WHERE p.seq=(SELECT max(x.seq) FROM file_checkpoints x JOIN actions a ON x.action_id=a.id WHERE a.task_id=?)`).get(String(r.id))
     return {step:Number(r.position),status:String(r.status),approval:r.approval===null?null:String(r.approval),
       delivered:delivered?{path:String(delivered.target),version:Number(delivered.version),digest:String(delivered.actual_id)}:null}
   })

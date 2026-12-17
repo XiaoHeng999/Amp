@@ -21,25 +21,36 @@ export function confirmRestore(db:DatabaseSync,workspace:string,action:Action,gr
   const result=currentFile(workspace,group)
   const actual=verified(db,action.proposed.id)
   const bytes=actual.bytes
-  if(result.id!==actual.id || !bytes) throw new Error('RESULT_UNKNOWN')
+  if(result.id!==actual.id) throw new Error('RESULT_UNKNOWN')
   transaction(db,()=>{
     const id=action.id
     const item=db.prepare("UPDATE restore_items SET status='completed' WHERE action_id=? AND status='intent' RETURNING source").get(id)
     if(!item) throw new Error('RESULT_UNKNOWN')
-    db.prepare("UPDATE actions SET status='completed',result='verified_restore' WHERE id=?").run(id)
+    db.prepare("UPDATE actions SET status='completed',result=? WHERE id=?").run(bytes?'verified_restore':'verified_removal',id)
     db.prepare("UPDATE runs SET status='completed',ended_at=?,result='verified_restore' WHERE id=?").run(new Date().toISOString(),action.runId)
     db.prepare("UPDATE steps SET status='completed',checkpoint='verified_restore' WHERE id=?").run(action.stepId)
     db.prepare("UPDATE tasks SET version=version+1 WHERE id=?").run(action.taskId)
-    const artifact=registerArtifact(db,action,bytes)
-    recordCheckpoint(db,action,artifact.id,String(item.source))
+    const artifact=bytes?registerArtifact(db,action,bytes):null
+    recordCheckpoint(db,action,artifact?.id??null,String(item.source))
     appendTaskEvent(db,action.taskId,'restore.completed','已复读核实恢复 '+action.target+' · '+id)
     db.prepare('DELETE FROM target_locks WHERE action_id=?').run(id)
   })
 }
 
 function replace(workspace:string,db:DatabaseSync,actor:string,group:Chain,action:Action) {
-  const {path,after}=guard(db,workspace,actor,group,action.id)
-  if(!after.bytes) throw new Error('DELETE_DISABLED')
+  const {path,after,before}=guard(db,workspace,actor,group,action.id)
+  if(after.kind==='missing') {
+    if(!before.bytes||!verified(db,action.original.id).bytes) throw new Error('MISSING_SNAPSHOT')
+    guard(db,workspace,actor,group,action.id)
+    unlinkSync(path)
+    return
+  }
+  if(!after.bytes) throw new Error('MISSING_SNAPSHOT')
+  if(before.kind==='missing') {
+    const fd=openSync(path,'wx',0o600)
+    try {writeFileSync(fd,after.bytes);fsyncSync(fd)} finally {closeSync(fd)}
+    return
+  }
   const temp=join(dirname(path),'.amp-'+randomUUID()+'.tmp')
   const fd=openSync(temp,'wx',lstatSync(path).mode&0o777)
   try {

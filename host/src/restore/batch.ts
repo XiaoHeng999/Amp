@@ -22,7 +22,6 @@ export function preview(db:DatabaseSync,workspace:string,actor:string,taskId:str
       const result=reverseDiff(db,group)
       diff=result.diff;before=result.before;after=result.after
       const selection=bind(db,workspace,actor,group)
-      if(selection.delete) throw new Error('DELETE_DISABLED')
       allowed.set(source,selection)
     } catch(error) {reason=error instanceof Error?error.message:'UNAVAILABLE'}
     return {source,target:String(row.target),steps:group.steps,from:String(row.proposed_id),to:String(group.earliest.original_id),

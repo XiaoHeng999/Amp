@@ -115,3 +115,27 @@ await test('15.G04 restore appends V3, redo V4, receipt is immutable and single-
   assert.deepEqual(listArtifacts(db,task).map(a=>artifactBytes(db,a).toString()),['v2','v1','v2','v1'])
   assert.equal(readFileSync(join(dir,'a.txt'),'utf8'),'v2')
 })
+
+import {existsSync} from 'node:fs'
+await test('15.G05 distinguish missing and empty, require deletion confirmation and allow recreation',t=>{
+  const {dir,task,write,db}=setup(t)
+  const path=join(dir,'a.txt')
+  const created=write('')
+  const ticket=preview(db,dir,'alice',task)
+  assert.equal(ticket.items[0]?.before,0)
+  assert.equal(ticket.items[0]?.after,null)
+  assert.throws(()=>applyRestore(db,dir,'alice',ticket.id,[created.id]),/REQUEST_CONFLICT/)
+  assert.ok(existsSync(path))
+  assert.equal(applyRestore(db,dir,'alice',ticket.id,[created.id],[created.id])[0]?.status,'completed')
+  assert.ok(!existsSync(path))
+  const redo=preview(db,dir,'alice',task)
+  const item=redo.items[0]
+  assert.ok(item)
+  assert.equal(item.before,null)
+  assert.equal(item.after,0)
+  applyRestore(db,dir,'alice',redo.id,[item.source])
+  assert.equal(readFileSync(path).length,0)
+  const filled=write('content')
+  applyRestore(db,dir,'alice',preview(db,dir,'alice',task).id,[filled.id])
+  assert.equal(readFileSync(path).length,0)
+})
