@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
-import { spawnSync } from 'node:child_process'
+import { runProcess } from '../process.js'
+import { registerActiveModel } from '../../tasks/active-models.js'
 import type { DatabaseSync } from 'node:sqlite'
 import { captureOriginal, getSnapshot, saveBytes, type Snapshot } from '../../storage/snapshots.js'
 import { resolveWorkspaceTarget, writeWorkspaceFile } from '../../tools/file-tools.js'
@@ -86,14 +87,23 @@ export function executeCodingChangeSet(db: DatabaseSync, workspace: string, id: 
 export interface CodingTestRun { id: string; changeSetId: string; exitCode: number | null; stdout: string; stderr: string; failures: string[] }
 export interface CodingTestReport extends CodingTestRun { taskId: string; diff: string }
 
-export function runCodingProjectTests(db: DatabaseSync, workspace: string, changeSetId: string, config: { command: string; args: string[] }): CodingTestRun {
+export async function runCodingProjectTests(db: DatabaseSync, workspace: string, changeSetId: string, config: { command: string; args: string[]; signal?: AbortSignal }): Promise<CodingTestRun> {
   const set = getCodingChangeSet(db, workspace, changeSetId)
   if (!set) throw new Error('CHANGE_SET_NOT_FOUND')
   if (set.status !== 'completed' || set.files.some(file => file.status !== 'completed' || captureOriginal(db, workspace, file.target).id !== file.actual?.id)) throw new Error('PROJECT_VERSION_MISMATCH')
   if (!config.command || config.args.some(arg => typeof arg !== 'string')) throw new Error('INVALID_TEST_CONFIG')
-  const result = spawnSync(config.command, config.args, { cwd: workspace, shell: false, encoding: 'utf8', timeout: 30_000, maxBuffer: 1024 * 1024, env: { ...process.env, CI: '1' } })
-  const stdout = result.stdout ?? ''
-  const stderr = result.stderr ?? (result.error?.message ?? '')
+  const claim=db.prepare(`UPDATE steps SET checkpoint='testing' WHERE id=(SELECT step_id FROM runs WHERE id=? AND status='running')
+    AND status='running' AND coalesce(checkpoint,'')<>'testing'`).run(set.runId)
+  if(!claim.changes) throw new Error('RUN_NOT_ACTIVE')
+  const controller=new AbortController()
+  const unregister=registerActiveModel(db,set.taskId,()=>controller.abort())
+  const signal=config.signal?AbortSignal.any([config.signal,controller.signal]):controller.signal
+  const result=await runProcess(config.command,config.args,{cwd:workspace,timeout:30000,env:{...process.env,CI:'1'},signal})
+    .catch((error:unknown)=>({status:null,stdout:'',stderr:'',error:error instanceof Error?error:new Error('TEST_FAILED')}))
+    .finally(unregister)
+  if(!db.prepare("SELECT 1 FROM runs WHERE id=? AND status='running'").get(set.runId)) throw new Error('RUN_NOT_ACTIVE')
+  const stdout=result.stdout
+  const stderr=[result.stderr,result.error?.message].filter(Boolean).join('\n')
   const failures = `${stdout}\n${stderr}`.split(/\r?\n/).map(line => line.trim()).filter(line => /^FAIL\b|^not ok\b/i.test(line))
   const run: CodingTestRun = { id: randomUUID(), changeSetId, exitCode: result.status, stdout, stderr, failures }
   db.prepare('INSERT INTO coding_test_runs (id, change_set_id, command, args_json, exit_code, stdout, stderr, failures_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)').run(run.id, changeSetId, config.command, JSON.stringify(config.args), run.exitCode, stdout, stderr, JSON.stringify(failures), new Date().toISOString())

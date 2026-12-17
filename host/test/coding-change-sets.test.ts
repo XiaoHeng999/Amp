@@ -22,7 +22,7 @@ await test('08.04 one change set retains original and proposed bytes for two fil
   } finally { db.close(); rmSync(dir, { recursive: true, force: true }) }
 })
 
-await test('08.06 project test saves exit code and failure item for its change set', () => {
+await test('08.06 project test saves exit code and failure item for its change set', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'amp-coding-'))
   const db = openDatabase(dir)
   try {
@@ -32,7 +32,7 @@ await test('08.06 project test saves exit code and failure item for its change s
     const set = createCodingChangeSet(db, dir, run.runId, [{ target: 'a.txt', proposed: Buffer.from('new') }])
     approveCodingChangeSet(db, dir, set.id, 'alice')
     executeCodingChangeSet(db, dir, set.id)
-    const result = runCodingProjectTests(db, dir, set.id, { command: process.execPath, args: ['-e', "console.error('FAIL sample'); process.exit(1)"] })
+    const result = await runCodingProjectTests(db, dir, set.id, { command: process.execPath, args: ['-e', "console.error('FAIL sample'); process.exit(1)"] })
     assert.equal(result.exitCode, 1)
     assert.deepEqual(result.failures, ['FAIL sample'])
     assert.equal(result.changeSetId, set.id)
@@ -61,4 +61,27 @@ await test('08.05 a second-file conflict preserves the first actual result', () 
     assert.equal(result.files[1]?.actual?.bytes?.toString(), 'other edit')
     assert.equal(result.status, 'conflict')
   } finally { db.close(); rmSync(dir, { recursive: true, force: true }) }
+})
+
+import {runProcess} from '../src/domains/process.js'
+import {existsSync} from 'node:fs'
+import {setTimeout as delay} from 'node:timers/promises'
+
+await test('15.E05 bounded output, timeout and cancellation of a real child tree',async t=>{
+  const dir=mkdtempSync(join(tmpdir(),'amp-process-'))
+  t.after(()=>rmSync(dir,{recursive:true,force:true}))
+  const run=(script:string,timeout:number,signal?:AbortSignal)=>runProcess(process.execPath,['-e',script],{cwd:dir,timeout,signal})
+  assert.equal((await run('setInterval(()=>{},1000)',50)).error?.message,'TIMEOUT')
+  const flood=await run("process.stdout.write('a'.repeat(2000000))",3000)
+  assert.equal(flood.error?.message,'OUTPUT_LIMIT')
+  assert.equal(flood.stdout.length,1048576)
+  const controller=new AbortController()
+  const child="require('fs').writeFileSync('ready',''); setTimeout(()=>require('fs').writeFileSync('late',''),350)"
+  const running=run(`require('child_process').spawn(process.execPath,['-e',${JSON.stringify(child)}]);setInterval(()=>{},1000)`,5000,controller.signal)
+  for(let i=0;i<150&&!existsSync(join(dir,'ready'));i++) await delay(20)
+  assert.ok(existsSync(join(dir,'ready')))
+  controller.abort()
+  assert.equal((await running).error?.message,'CANCELLED')
+  await delay(450)
+  assert.equal(existsSync(join(dir,'late')),false)
 })

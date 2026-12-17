@@ -47,7 +47,7 @@ try {
     const set = createCodingChangeSet(db, dir, run.runId, [{ target: 'a.txt', proposed: Buffer.from('new') }])
     approveCodingChangeSet(db, dir, set.id, 'alice')
     executeCodingChangeSet(db, dir, set.id)
-    report = runCodingProjectTests(db, dir, set.id, { command: process.execPath, args: ['-e', "console.error('FAIL sample'); process.exit(1)"] })
+    report = await runCodingProjectTests(db, dir, set.id, { command: process.execPath, args: ['-e', "console.error('FAIL sample'); process.exit(1)"] })
     assert.equal(db.prepare('SELECT checkpoint FROM steps WHERE task_id = ?').get(taskId)?.checkpoint, 'test_needs_fix')
     if (!process.argv.includes('--core-only')) {
       writeFileSync(join(dir, 'sample.kicad_pro'), '{}')
