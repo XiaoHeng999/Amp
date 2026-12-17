@@ -245,7 +245,7 @@ function Thread({workspace,id,branch,slot,available,target,work,revision,insert}
   return <>
     <ChatLog workspace={workspace} id={id} snapshot={snapshot} target={target}/>
     {running && <small role="status">正在回答…</small>}
-    {snapshot && <ChatQueue workspace={workspace} snapshot={snapshot} reload={reload}/>}
+    {snapshot && <ChatQueue draft={value=>insert.current?.(value,false)} workspace={workspace} snapshot={snapshot} reload={reload}/>}
     <span className="visually-hidden" role="status">{turn?.outcome==="answered"?"回答已完成":turn?.question?"请选择引用版本":""}</span>
     {turn?.status==='interrupted' && <p role="status">上次对话中断，未自动重发。</p>}
     {turn?.status==='failed' && <p role="alert">回答失败，{turn.outcome==='SOURCE_UNAVAILABLE'?'请检查文件是否存在、为 UTF-8 文本且未超过 32 KiB。':turn.outcome}</p>}

@@ -204,4 +204,21 @@ export function migrateConversations(db: DatabaseSync): void {
       INSERT INTO schema_migrations(version) VALUES(47);
     `)
   }
+  if (!db.prepare('SELECT 1 FROM schema_migrations WHERE version=48').get()) {
+    db.exec(`
+      CREATE TRIGGER pause_followup AFTER UPDATE OF status ON turns
+      WHEN NEW.status IN ('cancelled','failed','interrupted') AND NEW.outcome IS NOT 'WITHDRAWN'
+      BEGIN UPDATE turn_queue SET hold='dependency' WHERE predecessor=NEW.id; END;
+      CREATE TRIGGER pause_old_branch AFTER UPDATE OF label ON branches WHEN OLD.label<>NEW.label
+      BEGIN UPDATE turn_queue SET hold='branch' WHERE turn_id IN
+        (SELECT id FROM turns WHERE status='queued' AND branch_id=NEW.id); END;
+      CREATE TRIGGER pause_rejected AFTER UPDATE OF status ON actions
+      WHEN NEW.status IN ('rejected','expired','conflict','verify')
+      BEGIN UPDATE turn_queue SET hold='proposal' WHERE turn_id IN
+        (SELECT id FROM turns WHERE status='queued' AND conversation_id IN
+          (SELECT conversation_id FROM turn_tasks WHERE task_id=NEW.task_id
+           UNION SELECT conversation_id FROM conversation_sources WHERE task_id=NEW.task_id)); END;
+      INSERT INTO schema_migrations(version) VALUES(48);
+    `)
+  }
 }

@@ -401,3 +401,12 @@ await test('15.E02 queue changes serialize against claims and repair history',t=
   finishAnswer(db,a,completionPolicy({stopReason:'stop',content:[{type:'text',text:'answer'}]}))
   assert.match(JSON.stringify(chatHistory(db,w,startAnswer(db,turnId),config)),/answer/)
 })
+
+await test('15.E03 cancelled predecessor requires explicit confirmation',t=>{
+  const s=setup(t),{db,w,c,turnId}=s
+  const next=enqueue(s,'next')
+  finishAnswer(db,startAnswer(db,turnId),{status:'cancelled',outcome:'CANCELLED',text:''})
+  assert.throws(()=>startAnswer(db,next),/QUEUE_BLOCKED/)
+  changeQueue(db,w,{version:1,command:'queue.change',op:'confirm',turnId:next,conversationId:c.id,revision:2})
+  assert.equal(startAnswer(db,next).turnId,next)
+})
