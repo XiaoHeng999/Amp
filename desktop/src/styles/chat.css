@@ -33,3 +33,8 @@
 .chat-code .hljs-keyword,.chat-code .hljs-title {color:var(--accent)}
 .chat-code .hljs-string {color:var(--good)}
 .chat-code .hljs-comment {color:var(--muted)}
+.chat-composer {border:1px solid var(--control);border-radius:16px;padding:10px;background:var(--panel)}
+.chat-composer:focus-within {outline:2px solid var(--focus);outline-offset:2px}
+.chat-composer textarea {resize:none;max-height:35vh;border:0;outline:none;padding:6px;display:block}
+.chat-composer select {font-size:12px;color:var(--muted);padding:6px}
+.chat-composer .row {gap:6px}
