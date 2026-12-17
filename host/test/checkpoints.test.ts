@@ -1,3 +1,4 @@
+import {deliveries} from '../src/conversations/branches.js'
 import {test,type TestContext} from 'node:test'
 import assert from 'node:assert/strict'
 import {mkdtempSync,rmSync,writeFileSync} from 'node:fs'
@@ -120,7 +121,15 @@ import {existsSync} from 'node:fs'
 await test('15.G05 distinguish missing and empty, require deletion confirmation and allow recreation',t=>{
   const {dir,task,write,db}=setup(t)
   const path=join(dir,'a.txt')
+  const c=writeConversation(db,dir,{command:'conversation.create',version:1,title:'project',requestId:'c'})
+  assert.ok(c.kind==='created')
+  const r=writeConversation(db,dir,{version:1,command:'turn.submit',intent:'chat',requestId:'q',parts:[{kind:'text',text:'deliver'}],
+    branchId:c.conversation.branchId,conversationId:c.conversation.id,revision:0,expectedHead:null})
+  assert.ok(r.kind==='accepted')
+  db.prepare("INSERT INTO turn_tasks VALUES(?,?,?,?,'created')").run(dir,c.conversation.id,r.accepted.turnId,task)
   const created=write('')
+  db.prepare('INSERT INTO branch_baselines VALUES(?,1,1)').run(c.conversation.branchId)
+  const history=()=>deliveries(db,c.conversation,dir)[0]
   const ticket=preview(db,dir,'alice',task)
   assert.equal(ticket.items[0]?.before,0)
   assert.equal(ticket.items[0]?.after,null)
@@ -128,12 +137,15 @@ await test('15.G05 distinguish missing and empty, require deletion confirmation 
   assert.ok(existsSync(path))
   assert.equal(applyRestore(db,dir,'alice',ticket.id,[created.id],[created.id])[0]?.status,'completed')
   assert.ok(!existsSync(path))
+  assert.equal(history()?.previous,1)
+  assert.equal(history()?.version,0)
   const redo=preview(db,dir,'alice',task)
   const item=redo.items[0]
   assert.ok(item)
   assert.equal(item.before,null)
   assert.equal(item.after,0)
   applyRestore(db,dir,'alice',redo.id,[item.source])
+  assert.equal(history()?.version,2)
   assert.equal(readFileSync(path).length,0)
   const filled=write('content')
   applyRestore(db,dir,'alice',preview(db,dir,'alice',task).id,[filled.id])

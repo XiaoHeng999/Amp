@@ -48,7 +48,7 @@ export function fork(db:DatabaseSync,c:Conversation,origin:string,head:string|nu
   db.prepare('INSERT INTO branches(id,conversation_id,label,head_message_id) VALUES(?,?,?,?)').run(id,c.id,id,head)
   db.prepare('INSERT INTO branch_origins VALUES(?,?,?,?)').run(id,c.branchId,origin,operation)
   for(const branch of [c.branchId,id]) {
-    db.prepare('INSERT OR IGNORE INTO branch_baselines SELECT ?,coalesce(max(rowid),0) FROM artifacts').run(branch)
+    db.prepare('INSERT OR IGNORE INTO branch_baselines SELECT ?,coalesce(max(rowid),0),(SELECT coalesce(max(seq),0) FROM file_checkpoints) FROM artifacts').run(branch)
   }
   activate(db,c,id)
   return id
@@ -80,19 +80,21 @@ export function assertBranchCommand(db:DatabaseSync,workspace:string,input:{bran
 
 // Compare recorded deliveries only. Browsing never opens a project path.
 export function deliveries(db:DatabaseSync,c:Conversation,workspace:string) {
-  const base=db.prepare('SELECT artifact_cursor FROM branch_baselines WHERE branch_id=?').get(c.branchId)
+  const base=db.prepare('SELECT checkpoint_cursor FROM branch_baselines WHERE branch_id=?').get(c.branchId)
   if(!base) return []
   return db.prepare(`WITH relevant AS (
       SELECT a.target FROM artifacts a JOIN branch_tasks l ON a.task_id=l.task_id
       JOIN branches b ON b.id=l.branch_id WHERE b.conversation_id=?
     ), ranked AS (
-      SELECT a.*,a.rowid n FROM artifacts a JOIN tasks t ON a.task_id=t.id
+      SELECT a.target,coalesce(f.version,0) version,coalesce(f.actual_id,a.proposed_id) actual_id,p.seq n
+      FROM file_checkpoints p JOIN actions a ON a.id=p.action_id JOIN tasks t ON a.task_id=t.id
+      LEFT JOIN artifacts f ON p.artifact_id=f.id
       WHERE t.workspace=? AND a.target IN (SELECT target FROM relevant)
     )
     SELECT now.target,now.version,now.actual_id,old.version previous,old.actual_id original
     FROM ranked now LEFT JOIN ranked old ON old.n=(SELECT max(n) FROM ranked WHERE target=now.target AND n<=?)
     WHERE now.n=(SELECT max(n) FROM ranked WHERE target=now.target) ORDER BY now.n DESC`)
-    .all(c.id,workspace,Number(base.artifact_cursor)).map(r=>({
+    .all(c.id,workspace,Number(base.checkpoint_cursor)).map(r=>({
       path:String(r.target),version:Number(r.version),digest:String(r.actual_id),
       previous:r.previous===null?null:Number(r.previous),original:r.original===null?null:String(r.original)
     }))

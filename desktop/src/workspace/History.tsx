@@ -61,7 +61,7 @@ export function History({focus,submit,available,workspace,snapshot,selected,clos
       <summary>{changes.length?'分支基线后有 '+changes.length+' 份成果变化':'查看分支来源成果'}</summary>
       <small>仅比较 Amp 交付记录，外部修改需另行核对。版本号按任务计算。</small>
       {deliveries.map(d=><div key={d.path}>
-        <b>{d.path}</b> · {d.previous===null?'新增':'V'+d.previous+' '+d.original?.slice(0,8)} → V{d.version} {d.digest.slice(0,8)}
+        <b>{d.path}</b> · {d.previous===null?'基线无记录':d.previous===0?'已移除':'V'+d.previous+' '+d.original?.slice(0,8)} → {d.version===0?'已移除':'V'+d.version+' '+d.digest.slice(0,8)}
       </div>)}
     </details>}
     {editing && <div className="stack">

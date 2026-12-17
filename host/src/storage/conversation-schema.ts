@@ -362,4 +362,13 @@ export function migrateConversations(db: DatabaseSync): void {
       INSERT INTO schema_migrations(version) VALUES(58);
     `)
   }
+  if (!db.prepare('SELECT 1 FROM schema_migrations WHERE version=59').get()) {
+    db.exec(`
+      ALTER TABLE branch_baselines ADD COLUMN checkpoint_cursor INTEGER NOT NULL DEFAULT 0;
+      UPDATE branch_baselines SET checkpoint_cursor=coalesce((
+        SELECT max(p.seq) FROM file_checkpoints p JOIN artifacts f ON f.id=p.artifact_id
+        WHERE f.rowid<=branch_baselines.artifact_cursor),0);
+      INSERT INTO schema_migrations(version) VALUES(59);
+    `)
+  }
 }
