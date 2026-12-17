@@ -1,8 +1,5 @@
 import { Agent, type StreamFn } from '@earendil-works/pi-agent-core'
-import { createModels } from '@earendil-works/pi-ai'
-import { openaiProvider } from '@earendil-works/pi-ai/providers/openai'
-import { deepseekProvider } from '@earendil-works/pi-ai/providers/deepseek'
-import { anthropicProvider } from '@earendil-works/pi-ai/providers/anthropic'
+import { configuredModels } from './pi-models.js'
 import type { DatabaseSync } from 'node:sqlite'
 import { resolveModelCredential, type ModelConfig } from './config.js'
 import { piReadTool, piProposeTool } from './pi-tools.js'
@@ -13,10 +10,7 @@ import { appendTaskEvent } from './storage/task-events.js'
 import { registerActiveModel } from './tasks/active-models.js'
 
 export async function runPi(db: DatabaseSync, workspace: string, taskId: string, runId: string, approver: string, config: ModelConfig, injectedStream?: StreamFn, fallback?: ModelConfig): Promise<{ status: 'waiting' | 'failed' | 'cancelled'; actionId?: string; reason?: string }> {
-  const models = createModels()
-  const provider = (name: ModelConfig['provider']) => name === 'openai' ? openaiProvider() : name === 'anthropic' ? anthropicProvider() : deepseekProvider()
-  models.setProvider(provider(config.provider))
-  if (fallback && fallback.provider !== config.provider) models.setProvider(provider(fallback.provider))
+  const models = configuredModels(config,fallback)
   const model = models.getModel(config.provider, config.model)
   if (!model) throw new Error('MODEL_NOT_FOUND')
   const credential = resolveModelCredential(config)

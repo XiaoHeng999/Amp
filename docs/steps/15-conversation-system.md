@@ -65,7 +65,7 @@ A 阶段只接收到 queued。当前入口为 `window.amp.conversation(workspace
 
 | 工单 | 前置 | 实施位置与动作 | 测试操作与通过条件 |
 |---|---|---|---|
-| [ ] B01 | A04、A06 | 拆分 Pi 调用层与文件执行器，新增 chat 策略和独立取消句柄 | 问定义，调用记录有 turnId、无 runId，Task、Action、Artifact 数量不变 |
+| [x] B01 | A04、A06 | 拆分 Pi 调用层与文件执行器，新增 chat 策略和独立取消句柄 | 问定义，调用记录有 turnId、无 runId，Task、Action、Artifact 数量不变 |
 | [ ] B02 | B01 | 建立 completionPolicy 与终稿判定，区分文本、交付及中断 | 非空正常回答为 answered。无提案的必交付任务仍失败。空白、截断及只有工具旁白不能成功 |
 | [ ] B03 | B02 | model-budget 与模型计量按实际调用落库 | 最后允许的一次正常回答成功，下一次超预算不调用；失败、重试、切模型均可独立核对 |
 | [ ] B04 | B02、A07 | 绑定 messageId、callId 和 offset 写入增量与终稿 | 用多字节片段、乱序、重复片段测试，终稿只出现一次。备用模型不拼接前一回答 |
