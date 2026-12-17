@@ -23,6 +23,7 @@ export function startAnswer(db:DatabaseSync,turnId:string): ActiveTurn {
       WHERE t.id=? AND t.status='queued' AND t.intent='chat' AND m.role='user'`).get(turnId)
     if (!row) throw new Error('TURN_NOT_QUEUED')
     const conversationId = String(row.conversation_id)
+    if (db.prepare("SELECT 1 FROM turns WHERE conversation_id=? AND status='running'").get(conversationId)) throw new Error('TURN_BUSY')
     const branchId = String(row.branch_id)
     const messageId = randomUUID()
     const turn = {conversationId,turnId,messageId,branchId}
@@ -31,7 +32,7 @@ export function startAnswer(db:DatabaseSync,turnId:string): ActiveTurn {
       VALUES(?,?,?,?,?,'assistant','streaming')`).run(messageId,conversationId,turnId,String(row.id),Number(row.seq)+1)
     db.prepare("INSERT INTO message_parts VALUES(?,0,'text','')").run(messageId)
     db.prepare(`UPDATE messages SET parent_id=? WHERE parent_id=? AND role='user'
-      AND turn_id IN (SELECT id FROM turns WHERE branch_id=? AND status='queued')`).run(messageId,String(row.id),branchId)
+      AND turn_id IN (SELECT id FROM turns WHERE branch_id=?)`).run(messageId,String(row.id),branchId)
     db.prepare('UPDATE branches SET head_message_id=?,revision=revision+1 WHERE id=? AND head_message_id=?').run(messageId,branchId,String(row.id))
     emit(db,turn,'turn.started','start:'+turnId)
     return turn

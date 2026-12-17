@@ -1,3 +1,4 @@
+import { ChatWorker } from "./conversations/worker.js"
 import { createServer } from 'node:http'
 import { readFileSync } from 'node:fs'
 import { loadPi } from './pi.js'
@@ -16,12 +17,13 @@ export async function startHost(config: HostConfig): Promise<{ url: string; clos
   const db = openDatabase(config.dataDir)
   recoverActions(db)
   recoverInterruptedRuns(db)
+  const chat = new ChatWorker(db)
   processOverdueTriggers(db, new Date().toISOString())
   const server = createServer((request, response) => {
     response.setHeader('Content-Type', 'application/json')
     response.setHeader('Cache-Control', 'no-store')
     if (request.url !== '/health') {
-      handleTaskApi(db, request, response, config.token, config.workspaceRoot, config.model, config.models, config.workspaces).then(handled => { if (!handled) response.writeHead(404).end('{}') }).catch((error: unknown) => {
+      handleTaskApi(db, request, response, config.token, config.workspaceRoot, config.model, config.models, config.workspaces, chat).then(handled => { if (!handled) response.writeHead(404).end('{}') }).catch((error: unknown) => {
         console.error('Task API error', error)
         if (!response.headersSent) response.writeHead(500).end(JSON.stringify({ code: 'INTERNAL_ERROR' }))
       })
@@ -39,7 +41,8 @@ export async function startHost(config: HostConfig): Promise<{ url: string; clos
   const address = server.address()
   if (!address || typeof address === 'string') throw new Error('Missing Host address')
   return { url: `http://127.0.0.1:${address.port}`, close: () => new Promise<void>((resolve, reject) => {
-    server.close(error => { db.close(); if (error) reject(error); else resolve() })
+    const drained = chat.close()
+    server.close(error => { void drained.then(() => { db.close(); if (error) reject(error); else resolve() },reject) })
     server.closeAllConnections()
   }) }
 }

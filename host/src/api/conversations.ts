@@ -1,3 +1,4 @@
+import type { ChatWorker } from "../conversations/worker.js"
 import type { ModelConfig } from '../config.js'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { DatabaseSync } from 'node:sqlite'
@@ -25,7 +26,7 @@ function dispatch(db:DatabaseSync, workspace:string, input:ConversationRequest, 
   }
 }
 
-export async function handleConversation(db:DatabaseSync, workspace:string, request:IncomingMessage, response:ServerResponse, models:ModelConfig[]): Promise<boolean> {
+export async function handleConversation(db:DatabaseSync, workspace:string, request:IncomingMessage, response:ServerResponse, models:ModelConfig[],chat?:ChatWorker): Promise<boolean> {
   if (request.method !== 'POST') { send(response,405,{code:'METHOD_NOT_ALLOWED'}); return true }
   let command: ConversationRequest
   try {
@@ -38,7 +39,9 @@ export async function handleConversation(db:DatabaseSync, workspace:string, requ
     command = parseConversationRequest(JSON.parse(body))
   } catch { send(response,400,{code:'INVALID_REQUEST'}); return true }
   try {
-    send(response,200,dispatch(db,workspace,command,models))
+    const result = dispatch(db,workspace,command,models)
+    send(response,200,result)
+    if (result.kind==="accepted" && models[0]) chat?.schedule(workspace,result.accepted.conversationId,models[0])
   } catch (error) {
     if (!(error instanceof Error)) throw error
     const code = error.message
