@@ -1,7 +1,7 @@
 import { useChatDraft, useDraftWindow } from '../session/useChatDraft'
 import { ChatComposer } from './ChatComposer'
 import { useChatSend } from '../session/useChatSend'
-import { MessageRow } from './MessageList'
+import { ChatLog, type Location } from './ChatLog'
 import { useEffect, useRef, useState } from 'react'
 import type { Conversation, ConversationRequest, Submit } from '../../../contracts/conversation'
 import { Icon } from './Icon'
@@ -25,7 +25,9 @@ function ChatDialog({workspace,taskId,slot,close}:Scope & {slot:number;close:()=
   const dialog = useRef<HTMLDialogElement>(null)
   const [list,setList] = useState<Conversation[]>([])
   const [model,setModel] = useState<string>()
-  const [id,select] = useState('')
+  const [target,navigate] = useState<Location>({id:''})
+  const {id}=target
+  const select=(value:string)=>navigate({id:value})
   const [creating,setCreating] = useState(false)
   const [error,setError] = useState('')
   const [query,search] = useState('')
@@ -104,23 +106,18 @@ function ChatDialog({workspace,taskId,slot,close}:Scope & {slot:number;close:()=
     {error && <p role="alert">{error}</p>}
     {model!==undefined && <small>{model ? model+' · 纯文字问答，不执行文件操作' :
       '未配置模型，可查看历史并保留草稿。请设置 AMP_DESKTOP_LIVE=deepseek 和 DEEPSEEK_API_KEY 后重启。'}</small>}
-    {current ? <Thread key={current.branchId} branch={current.branchId} slot={slot} workspace={workspace} id={id} available={!!model}/> :
+    {current ? <Thread target={target} key={current.branchId} branch={current.branchId} slot={slot} workspace={workspace} id={id} available={!!model}/> :
       <p>{model===undefined?'正在连接…':'新建对话，写下你的第一个问题。'}</p>}
     </div>
   </dialog>
 }
 
-function Thread({workspace,id,branch,slot,available}:{branch:string;slot:number;workspace:string;id:string;available:boolean}) {
+function Thread({workspace,id,branch,slot,available,target}:{target:Location;branch:string;slot:number;workspace:string;id:string;available:boolean}) {
   const key='amp.drafts.'+JSON.stringify([workspace,id,branch,'chat',slot])
   const legacy=slot===0?'amp.chat.draft.'+JSON.stringify([workspace,id]):key+'.legacy'
   const {text,update,initial,volatile}=useChatDraft(key,legacy)
   const {snapshot,error,reload} = useConversation(workspace,id)
-  const {pending,submit,checking,unconfirmed,discard} = useChatSend(workspace,key,()=>{follow.current=true;reload()})
-  const log = useRef<HTMLDivElement>(null)
-  const follow = useRef(true)
-  useEffect(()=>{
-    if (follow.current && log.current) log.current.scrollTop=log.current.scrollHeight
-  },[snapshot])
+  const {pending,submit,checking,unconfirmed,discard} = useChatSend(workspace,key,reload)
   const turn = snapshot?.turns.at(-1)
   const busy = turn?.status==='running'||turn?.status==='queued'
   const [selection,setSelection] = useState<Submit['replyTo']>()
@@ -136,13 +133,7 @@ function Thread({workspace,id,branch,slot,available}:{branch:string;slot:number;
     await sent
   }
   return <>
-    <div className="chat-log stack" ref={log} onScroll={e=>{
-      const el=e.currentTarget
-      follow.current=el.scrollHeight-el.scrollTop-el.clientHeight<40
-    }}>
-      {snapshot?.hasMore && <small>仅展示最近 100 条消息</small>}
-      {snapshot?.messages.map(m=><MessageRow key={m.id} message={m}/>)}
-    </div>
+    <ChatLog workspace={workspace} id={id} snapshot={snapshot} target={target}/>
     {busy && <small role="status">正在回答…</small>}
     {turn?.status==='interrupted' && <p role="status">上次对话中断，未自动重发。</p>}
     {turn?.status==='failed' && <p role="alert">回答失败，{turn.outcome}</p>}
