@@ -105,6 +105,10 @@ function conversationEvent(value: unknown): ConversationEvent {
 function conversationResult(value: unknown): ConversationResult {
   if (!record(value)) return invalid()
   const {kind,hasMore} = value
+  if (kind==='models' && Array.isArray(value.models)) return {kind,models:value.models.map((model:unknown)=>{
+    if (!record(model) || typeof model.provider!=='string' || typeof model.model!=='string') return invalid()
+    return {provider:model.provider,model:model.model}
+  })}
   if (kind === 'created' || kind === 'accepted') return receipt(value)
   if (kind === 'receipt') return {kind,receipt:value.receipt === null ? null : receipt(value.receipt)}
   if (kind === 'list' && Array.isArray(value.conversations)) return {kind,conversations:value.conversations.map(conversation)}

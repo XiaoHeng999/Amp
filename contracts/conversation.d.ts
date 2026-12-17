@@ -16,6 +16,7 @@ export interface Submit {
   parts: TextPart[]
 }
 export type ConversationRequest = Submit
+  | { version:1; command:'conversation.models' }
   | { version: 1; command: 'conversation.create'; requestId: string; title: string }
   | { version: 1; command: 'conversation.continue'; requestId: string; taskId: string }
   | { version: 1; command: 'conversation.list' }
@@ -54,6 +55,7 @@ export type ConversationEvent = { seq: number; kind: 'conversation.created'; con
   | { seq: number; kind: 'turn.accepted'; conversationId: string; turnId: string; messageId: string }
   | { seq:number; kind:'turn.started'|'model.started'|'message.delta'|'turn.finished'; conversationId:string; turnId:string; messageId:string; callId:string|null; offset:number|null; body:string|null }
 export type ConversationResult = Receipt
+  | { kind:'models'; models:{provider:string;model:string}[] }
   | { kind:'receipt'; receipt: Receipt | null }
   | { kind:'list'; conversations: Conversation[] }
   | { kind:'snapshot'; conversation: Conversation; cursor: number; messages: Message[]; turns: Turn[]; hasMore: boolean }

@@ -22,7 +22,7 @@ export function parseConversationRequest(value: unknown): ConversationRequest {
   if (!record(value) || value.version !== 1 || 'role' in value) throw new Error('INVALID_REQUEST')
   const {command,requestId,title,taskId,conversationId,branchId,expectedHead,revision,parts,after,before,limit} = value
   const version = 1
-  if (command === 'conversation.list') return {version,command}
+  if (command === 'conversation.models' || command === 'conversation.list') return {version,command}
   if (command === 'conversation.events' && id(conversationId) && count(after) && page(limit)) return {version,command,conversationId,after,limit}
   if (command === 'conversation.snapshot' && id(conversationId) && (before === null || count(before)) && page(limit)) return {version,command,conversationId,before,limit}
   if (!id(requestId)) throw new Error('INVALID_REQUEST')

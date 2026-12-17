@@ -135,3 +135,21 @@ await test('15.B06 ask before selecting a report and consume the scoped choice o
   assert.ok(String(history.at(-1)?.content).includes(q.options[0].digest))
   assert.ok(!JSON.stringify(history).includes('private'))
 })
+
+import { startHost } from '../src/server.js'
+
+await test('15.B07 unconfigured Host keeps history accessible without accepting a charge',async t=>{
+  const dataDir = mkdtempSync(join(tmpdir(),'amp-offline-'))
+  const host = await startHost({port:0,dataDir})
+  t.after(async()=>{await host.close();rmSync(dataDir,{recursive:true,force:true})})
+  const post = (command:string,args={})=>fetch(host.url+'/conversations',{method:'POST',
+    headers:{'x-amp-workspace':'test','Content-Type':'application/json'},body:JSON.stringify({version:1,command,...args})})
+  assert.deepEqual(await (await post('conversation.models')).json(),{kind:'models',models:[]})
+  const {conversation} = await (await post('conversation.create',{requestId:'c',title:'chat'})).json() as {conversation:{id:string;branchId:string}}
+  const response = await post('turn.submit',{conversationId:conversation.id,branchId:conversation.branchId,
+    expectedHead:null,revision:0,requestId:'q',intent:'chat',parts:[{kind:'text',text:'test'}]})
+  assert.equal(response.status,422)
+  assert.deepEqual(await response.json(),{code:'MODEL_NOT_CONFIGURED'})
+  assert.deepEqual(await (await post('conversation.receipt',{requestId:'q'})).json(),{kind:'receipt',receipt:null})
+  assert.equal((await post('conversation.snapshot',{conversationId:conversation.id,before:null,limit:10})).status,200)
+})
