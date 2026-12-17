@@ -1,3 +1,4 @@
+import { modelQuestion,resumeModel } from '../tasks/answer-model.js'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { DatabaseSync } from 'node:sqlite'
 import { createTask, getTask, TaskConflictError } from '../tasks/task-service.js'
@@ -35,7 +36,15 @@ export async function handleCommand(db: DatabaseSync, request: IncomingMessage, 
         workspaceAllowed(workspace, workspaceRoot), modelConfig, modelCandidates)
       send(response, 200, result)
     } else if (input.command === 'task.reply' && 'questionId' in input && typeof input.questionId === 'string' && 'answer' in input && typeof input.answer === 'string' && input.answer.length <= 10000) {
+      const resume=modelQuestion(db,workspace,input.questionId)
+      const actor=taskHeader(request,'x-amp-user')
+      if (resume && (!actor || !modelConfig || !workspaceAllowed(workspace,workspaceRoot))) throw new Error('WORKSPACE_NOT_ALLOWED')
       const run = replyToQuestion(db, workspace, input.requestId, input.questionId, input.answer)
+      if (resume && actor && modelConfig) {
+        send(response,200,run)
+        await resumeModel(db,workspace,input.requestId,modelConfig,actor)
+        return true
+      }
       if (db.prepare('SELECT status FROM runs WHERE id = ?').get(run.runId)?.status === 'running') finishRun(db, workspace, run.runId)
       send(response, 200, run)
     } else if (input.command === 'task.cancel' && 'taskId' in input && typeof input.taskId === 'string') {

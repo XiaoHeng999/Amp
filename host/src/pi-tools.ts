@@ -54,3 +54,18 @@ export function piReadTool(db: DatabaseSync, workspace: string, taskId: string, 
     },
   }
 }
+
+import { waitForQuestion } from './tasks/resume-service.js'
+export function piQuestionTool(db:DatabaseSync,workspace:string,runId:string):AgentTool {
+  return {
+    name:'ask_user',label:'Ask user',description:'Pause when an essential detail is missing. Ask one precise question.',
+    parameters:{type:'object',properties:{question:{type:'string'}},required:['question'],additionalProperties:false},
+    execute(_id,params) {
+      const question=argument(params,'question').trim()
+      if (!question || question.length>1000) throw new Error('INVALID_QUESTION')
+      const details=waitForQuestion(db,workspace,runId,question)
+      return Promise.resolve({content:[{type:'text' as const,text:'Paused for clarification'}],details,terminate:true})
+    },
+    replay:'never',executionMode:'sequential'
+  }
+}

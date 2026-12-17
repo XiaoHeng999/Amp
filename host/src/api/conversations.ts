@@ -1,3 +1,4 @@
+import { modelQuestion,resumeModel } from '../tasks/answer-model.js'
 import { workItems } from '../conversations/work.js'
 import { browse } from '../conversations/project.js'
 import { workspaceAllowed } from './http.js'
@@ -11,7 +12,7 @@ import { readReceipt, writeConversation } from '../conversations/commands.js'
 import { eventsAfter, readSnapshot } from '../conversations/queries.js'
 import { listConversations } from '../conversations/store.js'
 import { parseConversationRequest } from '../conversations/protocol.js'
-import { send } from './http.js'
+import { send,taskHeader } from './http.js'
 
 function dispatch(db:DatabaseSync, workspace:string, input:Exclude<ConversationRequest,{command:'project.browse'}>, models:ModelConfig[]): ConversationResult {
   switch (input.command) {
@@ -72,9 +73,16 @@ export async function handleConversation(db:DatabaseSync, workspace:string, requ
         return true
       }
     }
+    const actor=taskHeader(request,'x-amp-user')
+    const resume=command.command==='turn.submit' && command.taskQuestion && modelQuestion(db,workspace,command.taskQuestion)
+    if (resume && (!models[0] || !actor)) {send(response,422,{code:'MODEL_NOT_CONFIGURED'});return true}
     const result = dispatch(db,workspace,command,models)
     send(response,200,result)
-    if (result.kind==="accepted" && models[0]) chat?.schedule(workspace,result.accepted.conversationId,models[0])
+    if (result.kind==='accepted' && resume && actor && models[0]) {
+      await resumeModel(db,workspace,'turn:'+result.accepted.turnId,models[0],actor)
+      return true
+    }
+    if (result.kind==="accepted"  && models[0]) chat?.schedule(workspace,result.accepted.conversationId,models[0])
   } catch (error) {
     if (!(error instanceof Error)) throw error
     const code = error.message
