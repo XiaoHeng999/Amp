@@ -32,7 +32,7 @@ export interface QueueChange {
 export type ConversationRequest = Submit | QueueChange
   | {version:1;command:'conversation.work';conversationId:string}
   | {version:1;command:'project.browse';folder:string}
-  | {version:1;command:'turn.stop';conversationId:string;turnId:string}
+  | {version:1;command:'turn.stop'|'turn.cancel';conversationId:string;turnId:string}
   | {version:1;command:'conversation.edit';conversationId:string;change:{title:string}|{pinned:boolean}|{archived:boolean}}
   | {version:1;command:'conversation.search';text:string}
   | { version:1; command:'conversation.models' }

@@ -6,6 +6,7 @@ import { transaction } from './store.js'
 
 export function beginCall(db:DatabaseSync, turnId:string, config:ModelConfig, limit=config.maxTurns): string {
   return transaction(db,()=>{
+    if (!db.prepare("SELECT 1 FROM turns WHERE id=? AND status IN ('running','queued')").get(turnId)) throw new Error('TURN_CLOSED')
     const previous = db.prepare('SELECT count(*) AS n FROM model_calls WHERE turn_id=?').get(turnId)
     const attempt = Number(previous?.n)+1
     if (!Number.isSafeInteger(limit) || attempt > limit) throw new Error('MODEL_BUDGET_EXHAUSTED')

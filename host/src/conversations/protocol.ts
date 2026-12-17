@@ -33,7 +33,7 @@ export function parseConversationRequest(value: unknown): ConversationRequest {
   }
   if(command==='conversation.work' && id(conversationId)) return {version,command,conversationId}
   if (command==='project.browse' && (value.folder==='' || validPath(value.folder))) return {version,command,folder:value.folder}
-  if (command==='turn.stop' && id(conversationId) && id(value.turnId)) return {version,command,conversationId,turnId:value.turnId}
+  if ((command==='turn.stop'||command==='turn.cancel') && id(conversationId) && id(value.turnId)) return {version,command,conversationId,turnId:value.turnId}
   if (command==='conversation.list') return {version,command,...(value.archived===true?{archived:true}:{})}
   if (command==='conversation.search' && typeof value.text==='string' && value.text.trim() && value.text.length<=200)
     return {version,command,text:value.text.trim()}

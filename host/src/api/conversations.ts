@@ -21,6 +21,7 @@ function dispatch(db:DatabaseSync, workspace:string, input:Exclude<ConversationR
     case 'queue.change':
       changeQueue(db,workspace,input)
       return readSnapshot(db,workspace,input.conversationId,null,100)
+    case 'turn.cancel':
     case "turn.stop":
       stopChat(db,workspace,input.conversationId,input.turnId)
       return readSnapshot(db,workspace,input.conversationId,null,100)

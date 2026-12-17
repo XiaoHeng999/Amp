@@ -210,6 +210,7 @@ await test('15.C06 stop is scoped, terminal and idempotent even with late deltas
   assert.ok(appendDelta(db,turn,call,0,'片段'))
   stopChat(db,w,c.id,turnId)
   stopChat(db,w,c.id,turnId)
+  assert.throws(()=>beginCall(db,turnId,config),/TURN_CLOSED/)
   assert.ok(!appendDelta(db,turn,call,2,'迟到'))
   assert.ok(!finishAnswer(db,turn,{status:'failed',outcome:'ERROR',text:''}))
   const s=readSnapshot(db,w,c.id,null,10)

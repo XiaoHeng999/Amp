@@ -290,7 +290,7 @@ function Thread({workspace,id,branch,slot,available,target,work,revision,insert}
     <ChatComposer select={select} initial={initial} text={text} change={update} disabled={disabled}
       send={send} busy={!!running} enqueue={busy} stop={async()=>{
         if (!running) return
-        await window.amp.conversation(workspace,{version:1,command:'turn.stop',conversationId:id,turnId:running.id})
+        await window.amp.conversation(workspace,{version:1,command:'turn.cancel',conversationId:id,turnId:running.id})
         reload()
       }}/>
   </>
