@@ -110,7 +110,7 @@ export function stopChat(db:DatabaseSync,workspace:string,conversationId:string,
   const turn = {conversationId,turnId,branchId:String(row.branch_id),messageId:String(row.id)}
   if (row.status==='queued') {
     transaction(db,()=>{
-      db.prepare("UPDATE turns SET status='cancelled',outcome='CANCELLED' WHERE id=?").run(turnId)
+      if(!db.prepare("UPDATE turns SET status='cancelled',outcome='CANCELLED' WHERE id=? AND status='queued'").run(turnId).changes) return
       emit(db,turn,'turn.finished','finish:'+turnId,null,null,'CANCELLED')
     })
   } else {

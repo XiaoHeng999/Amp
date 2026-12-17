@@ -247,7 +247,16 @@ function Thread({workspace,id,branch,slot,available,target,work,revision,insert}
     {running && <small role="status">正在回答…</small>}
     {snapshot && <ChatQueue draft={value=>insert.current?.(value,false)} workspace={workspace} snapshot={snapshot} reload={reload}/>}
     <span className="visually-hidden" role="status">{turn?.outcome==="answered"?"回答已完成":turn?.question?"请选择引用版本":""}</span>
-    {turn?.status==='interrupted' && <p role="status">上次对话中断，未自动重发。</p>}
+    {snapshot?.turns.some(t=>t.status==='interrupted') && <details>
+      <summary>上次对话中断，未自动重发。</summary>
+      {snapshot.turns.filter(t=>t.status==='interrupted').map(t=>{
+        const prompt=snapshot.messages.find(m=>m.turnId===t.id&&m.role==='user')?.parts.map(p=>p.kind==='text'?p.text:'').join('')??''
+        return <div key={t.id} className="row">
+          <small>{t.outcome==='NOT_STARTED'?'未开始':'请求结果未知，可能已计费'} · {prompt.slice(0,40)}</small>
+          <button disabled={!prompt} onClick={()=>insert.current?.(prompt,false)}>复制问题到草稿</button>
+        </div>
+      })}
+    </details>}
     {turn?.status==='failed' && <p role="alert">回答失败，{turn.outcome==='SOURCE_UNAVAILABLE'?'请检查文件是否存在、为 UTF-8 文本且未超过 32 KiB。':turn.outcome}</p>}
     {turn?.question && <fieldset className="stack">
       <legend>请选择要引用的成果，仅发送路径、版本和摘要</legend>
@@ -269,7 +278,7 @@ function Thread({workspace,id,branch,slot,available,target,work,revision,insert}
       <button disabled={checking} onClick={()=>{discard();reload()}}>清除待发记录</button>
     </div>}
     {turn && ['failed','cancelled','interrupted'].includes(turn.status) && <div className="row">
-      {turn.status==='cancelled' && <small role="status">已停止生成</small>}
+      {turn.status==='cancelled' && <small role="status">{turn.outcome==='WITHDRAWN'?'已撤回':'已停止生成'}</small>}
       <button disabled={!!text} onClick={()=>{
         const question=snapshot?.messages.find(m=>m.role==='user' && m.turnId===turn.id)
         const value=question?.parts.map(p=>p.kind==='text'?p.text:'').join('') ?? ''

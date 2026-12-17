@@ -422,3 +422,26 @@ await test('15.E03 cancelled predecessor requires explicit confirmation',t=>{
   changeQueue(db,w,{version:1,command:'queue.change',op:'confirm',turnId:next,conversationId:c.id,revision:2})
   assert.equal(startAnswer(db,next).turnId,next)
 })
+
+await test('15.E10 reopen separates paid unknown from untouched queue and preserves pending questions and approvals',t=>{
+  const s=setup(t),{db,w,turnId}=s
+  const queued=enqueue(s,'never dispatched')
+  const active=startAnswer(db,turnId)
+  bindCall(db,active,beginCall(db,turnId,config))
+  const questionTask=createTask(db,w,'waiting','clarify')
+  const question=waitForQuestion(db,w,startRun(db,w,questionTask.taskId,'ask').runId,'which?')
+  const pendingTask=createTask(db,w,'pending','file')
+  const run=startRun(db,w,pendingTask.taskId,'write')
+  const pending=proposeAction(db,w,run.runId,'pending.txt',Buffer.from('new'),'owner',new Date(Date.now()+60000).toISOString())
+  const reopened=openDatabase(w)
+  try {
+    recoverChat(reopened)
+    recoverChat(reopened)
+    assert.equal(reopened.prepare('SELECT outcome FROM turns WHERE id=?').get(turnId)?.outcome,'RESULT_UNKNOWN')
+    assert.equal(reopened.prepare('SELECT outcome FROM turns WHERE id=?').get(queued)?.outcome,'NOT_STARTED')
+    assert.equal(reopened.prepare('SELECT count(*) n FROM model_calls').get()?.n,1)
+    assert.equal(reopened.prepare('SELECT owner FROM turn_queue WHERE turn_id=?').get(turnId)?.owner,null)
+    assert.equal(reopened.prepare('SELECT status FROM questions WHERE id=?').get(question.questionId)?.status,'open')
+    assert.equal(reopened.prepare('SELECT status FROM actions WHERE id=?').get(pending.id)?.status,'pending')
+  } finally {reopened.close()}
+})
