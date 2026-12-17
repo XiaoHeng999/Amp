@@ -21,3 +21,15 @@
 .chat article .copy {font-size:12px;padding:3px 6px;color:var(--muted);min-height:26px}
 .chat article[data-role=user] {max-width:85%}
 .chat article[data-role=assistant]>small {color:var(--accent);font-weight:650}
+.chat-markdown {white-space:normal}
+.chat-markdown :is(p,ul,ol,h2,h3,blockquote) {margin:.45em 0}
+.chat-markdown blockquote {padding-left:1em;border-left:3px solid var(--accent)}
+.chat-table,.chat-code pre {overflow:auto}
+.chat-table table {border-collapse:collapse;width:100%}
+.chat-table :is(th,td) {padding:6px 10px;border:1px solid var(--line)}
+.chat-table th,.chat-code,.chat-markdown code {background:var(--well)}
+.chat-code {padding:8px 14px;border-radius:12px;margin:10px 0}
+.chat-code :is(pre,code) {white-space:pre}
+.chat-code .hljs-keyword,.chat-code .hljs-title {color:var(--accent)}
+.chat-code .hljs-string {color:var(--good)}
+.chat-code .hljs-comment {color:var(--muted)}
