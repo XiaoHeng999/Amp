@@ -185,3 +185,25 @@ for(const stage of ['intent','written']) {
     assert.equal(db.prepare('SELECT count(*) n FROM target_locks').get()?.n,0)
   })
 }
+
+import {createReleaseBackup,restoreReleaseBackup} from '../src/storage/release-backup.js'
+await test('15.G07 backup verifies chain and a missing snapshot disables restoration',async t=>{
+  const {dir,db,task,write}=setup(t)
+  write('v1')
+  const a=write('v2')
+  applyRestore(db,dir,'alice',preview(db,dir,'alice',task).id,[a.id])
+  const backup=join(dir,'backup')
+  await createReleaseBackup(db,backup)
+  const copy=await restoreReleaseBackup(backup,join(dir,'copy'))
+  try {
+    assert.equal(checkpoints(copy,dir).length,3)
+    assert.equal(checkpoints(copy,dir)[0]?.restored_from,a.id)
+    copy.exec('PRAGMA foreign_keys=OFF')
+    copy.prepare('DELETE FROM snapshots WHERE id=?').run(a.proposed.id)
+    assert.equal(preview(copy,dir,'alice',task).items[0]?.reason,'MISSING_SNAPSHOT')
+  } finally {copy.close()}
+  const damaged=openDatabase(backup)
+  damaged.prepare('UPDATE file_checkpoints SET restored_from=NULL').run()
+  damaged.close()
+  await assert.rejects(restoreReleaseBackup(backup,join(dir,'invalid')),/RESTORE_CHECKPOINT_MISMATCH/)
+})
