@@ -12,7 +12,7 @@ await test('15.B02 only complete, tool-free final answers can succeed',()=>{
   assert.equal(completionPolicy({stopReason:'stop',content:[...content,{type:'toolCall',name:'write',id:'x',arguments:{}}]}).status,'failed')
 })
 
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { openDatabase } from '../src/storage/database.js'
@@ -98,4 +98,40 @@ await test('15.B05 lineage excludes other workspaces, siblings, future prompts a
   assert.throws(()=>chatHistory(db,'other',next,config),/NOT_FOUND/)
   db.prepare('UPDATE messages SET parent_id=NULL WHERE turn_id=? AND role=?').run(next.turnId,'user')
   assert.equal(chatHistory(db,w,next,config).length,1)
+})
+
+import { createTask } from '../src/tasks/task-service.js'
+import { startRun } from '../src/tasks/resume-service.js'
+import { approveAction, proposeAction } from '../src/tools/actions.js'
+import type { Submit } from '../../contracts/conversation.js'
+
+await test('15.B06 ask before selecting a report and consume the scoped choice once',t=>{
+  const {db,w,c} = setup(t)
+  const task = createTask(db,w,'task','reports')
+  mkdirSync(join(w,'docs'))
+  for (const path of ['report.md','docs/report.md']) {
+    const run = startRun(db,w,task.taskId,'test')
+    const action = proposeAction(db,w,run.runId,path,Buffer.from('private'), 'user',new Date(Date.now()+60000).toISOString())
+    approveAction(db,w,action.id,'user')
+  }
+  const link = writeConversation(db,w,{command:'conversation.continue',version:1,requestId:'link',taskId:task.taskId})
+  assert.ok(link.kind==='created')
+  const send = (requestId:string,conversationId:string,replyTo?: Submit['replyTo'])=>{
+    const h = getConversation(db,w,conversationId)
+    return writeConversation(db,w,{command:'turn.submit',version:1,conversationId,branchId:h.branchId,
+      requestId,expectedHead:h.headMessageId,revision:h.revision,intent:'chat',parts:[{kind:'text',text:'那份报告'}],...(replyTo?{replyTo}:{})})
+  }
+  const id = link.conversation.id
+  send('ask',id)
+  const q = readSnapshot(db,w,id,null,10).turns[0]?.question
+  assert.ok(q && q.options.length===2 && q.options[0])
+  assert.equal(db.prepare('SELECT count(*) AS n FROM model_calls').get()?.n,0)
+  const choice = {questionId:q.id,artifactId:q.options[0].artifactId}
+  assert.throws(()=>send('wrong',c.id,choice),/INVALID_CHOICE/)
+  const r = send('choice',id,choice)
+  assert.ok(r.kind==='accepted')
+  assert.throws(()=>send('again',id,choice),/INVALID_CHOICE/)
+  const history = chatHistory(db,w,startAnswer(db,r.accepted.turnId),config)
+  assert.ok(String(history.at(-1)?.content).includes(q.options[0].digest))
+  assert.ok(!JSON.stringify(history).includes('private'))
 })

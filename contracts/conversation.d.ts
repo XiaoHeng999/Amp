@@ -1,7 +1,10 @@
 export type Intent = 'chat' | 'analyze' | 'plan' | 'execute' | 'review' | 'restore'
 export interface TextPart { kind: 'text'; text: string }
 export type DisplayPart = TextPart | { kind: 'unsupported'; originalKind: string }
+export interface ReferenceOption {artifactId:string; path:string; version:number; digest:string}
 export interface Submit {
+  artifactIds?: string[]
+  replyTo?: {questionId:string;artifactId:string}
   version: 1
   command: 'turn.submit'
   requestId: string
@@ -37,7 +40,7 @@ export interface Message {
   seq: number
   parts: DisplayPart[]
 }
-export interface Turn { id: string; intent: Intent; status: 'queued' | 'running' | 'done' | 'failed' | 'interrupted' | 'cancelled' | 'waiting_for_user'; outcome?: string | null }
+export interface Turn { question?: {id:string;options:ReferenceOption[]}; id: string; intent: Intent; status: 'queued' | 'running' | 'done' | 'failed' | 'interrupted' | 'cancelled' | 'waiting_for_user'; outcome?: string | null }
 export interface Accepted {
   conversationId: string
   branchId: string

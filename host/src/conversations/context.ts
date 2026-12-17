@@ -1,3 +1,4 @@
+import { selectedVersion } from './references.js'
 import type { DatabaseSync } from 'node:sqlite'
 import type { Message } from '@earendil-works/pi-ai'
 import { configuredModels } from '../pi-models.js'
@@ -18,7 +19,7 @@ export function chatHistory(db:DatabaseSync,workspace:string,turn:ActiveTurn,con
     (SELECT group_concat(p.text,'' ORDER BY p.position) FROM message_parts p WHERE p.message_id=m.id AND p.kind='text') AS body
     FROM lineage l JOIN messages m ON l.id=m.id JOIN turns t ON t.id=m.turn_id
     LEFT JOIN model_calls c ON m.call_id=c.id
-    WHERE m.state='final' AND (t.id=? OR (t.status='done' AND t.outcome='answered'))
+    WHERE m.state='final' AND (t.id=? OR (t.status='done' AND t.outcome IN ('answered','superseded')))
     AND m.role IN ('user','assistant') ORDER BY l.seq`).all(
     workspace,turn.conversationId,turn.messageId,turn.turnId,turn.branchId,turn.conversationId,turn.turnId)
   if (rows.at(-1)?.turn_id!==turn.turnId) throw new Error('CHAT_INPUT_NOT_FOUND')
@@ -28,7 +29,10 @@ export function chatHistory(db:DatabaseSync,workspace:string,turn:ActiveTurn,con
   return rows.map(row=>{
     const timestamp = Number(row.created_at)
     const text = String(row.body)
-    if (row.role==='user') return {role:'user',content:text,timestamp}
+    if (row.role==='user') {
+      const version = selectedVersion(db,String(row.turn_id))
+      return {role:'user',content:version ? text+'\n所选历史成果（仅元数据，未读取文件内容）：'+version : text,timestamp}
+    }
     const input = Number(row.input_tokens)
     const output = Number(row.output_tokens)
     return {role:'assistant',content:[{type:'text',text}],timestamp,api:model.api,

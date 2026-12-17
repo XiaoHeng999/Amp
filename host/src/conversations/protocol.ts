@@ -31,8 +31,14 @@ export function parseConversationRequest(value: unknown): ConversationRequest {
   if (command === 'conversation.continue' && id(taskId)) return {version,command,requestId,taskId}
   if (command === 'turn.submit' && id(conversationId) && id(branchId) && (expectedHead === null || id(expectedHead))
     && count(revision) && intent(value.intent) && Array.isArray(parts) && parts.length <= 64 && parts.every(part)) {
+    const {artifactIds,replyTo} = value
+    if (artifactIds!==undefined && (!Array.isArray(artifactIds) || !artifactIds.every(id) || artifactIds.length>32 ||
+      artifactIds.length<1 || new Set(artifactIds).size!==artifactIds.length)) throw new Error('INVALID_REQUEST')
+    if (replyTo!==undefined && (artifactIds || !record(replyTo) || !id(replyTo.questionId) || !id(replyTo.artifactId))) throw new Error('INVALID_REQUEST')
     const body = parts.map(p => p.text).join('')
     if (body.trim() && body.length <= 10000) return {version,command,requestId,conversationId,branchId,expectedHead,revision,intent:value.intent,
+      ...(artifactIds ? {artifactIds} : {}),
+      ...(replyTo ? {replyTo:{questionId:String(replyTo.questionId),artifactId:String(replyTo.artifactId)}} : {}),
       parts:parts.map(p => ({kind:'text',text:p.text}))}
   }
   throw new Error('INVALID_REQUEST')
