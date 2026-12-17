@@ -205,6 +205,7 @@ function Thread({workspace,id,branch,slot,available,target,work,revision,insert}
   const {snapshot,error,reload,refreshing} = useConversation(workspace,id,revision)
   const {pending,submit,checking,unconfirmed,discard} = useChatSend(workspace,key,()=>{reload();work.refresh()})
   const turn = snapshot?.turns.at(-1)
+  const plan=snapshot?.turns.slice().reverse().find(t=>t.intent==='plan' && t.status==='done')
   const busy = turn?.status==='running'||turn?.status==='queued'
   const [selection,setSelection] = useState<Submit['replyTo']>()
   const reply = turn?.question && selection?.questionId===turn.id ? selection : undefined
@@ -269,9 +270,9 @@ function Thread({workspace,id,branch,slot,available,target,work,revision,insert}
     </div>}
     {notice && <small role="alert">{notice}</small>}
     {volatile && <small role="alert">本机存储不可用，草稿仅保留在当前窗口。</small>}
-    {turn?.intent==='plan' && turn.status==='done' && snapshot && <WorkPlan key={turn.id} turn={turn} items={work.items}
-      disabled={!!pending || refreshing || !!error}
-      answer={snapshot.messages.at(-1)?.parts.map(p=>p.kind==='text'?p.text:'').join('') ?? ''}
+    {plan && !busy && !turn?.question && snapshot && <WorkPlan key={plan.id+String(plan.id===turn?.id)} current={plan.id===turn?.id} turn={plan} items={work.items}
+      disabled={!!pending || refreshing || !!error || !available || work.error}
+      answer={snapshot.messages.find(m=>m.turnId===plan.id && m.role==='assistant')?.parts.map(p=>p.kind==='text'?p.text:'').join('') ?? ''}
       submit={(fields,description)=>{
         const c=snapshot.conversation
         void submit({version:1,command:'turn.submit',requestId:crypto.randomUUID(),conversationId:id,branchId:branch,

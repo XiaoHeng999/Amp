@@ -88,7 +88,7 @@
 .work-rail {display:flex;flex-direction:column;gap:12px;overflow:auto;min-width:0;padding:16px;background:var(--rail);border-left:1px solid var(--line)}
 .work-rail>* {flex-shrink:0}
 .work-list {display:grid;gap:5px;overflow:auto;max-height:24vh}
-.work-list button {display:flex;align-items:center;justify-content:space-between;text-align:left;gap:8px}
+.work-list button {display:flex;min-width:0;align-items:center;justify-content:space-between;text-align:left;gap:8px}
 .work-list button[aria-pressed=true] {border-color:var(--accent)}
 .work-goal {white-space:pre-wrap;font-size:13px}
 .work-rail summary {cursor:pointer}
