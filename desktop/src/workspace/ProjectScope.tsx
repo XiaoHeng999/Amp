@@ -62,7 +62,9 @@ export function Evidence({turn}:{turn:Turn}) {
   if (turn.intent==='chat' || turn.intent==='restore') return null
   return <div className="source-note">
     <strong>{intents[turn.intent]}</strong>
-    {turn.sources?.map(s=><small key={s.path} title={s.digest}>{s.path} · {s.digest?
+    {turn.plan && <details><summary>V{turn.plan.version} · {turn.plan.steps.length} 个步骤</summary>
+      {turn.plan.steps.map((s,i)=><p key={i}>{i+1}. {s.goal} → {s.target}{s.after?' · 依赖 '+s.after:''}</p>)}</details>}
+    {turn.sources?.map(s=><small key={s.path} title={s.digest}>{s.path} · {turn.plan?'已列入范围':s.digest?
       s.bytes+' B · '+s.elapsedMs+' ms · '+s.digest.slice(0,10):'未完成读取'}</small>)}
   </div>
 }
