@@ -1,3 +1,7 @@
+import { randomUUID } from 'node:crypto'
+import { insertTask } from '../tasks/task-service.js'
+import type { Submit } from '../../../contracts/conversation.js'
+import { projectPath,evidence } from './project.js'
 import type { DatabaseSync } from 'node:sqlite'
 import type { PlanStep } from '../../../contracts/conversation.js'
 import { validPath } from './project.js'
@@ -26,4 +30,39 @@ export function savePlan(db:DatabaseSync,branchId:string,turnId:string,steps:Pla
 export function storedPlan(db:DatabaseSync,turnId:string) {
   const row=db.prepare('SELECT version,steps FROM workspace_plans WHERE turn_id=?').get(turnId)
   return row?{version:Number(row.version),steps:parseSteps(JSON.parse(String(row.steps)))}:undefined
+}
+
+export function prepareWork(db:DatabaseSync,workspace:string,request:Submit,turnId:string) {
+  const {launch,branchId,conversationId}=request
+  if (!launch) throw new Error('INVALID_PLAN')
+  const {planId,positions}=launch
+  const latest=db.prepare('SELECT turn_id FROM workspace_plans WHERE branch_id=? ORDER BY version DESC LIMIT 1').get(branchId)
+  const plan=storedPlan(db,planId)
+  if (!plan || latest?.turn_id!==planId) throw new Error('INVALID_PLAN')
+  const sources=evidence(db,planId).map(s=>s.path)
+  const assigned=db.prepare('SELECT task_id FROM plan_work WHERE plan_id=? AND position=?')
+  for(const position of positions) {
+    const step=plan.steps[position-1]
+    if (!step || assigned.get(planId,position) || (step.after && !assigned.get(planId,step.after))) throw new Error('INVALID_PLAN')
+    projectPath(workspace,step.target)
+    const taskId=randomUUID()
+    const goal=['计划 V'+plan.version+' · 步骤 '+position+' · '+step.goal,
+      '只可读取以下项目输入文件：'+JSON.stringify(sources),
+      '只允许提交一个待审批文件提案，目标路径：'+step.target].join('\n')
+    insertTask(db,workspace,taskId,'plan:'+taskId,goal)
+    db.prepare('INSERT INTO plan_work VALUES(?,?,?)').run(planId,position,taskId)
+    db.prepare("INSERT INTO turn_tasks VALUES(?,?,?,?,'created')").run(workspace,conversationId,turnId,taskId)
+  }
+  db.prepare("UPDATE turns SET status='done',outcome='tasks_created' WHERE id=?").run(turnId)
+}
+
+export function workScope(db:DatabaseSync,taskId:string) {
+  const row=db.prepare('SELECT * FROM plan_work WHERE task_id=?').get(taskId)
+  if (!row) return null
+  const planId=String(row.plan_id)
+  const step=storedPlan(db,planId)?.steps[Number(row.position)-1]
+  if (!step) throw new Error('INVALID_PLAN')
+  const dependency=step.after?db.prepare(`SELECT t.status FROM plan_work w JOIN tasks t ON w.task_id=t.id
+    WHERE w.plan_id=? AND w.position=?`).get(planId,step.after):undefined
+  return {target:step.target,inputs:evidence(db,planId).map(s=>s.path),blocked:!!step.after && dependency?.status!=='completed'}
 }

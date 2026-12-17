@@ -248,3 +248,46 @@ await test('15.D02 plans reject forward edges, path escapes and duplicate Window
   for(const rows of [[b,a],[a,{...b,after:2}],[a,{...b,target:'A.md'}],[{...a,target:'../bad'}]])
     assert.throws(()=>parseSteps(rows),/INVALID_PLAN/)
 })
+
+import { workScope } from '../src/conversations/plans.js'
+import { piReadTool,piProposeTool } from '../src/pi-tools.js'
+import { executeStart } from '../src/tasks/execute-start.js'
+import { getTask } from '../src/tasks/task-service.js'
+
+await test('15.D03 atomic selected work checks dependencies, project sources and exact proposal targets',async t=>{
+  const {db,w,c}=setup(t)
+  const steps=[{goal:'a',target:'a.md',after:0},{goal:'b',target:'b.md',after:1},{goal:'c',target:'c.md',after:0}]
+  const make=(requestId:string):Submit=>{
+    const h=getConversation(db,w,c.id)
+    return {version:1,command:'turn.submit',conversationId:c.id,branchId:c.branchId,requestId,
+      expectedHead:h.headMessageId,revision:h.revision,intent:'plan',parts:[{kind:'text',text:'任务'}]}
+  }
+  const plan=writeConversation(db,w,{...make('save'),steps,sources:['source.txt']})
+  assert.ok(plan.kind==='accepted')
+  assert.equal(db.prepare('SELECT count(*) n FROM tasks').get()?.n,0)
+  const launch=(positions:number[]):Submit=>({...make('launch'),intent:'execute',launch:{planId:plan.accepted.turnId,positions}})
+  assert.throws(()=>writeConversation(db,w,launch([2])),/INVALID_PLAN/)
+  assert.throws(()=>writeConversation(db,w,launch([1,9])),/INVALID_PLAN/)
+  assert.equal(db.prepare('SELECT count(*) n FROM tasks').get()?.n,0)
+  const request=launch([1,2])
+  const accepted=writeConversation(db,w,request)
+  assert.deepEqual(writeConversation(db,w,request),accepted)
+  assert.ok(accepted.kind==='accepted')
+  const tasks=db.prepare('SELECT task_id FROM turn_tasks WHERE turn_id=? ORDER BY rowid').all(accepted.accepted.turnId)
+  assert.equal(tasks.length,2)
+  const first=String(tasks[0]?.task_id)
+  const second=getTask(db,w,String(tasks[1]?.task_id))
+  assert.ok(second)
+  await assert.rejects(executeStart(db,w,second,{},'owner',true,config,[]),/TASK_NOT_READY/)
+  const run=startRun(db,w,first,'test')
+  writeFileSync(join(w,'source.txt'),'first')
+  const read=piReadTool(db,w,first,run.runId)
+  await assert.rejects(async()=>read.execute('x',{path:'other.txt'}),/OUTSIDE_PLAN/)
+  await read.execute('x',{path:'source.txt'})
+  const propose=piProposeTool(db,w,run.runId,'owner')
+  await assert.rejects(async()=>propose.execute('x',{path:'other.txt',content:'oops'}),/OUTSIDE_PLAN/)
+  await propose.execute('x',{path:'a.md',content:'ok'})
+  assert.equal(workScope(db,second.id)?.blocked,true)
+  approveAction(db,w,String(db.prepare('SELECT id FROM actions').get()?.id),'owner')
+  assert.equal(workScope(db,second.id)?.blocked,false)
+})
