@@ -1,3 +1,4 @@
+import {reconcile} from './recovery.js'
 import {assertBranchCommand} from '../conversations/branches.js'
 import {randomUUID} from 'node:crypto'
 import type {DatabaseSync} from 'node:sqlite'
@@ -78,6 +79,7 @@ export function applyRestore(db:DatabaseSync,workspace:string,actor:string,id:st
     }
     catch(error) {
       if(fault) throw error
+      reconcile(db,id,entry.source)
       db.prepare("UPDATE restore_items SET status=? WHERE batch=? AND source=? AND status='pending'")
         .run(error instanceof Error?error.message:'FAILED',id,entry.source)
     }

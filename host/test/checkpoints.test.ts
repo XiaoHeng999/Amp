@@ -155,3 +155,33 @@ await test('15.G06 per-file receipts, one locked and one unselected cannot undo 
   assert.deepEqual(files.map(p=>readFileSync(join(dir,p),'utf8')),['old','new','new'])
   assert.equal(checkpoints(db,dir).length,4)
 })
+
+import {spawnSync} from 'node:child_process'
+import {results} from '../src/restore/batch.js'
+for(const stage of ['intent','written']) {
+  await test('15.G07 kill during restore after '+stage+' never replays a file write',t=>{
+    const {dir,task,db,write}=setup(t)
+    write('old')
+    write('new')
+    const child=spawnSync(process.execPath,['--input-type=module','-e',`
+      import {openDatabase} from '${new URL('../src/storage/database.js',import.meta.url).href}'
+      import {applyRestore,preview} from '${new URL('../src/restore/batch.js',import.meta.url).href}'
+      const dir=${JSON.stringify(dir)},db=openDatabase(dir)
+      const p=preview(db,dir,'alice','${task}')
+      applyRestore(db,dir,'alice',p.id,[p.items[0].source],[],at=>{
+        if(at==='${stage}') process.kill(process.pid,'SIGKILL')
+      })
+    `],{timeout:10000})
+    assert.ok(child.signal==='SIGKILL'||(process.platform==='win32'&&child.status!==0))
+    const batch=String(db.prepare('SELECT id FROM restore_batches').get()?.id)
+    const before=readFileSync(join(dir,'a.txt'),'utf8')
+    recoverActions(db)
+    recoverActions(db)
+    assert.equal(before,stage==='intent'?'new':'old')
+    assert.equal(readFileSync(join(dir,'a.txt'),'utf8'),before)
+    assert.equal(results(db,dir,'alice',batch)[0]?.status,stage==='intent'?'verify':'completed')
+    assert.equal(db.prepare('SELECT attempt_count FROM actions ORDER BY rowid DESC LIMIT 1').get()?.attempt_count,1)
+    assert.equal(checkpoints(db,dir).length,stage==='intent'?2:3)
+    assert.equal(db.prepare('SELECT count(*) n FROM target_locks').get()?.n,0)
+  })
+}
