@@ -20,7 +20,7 @@ function dispatch(db:DatabaseSync, workspace:string, input:Exclude<ConversationR
     case 'conversation.models': return {kind:'models',models:models.map(({provider,model})=>({provider,model}))}
     case 'turn.submit':
       if (!readReceipt(db,workspace,input.requestId)) {
-        if (!['chat','analyze','plan','review'].includes(input.intent)) throw new Error('INTENT_UNAVAILABLE')
+        if (!['chat','analyze','plan','review','execute'].includes(input.intent)) throw new Error('INTENT_UNAVAILABLE')
         if (!models.length) throw new Error('MODEL_NOT_CONFIGURED')
       }
       return writeConversation(db,workspace,input)
@@ -76,7 +76,8 @@ export async function handleConversation(db:DatabaseSync, workspace:string, requ
   } catch (error) {
     if (!(error instanceof Error)) throw error
     const code = error.message
-    if (code === 'MODEL_NOT_CONFIGURED' || code === 'INTENT_UNAVAILABLE') send(response,422,{code})
+    if (code==='INVALID_PLAN' || code==='INVALID_TARGET') send(response,422,{code})
+    else if (code === 'MODEL_NOT_CONFIGURED' || code === 'INTENT_UNAVAILABLE') send(response,422,{code})
     else if (code === 'INVALID_CHOICE' || code === 'QUESTION_OPEN' || code === 'HEAD_CHANGED' || code === 'REQUEST_CONFLICT') send(response,409,{code})
     else if (code === 'TASK_NOT_FOUND' || code === 'CONVERSATION_NOT_FOUND') send(response,404,{code})
     else throw error

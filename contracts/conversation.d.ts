@@ -5,6 +5,7 @@ export interface ReferenceOption {artifactId:string; path:string; version:number
 export interface Source {path:string;digest:string;bytes:number;elapsedMs:number}
 export interface PlanStep {goal:string;target:string;after:number}
 export interface Submit {
+  launch?:{planId:string;positions:number[]}
   steps?:PlanStep[]
   sources?:string[]
   artifactIds?: string[]

@@ -1,3 +1,5 @@
+import { workScope } from './conversations/plans.js'
+import { readSource,projectPath } from './conversations/project.js'
 import type { AgentTool } from '@earendil-works/pi-agent-core'
 import type { DatabaseSync } from 'node:sqlite'
 import { appendTaskEvent } from './storage/task-events.js'
@@ -17,6 +19,12 @@ export function piProposeTool(db: DatabaseSync, workspace: string, runId: string
     parameters: { type: 'object', properties: { path: { type: 'string' }, content: { type: 'string' } }, required: ['path', 'content'], additionalProperties: false },
     execute(_id, params) {
       const path = argument(params, 'path')
+      const task=db.prepare('SELECT task_id FROM runs r JOIN steps s ON r.step_id=s.id WHERE r.id=?').get(runId)
+      const scope=task && workScope(db,String(task.task_id))
+      if (scope) {
+        if (scope.target!==path) throw new Error('OUTSIDE_PLAN')
+        projectPath(workspace,path)
+      }
       const content = argument(params, 'content')
       const action = proposeAction(db, workspace, runId, path, Buffer.from(content, 'utf8'), approver, new Date(Date.now() + 3600000).toISOString())
       return Promise.resolve({ content: [{ type: 'text' as const, text: `actionId: ${action.id}; awaiting approval` }], details: { actionId: action.id }, terminate: true })
@@ -33,9 +41,15 @@ export function piReadTool(db: DatabaseSync, workspace: string, taskId: string, 
       const active = db.prepare("SELECT 1 FROM runs r JOIN steps s ON s.id = r.step_id JOIN tasks t ON t.id = s.task_id WHERE r.id = ? AND r.status = 'running' AND t.id = ? AND t.workspace = ? AND t.status = 'running'").get(runId, taskId, workspace)
       if (!active) throw new Error('RUN_NOT_ACTIVE')
       const path = argument(params, 'path')
-      const bytes = readWorkspaceFile(workspace, path)
-      appendTaskEvent(db, taskId, 'tool.read', `Run ${runId} 读取 ${path}`)
-      return Promise.resolve({ content: [{ type: 'text' as const, text: bytes.toString('utf8') }], details: { runId, path } })
+      const scope=workScope(db,taskId)
+      if (scope && !scope.inputs.includes(path)) throw new Error('OUTSIDE_PLAN')
+      const finish=(text:string)=>{
+        if (db.prepare('SELECT status FROM runs WHERE id=?').get(runId)?.status!=='running') throw new Error('RUN_NOT_ACTIVE')
+        appendTaskEvent(db, taskId, 'tool.read', `Run ${runId} 读取 ${path}`)
+        return {content:[{type:'text' as const,text}],details:{runId,path}}
+      }
+      return scope ? readSource(workspace,path).then(file=>finish(file.text))
+        : Promise.resolve(finish(readWorkspaceFile(workspace,path).toString('utf8')))
     },
   }
 }

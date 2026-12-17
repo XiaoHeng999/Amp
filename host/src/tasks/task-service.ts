@@ -6,6 +6,13 @@ export interface TaskSnapshot { id: string; workspace: string; goal: string; ver
 export interface TaskEvent { taskId: string; seq: number; kind: string; text: string }
 export interface CreateResult { taskId: string; version: number }
 
+export function insertTask(db:DatabaseSync,workspace:string,taskId:string,requestId:string,goal:string) {
+  if (!db.isTransaction) throw new Error('TRANSACTION_REQUIRED')
+  db.prepare('INSERT INTO tasks (id, workspace, goal, version) VALUES (?, ?, ?, 1)').run(taskId, workspace, goal)
+  appendTaskEvent(db, taskId, 'task.created', `任务已创建：${goal}`)
+  db.prepare('INSERT INTO command_receipts (workspace, request_id, task_id, goal) VALUES (?, ?, ?, ?)').run(workspace, requestId, taskId, goal)
+}
+
 export function createTask(db: DatabaseSync, workspace: string, requestId: string, goal: string, beforeCommit?: () => void): CreateResult {
   const receipt = db.prepare('SELECT task_id, goal FROM command_receipts WHERE workspace = ? AND request_id = ?').get(workspace, requestId)
   if (receipt) {
@@ -15,9 +22,7 @@ export function createTask(db: DatabaseSync, workspace: string, requestId: strin
   const taskId = randomUUID()
   db.exec('BEGIN IMMEDIATE')
   try {
-    db.prepare('INSERT INTO tasks (id, workspace, goal, version) VALUES (?, ?, ?, 1)').run(taskId, workspace, goal)
-    appendTaskEvent(db, taskId, 'task.created', `任务已创建：${goal}`)
-    db.prepare('INSERT INTO command_receipts (workspace, request_id, task_id, goal) VALUES (?, ?, ?, ?)').run(workspace, requestId, taskId, goal)
+    insertTask(db,workspace,taskId,requestId,goal)
     beforeCommit?.()
     db.exec('COMMIT')
     return { taskId, version: 1 }

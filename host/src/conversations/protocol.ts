@@ -52,9 +52,17 @@ export function parseConversationRequest(value: unknown): ConversationRequest {
       artifactIds.length<1 || new Set(artifactIds).size!==artifactIds.length)) throw new Error('INVALID_REQUEST')
     if (replyTo!==undefined && (artifactIds || !record(replyTo) || !id(replyTo.questionId) || !id(replyTo.artifactId))) throw new Error('INVALID_REQUEST')
     if (value.steps!==undefined && (value.intent!=='plan'||replyTo||artifactIds)) throw new Error('INVALID_PLAN')
+    let launch
+    if (value.intent==='execute') {
+      if (!record(value.launch) || !id(value.launch.planId) || sources || artifactIds || replyTo) throw new Error('INVALID_PLAN')
+      const positions:unknown=value.launch.positions
+      if (!Array.isArray(positions) || !positions.length || positions.length>8 || !positions.every(count) || new Set(positions).size!==positions.length) throw new Error('INVALID_PLAN')
+      launch={planId:value.launch.planId,positions:positions.slice().sort((a,b)=>a-b)}
+    } else if (value.launch!==undefined) throw new Error('INVALID_PLAN')
     const steps=value.steps===undefined?undefined:parseSteps(value.steps)
     const body = parts.map(p => p.text).join('')
     if (body.trim() && body.length <= 10000) return {version,command,requestId,conversationId,branchId,expectedHead,revision,intent:value.intent,
+      ...(launch?{launch}:{}),
       ...(steps?{steps}:{}),
       ...(sources ? {sources} : {}),
       ...(artifactIds ? {artifactIds} : {}),
