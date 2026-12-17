@@ -4,6 +4,8 @@ import type { Mode } from '../../shared/workspace-view'
 import { useSnapshotText } from './useSnapshotText'
 
 export interface Links {
+  workspace:string
+  linked:(taskId:string)=>boolean
   mode:Mode
   switchTo:(mode:Mode)=>void
   open:(taskId:string,artifactId?:string)=>void
@@ -46,5 +48,42 @@ export function VersionLines({workspace,entry}:{workspace:string;entry:ArtifactV
       '历史成果 '+entry.target+' · V'+entry.version+' · L'+start+'–'+end+' · '+entry.id+' · '+entry.actualId+'\n'+quote+'\n反馈：'
     )}>引用到草稿</button>
     <button onClick={()=>links.open(entry.taskId,entry.id)}>在工作台查看此版本</button>
+  </div>
+}
+
+// Text imported from a user-editable draft is just a locator. Resolve the exact
+// artifact under the active workspace and verify its identity before opening.
+export function QuotedVersion({text}:{text:string}) {
+  const links=useLinks()
+  const [entry,set]=useState<ArtifactDetail>()
+  const [error,fail]=useState('')
+  const [newer,warn]=useState(false)
+  const decoded=useSnapshotText('',entry?.actual.base64)
+  const match=/^历史成果 (.+) · V(\d+) · L(\d+)–(\d+) · ([a-f0-9-]{36}) · ([a-f0-9]{64})$/m.exec(text)
+  if (!match) return null
+  const [,path,version,first,last,id,digest]=match
+  const start=Number(first),end=Number(last)
+  if (!id || start<1 || end<start || end-start>=100) return null
+  async function resolveVersion(key:string) {
+    try {
+      const artifact=await window.amp.getArtifact(links.workspace,key)
+      if (!artifact || artifact.id!==key || artifact.target!==path || artifact.actualId!==digest ||
+          artifact.version!==Number(version) || !links.linked(artifact.taskId)) throw new Error()
+      const versions=await window.amp.listArtifacts(links.workspace,artifact.taskId)
+      warn(versions.some(a=>a.target===path && a.version>artifact.version))
+      set(artifact)
+      fail('')
+    } catch {fail('无法核实该版本，引用仍保留在原消息。')}
+  }
+  const lines=decoded?.after.split(/\r?\n/)
+  return <div className="line-review">
+    <button onClick={()=>void resolveVersion(id)}>查看引用原文 · V{version}</button>
+    {error && <small role="alert">{error}</small>}
+    {entry && (decoded===null || (lines && lines.length<end)) && <small>原行区间不可用，请重新定位。</small>}
+    {entry && lines && lines.length>=end && <>
+      {newer && <p role="status">已有新版。当前引用仍指向原版，请重新定位新版行号。</p>}
+      <pre>{lines.slice(start-1,end).join('\n')}</pre>
+      <button onClick={()=>links.open(entry.taskId,entry.id)}>在工作台定位原版</button>
+    </>}
   </div>
 }

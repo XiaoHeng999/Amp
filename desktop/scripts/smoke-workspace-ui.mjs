@@ -8,7 +8,9 @@ import { join } from 'node:path'
 import { openDatabase } from '../../host/dist/src/storage/database.js'
 import { createTask } from '../../host/dist/src/tasks/task-service.js'
 import { startRun } from '../../host/dist/src/tasks/resume-service.js'
-import { proposeAction } from '../../host/dist/src/tools/actions.js'
+import { writeConversation } from '../../host/dist/src/conversations/commands.js'
+import { getConversation } from '../../host/dist/src/conversations/store.js'
+import { proposeAction,approveAction } from '../../host/dist/src/tools/actions.js'
 import { piReadTool } from '../../host/dist/src/pi-tools.js'
 
 const root=mkdtempSync(join(tmpdir(),'amp-approval-'))
@@ -55,11 +57,26 @@ try {
   assert.equal(db.prepare('SELECT attempt_count FROM actions WHERE id=?').get(action.id).attempt_count,1)
   assert.equal(db.prepare('SELECT count(*) n FROM artifacts').get().n,1)
   assert.equal(readFileSync(join(workspace,'result.txt'),'utf8'),'确认正文')
+  const first=db.prepare('SELECT id,actual_id FROM artifacts').get()
+  const source=db.prepare('SELECT conversation_id FROM conversation_sources').get()
+  const c=getConversation(db,workspace,source.conversation_id)
+  const next=startRun(db,workspace,task.taskId,'test')
+  const revised=proposeAction(db,workspace,next.runId,'result.txt',Buffer.from('新标题\n第二版'),'desktop-user',new Date(Date.now()+60000).toISOString())
+  approveAction(db,workspace,revised.id,'desktop-user')
+  writeConversation(db,workspace,{version:1,command:'turn.submit',requestId:'quote',intent:'plan',
+    conversationId:c.id,branchId:c.branchId,expectedHead:c.headMessageId,revision:c.revision,
+    steps:[{goal:'复核',after:0,target:'comment.md'}],
+    parts:[{kind:'text',text:'历史成果 result.txt · V1 · L1–1 · '+first.id+' · '+first.actual_id}]})
   await page.reload()
   await button(page,'打开对话').click()
   await rail(page).getByText('读取 20 次',{exact:false}).waitFor()
   assert.equal(await button(rail(page),'批准并写入').count(),0)
-  if(process.env.AMP_EVAL_EVIDENCE) writeFileSync(join(process.env.AMP_EVAL_EVIDENCE,'workspace-ui.json'),JSON.stringify({passed:true,reads:20,windows:2,writes:1}))
+  await button(page,'查看引用原文 · V1').click()
+  await page.getByText('已有新版。',{exact:false}).waitFor()
+  assert.equal(await page.locator('.chat-log .line-review pre').innerText(),'确认正文')
+  await button(page,'在工作台定位原版').click()
+  await page.getByText('历史版本 1 · result.txt',{exact:true}).waitFor()
+  if(process.env.AMP_EVAL_EVIDENCE) writeFileSync(join(process.env.AMP_EVAL_EVIDENCE,'workspace-ui.json'),JSON.stringify({passed:true,reads:20,windows:2,concurrentWrites:1,pinnedVersion:1}))
   console.log('PASS 20 scoped reads, two simultaneous approvals, one write and no replay on reload')
 } finally {
   await app?.close()

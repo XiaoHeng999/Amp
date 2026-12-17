@@ -1,3 +1,4 @@
+import { QuotedVersion } from './WorkLinks'
 import Markdown from "react-markdown"
 import gfm from "remark-gfm"
 import { lazy, Suspense, memo, useState } from 'react'
@@ -42,6 +43,7 @@ export const MessageRow = memo(function MessageRow({message:m}:{message:Message}
   return <article data-message={m.id} data-role={m.role} tabIndex={-1}>
     <small>{roles[m.role]}{m.state==='partial'?' · 回复未完成':''}</small>
     {m.parts.map((part,i)=><PartRenderer key={i} part={part} rich={m.role==='assistant' && m.state==='final'}/>)}
+    {m.role==='user' && text.includes('历史成果 ') && <QuotedVersion text={text}/>}
     {text && m.state!=='streaming' && <Copy value={text} label="复制消息"/>}
   </article>
 })

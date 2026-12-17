@@ -8,8 +8,8 @@ import { useCommands } from '../session/useCommands'
 import { Badge } from './Controls'
 import { Review,Timeline } from './Review'
 
-export function WorkRail({items,workspace,refresh,available,reply}:{
-  reply:Reply;items:WorkItem[];workspace:string;refresh:()=>void;available:boolean
+export function WorkRail({items,workspace,refresh,available,reply,collapsed}:{
+  collapsed:boolean;reply:Reply;items:WorkItem[];workspace:string;refresh:()=>void;available:boolean
 }) {
   const [chosen,choose]=useState('')
   const [attention,filter]=useState(false)
@@ -18,7 +18,7 @@ export function WorkRail({items,workspace,refresh,available,reply}:{
   const current=visible.find(i=>i.taskId===chosen) ?? visible.find(i=>i.status==='waiting') ?? visible.find(i=>!i.blocked && i.status==='ready') ?? visible.find(i=>i.status==='running') ?? visible[0]
   if (!current) return null
   const count=(status:string)=>items.filter(i=>i.status===status).length
-  return <aside className="work-rail" aria-label="项目执行">
+  return <aside hidden={collapsed} className="work-rail" aria-label="项目执行">
     <h2>项目执行</h2>
     <small>完成 {count('completed')} / {items.length} · 待处理 {count('waiting')} · 失败 {count('failed')}</small>
     {pending.length>0 && <button aria-pressed={attention} onClick={()=>filter(!attention)}>
