@@ -1,3 +1,4 @@
+import {readFileSync} from 'node:fs'
 import {scheduleWork} from '../src/conversations/schedule.js'
 import {guide,takeGuide} from '../src/conversations/guidance.js'
 import { workFacts } from '../src/conversations/work.js'
@@ -634,4 +635,28 @@ await test('15.F06 branch owns neither the old queue nor approvals or question c
   assert.throws(()=>startAnswer(db,queued),/QUEUE_BLOCKED/)
   assert.equal(workItems(db,w,c.id).length,2)
   assert.equal(db.prepare('SELECT attempt_count FROM actions').get()?.attempt_count,0)
+})
+
+await test('15.F07 shared file changes are visible across branches without restoring disk',t=>{
+  const s=setup(t),{c,db,w,turnId}=s
+  const a=complete(db,turnId,'before')
+  const {taskId}=createTask(db,w,'deliver','write')
+  db.prepare("INSERT INTO turn_tasks VALUES(?,?,?,?,'created')").run(w,c.id,turnId,taskId)
+  const write=(text:string)=>{
+    const run=startRun(db,w,taskId,'test')
+    const action=proposeAction(db,w,run.runId,'shared.txt',Buffer.from(text),'owner',new Date(Date.now()+60000).toISOString())
+    approveAction(db,w,action.id,'owner')
+  }
+  write('V1')
+  branch(s,'fork',a.messageId)
+  const b=getConversation(db,w,c.id)
+  branch(s,'switch',c.branchId)
+  write('V2')
+  branch(s,'switch',b.branchId)
+  const entry=readSnapshot(db,w,c.id,null,20).deliveries?.[0]
+  assert.equal(entry?.previous,1)
+  assert.equal(entry?.version,2)
+  assert.notEqual(entry?.original,entry?.digest)
+  assert.equal(readFileSync(join(w,'shared.txt'),'utf8'),'V2')
+  assert.equal(db.prepare('SELECT count(*) n FROM actions').get()?.n,2)
 })

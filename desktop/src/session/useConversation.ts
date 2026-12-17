@@ -43,10 +43,9 @@ export function useConversation(workspace:string,id:string,revision=0) {
         setSnapshot(prev=>{
           if (!prev || prev.conversation.id!==id || prev.conversation.branchId!==next.conversation.branchId) return next
           if (prev.cursor>next.cursor) return next
-          const final = new Map(prev.messages.filter(m=>m.state==='final' && m.role==='assistant').map(m=>[m.id,m]))
           const first=next.messages[0]?.seq ?? 0
           const preceding=prev.messages.filter(m=>m.seq<first)
-          return {...next,messages:[...preceding,...next.messages.map(m=>final.get(m.id) ?? m)]}
+          return {...next,messages:[...preceding,...next.messages]}
         })
         delay=next.turns.some(t=>t.status==='running'||(t.status==='queued'&&!t.queue?.hold))?900:5000
       } catch {

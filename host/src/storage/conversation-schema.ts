@@ -317,4 +317,13 @@ export function migrateConversations(db: DatabaseSync): void {
       INSERT INTO schema_migrations(version) VALUES(54);
     `)
   }
+  if (!db.prepare('SELECT 1 FROM schema_migrations WHERE version=55').get()) {
+    db.exec(`
+      CREATE TABLE branch_baselines(branch_id TEXT PRIMARY KEY REFERENCES branches(id),artifact_cursor INTEGER NOT NULL);
+      CREATE INDEX artifact_target ON artifacts(target);
+      CREATE TRIGGER disarm_old_branch AFTER UPDATE OF label ON branches WHEN NEW.label<>'main'
+        BEGIN DELETE FROM work_schedule WHERE task_id IN (SELECT task_id FROM branch_tasks WHERE branch_id=NEW.id); END;
+      INSERT INTO schema_migrations(version) VALUES(55);
+    `)
+  }
 }

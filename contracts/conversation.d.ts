@@ -95,5 +95,5 @@ export type ConversationResult = Receipt
   | { kind:'models'; models:{provider:string;model:string}[] }
   | { kind:'receipt'; receipt: Receipt | null }
   | { kind:'list'; conversations: Conversation[] }
-  | { kind:'snapshot'; branches?:Branch[]; conversation: Conversation; cursor: number; messages: Message[]; turns: Turn[]; hasMore: boolean }
+  | { kind:'snapshot'; branches?:Branch[]; deliveries?:{path:string;version:number;digest:string;previous:number|null;original:string|null}[]; conversation: Conversation; cursor: number; messages: Message[]; turns: Turn[]; hasMore: boolean }
   | { kind:'events'; events: ConversationEvent[]; cursor: number; hasMore: boolean }

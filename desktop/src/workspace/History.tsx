@@ -28,6 +28,8 @@ export function History({submit,available,workspace,snapshot,selected,close,relo
     } catch {warn('分支状态已变化，请核对最新记录。')}
     finally {setPending(false);reload()}
   }
+  const deliveries=snapshot.deliveries??[]
+  const changes=deliveries.filter(d=>d.original!==d.digest||d.version!==d.previous)
   const disabled=locked||pending
   if(!selected && branches.length<2 && !error) return null
   return <section className="chat-history" aria-label="对话历史">
@@ -38,6 +40,13 @@ export function History({submit,available,workspace,snapshot,selected,close,relo
       </select>}
       <small>共用项目文件 · 切换和回退不会还原磁盘</small>
     </div>
+    {deliveries.length>0 && <details>
+      <summary>{changes.length?'分支基线后有 '+changes.length+' 份成果变化':'查看分支来源成果'}</summary>
+      <small>仅比较 Amp 交付记录，外部修改需另行核对。版本号按任务计算。</small>
+      {deliveries.map(d=><div key={d.path}>
+        <b>{d.path}</b> · {d.previous===null?'新增':'V'+d.previous+' '+d.original?.slice(0,8)} → V{d.version} {d.digest.slice(0,8)}
+      </div>)}
+    </details>}
     {editing && <div className="stack">
       <textarea aria-label="编辑历史问题" rows={3} maxLength={10000} value={text} onChange={e=>update(e.target.value)}/>
       <small>作为普通聊天另开分支，仅发送文本。原消息、任务和审批保留。</small>

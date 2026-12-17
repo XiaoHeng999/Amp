@@ -1,4 +1,4 @@
-import {branches,lineage} from './branches.js'
+import {branches,deliveries,lineage} from './branches.js'
 import { storedPlan } from './plans.js'
 import { evidence } from './project.js'
 import { options } from './references.js'
@@ -36,7 +36,7 @@ export function readSnapshot(db:DatabaseSync, workspace:string, id:string, befor
       messages.push({id:String(r.id),...(candidates?{candidates}:{}),...(r.origin_id?{originId:String(r.origin_id)}:{}),turnId,parentId:r.parent_id === null ? null : String(r.parent_id),role:r.role,state:r.state,callId:r.call_id===null?null:String(r.call_id),seq:Number(r.seq),
         parts:parts.all(String(r.id)).map(p => p.kind === 'text' ? {kind:'text',text:String(p.text)} : {kind:'unsupported',originalKind:String(p.kind)})})
     }
-    return {kind:'snapshot',branches:branches(db,id),conversation,cursor,turns:[...turns.values()],messages,hasMore:rows.length>limit}
+    return {kind:'snapshot',branches:branches(db,id),deliveries:deliveries(db,conversation,workspace),conversation,cursor,turns:[...turns.values()],messages,hasMore:rows.length>limit}
   },true)
 }
 

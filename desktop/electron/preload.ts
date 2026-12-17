@@ -152,7 +152,10 @@ function conversationResult(value: unknown): ConversationResult {
   const cursor = sequence(value.cursor)
   if (kind === 'events' && Array.isArray(value.events)) return {kind,cursor,hasMore,events:value.events.map(conversationEvent)}
   if (kind === 'snapshot' && Array.isArray(value.messages) && Array.isArray(value.turns)) {
-    return {kind,cursor,hasMore,branches:Array.isArray(value.branches)?value.branches.map((b:unknown)=>{
+    return {kind,cursor,hasMore,deliveries:Array.isArray(value.deliveries)?value.deliveries.map((d:unknown)=>{
+      if(!record(d)||typeof d.path!=='string'||typeof d.digest!=='string'||(d.original!==null&&typeof d.original!=='string')) return invalid()
+      return {path:d.path,version:sequence(d.version),digest:d.digest,previous:d.previous===null?null:sequence(d.previous),original:d.original}
+    }):[],branches:Array.isArray(value.branches)?value.branches.map((b:unknown)=>{
       if(!record(b)||typeof b.operation!=='string') return invalid()
       return {id:identifier(b.id),parent:optionalId(b.parent),originId:optionalId(b.originId),operation:b.operation}
     }):[],conversation:conversation(value.conversation),messages:value.messages.map(message),turns:value.turns.map(turn)}

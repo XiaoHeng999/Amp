@@ -45,6 +45,9 @@ export function fork(db:DatabaseSync,c:Conversation,origin:string,head:string|nu
   const id=randomUUID()
   db.prepare('INSERT INTO branches(id,conversation_id,label,head_message_id) VALUES(?,?,?,?)').run(id,c.id,id,head)
   db.prepare('INSERT INTO branch_origins VALUES(?,?,?,?)').run(id,c.branchId,origin,operation)
+  for(const branch of [c.branchId,id]) {
+    db.prepare('INSERT OR IGNORE INTO branch_baselines SELECT ?,coalesce(max(rowid),0) FROM artifacts').run(branch)
+  }
   activate(db,c,id)
   return id
 }
@@ -71,4 +74,24 @@ export function assertBranchCommand(db:DatabaseSync,workspace:string,input:objec
     JOIN branches b ON b.id=l.branch_id JOIN conversations c ON b.conversation_id=c.id
     WHERE b.label='main' AND b.id=? AND l.task_id=? AND c.workspace=? AND c.archived_at IS NULL`).get(input.branchId,taskId,workspace))
     throw new Error('HEAD_CHANGED')
+}
+
+// Compare recorded deliveries only. Browsing never opens a project path.
+export function deliveries(db:DatabaseSync,c:Conversation,workspace:string) {
+  const base=db.prepare('SELECT artifact_cursor FROM branch_baselines WHERE branch_id=?').get(c.branchId)
+  if(!base) return []
+  return db.prepare(`WITH relevant AS (
+      SELECT a.target FROM artifacts a JOIN branch_tasks l ON a.task_id=l.task_id
+      JOIN branches b ON b.id=l.branch_id WHERE b.conversation_id=?
+    ), ranked AS (
+      SELECT a.*,a.rowid n FROM artifacts a JOIN tasks t ON a.task_id=t.id
+      WHERE t.workspace=? AND a.target IN (SELECT target FROM relevant)
+    )
+    SELECT now.target,now.version,now.actual_id,old.version previous,old.actual_id original
+    FROM ranked now LEFT JOIN ranked old ON old.n=(SELECT max(n) FROM ranked WHERE target=now.target AND n<=?)
+    WHERE now.n=(SELECT max(n) FROM ranked WHERE target=now.target) ORDER BY now.n DESC`)
+    .all(c.id,workspace,Number(base.artifact_cursor)).map(r=>({
+      path:String(r.target),version:Number(r.version),digest:String(r.actual_id),
+      previous:r.previous===null?null:Number(r.previous),original:r.original===null?null:String(r.original)
+    }))
 }
