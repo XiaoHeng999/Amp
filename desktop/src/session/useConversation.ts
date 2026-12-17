@@ -6,6 +6,7 @@ export type Snapshot = Extract<ConversationResult,{kind:'snapshot'}>
 // Each mount owns one outstanding read. A later generation can never receive its result.
 export function useConversation(workspace:string,id:string) {
   const [snapshot,setSnapshot] = useState<Snapshot>()
+  const [refreshing,setRefreshing]=useState(false)
   const [epoch,setEpoch] = useState(0)
   const [error,setError] = useState('')
   useEffect(()=>{
@@ -15,6 +16,7 @@ export function useConversation(workspace:string,id:string) {
       try {
         const next = await window.amp.conversation(workspace,{version:1,command:'conversation.snapshot',conversationId:id,before:null,limit:100})
         if (!active || next.kind!=='snapshot' || next.conversation.id!==id) return
+        setRefreshing(false)
         setSnapshot(prev=>{
           if (!prev || prev.conversation.id!==id) return next
           if (prev.cursor>=next.cursor) return prev
@@ -29,6 +31,6 @@ export function useConversation(workspace:string,id:string) {
     void refresh()
     return ()=>{active=false;window.clearTimeout(timer)}
   },[workspace,id,epoch])
-  const reload = ()=>{setError('');setEpoch(n=>n+1)}
-  return {snapshot:snapshot?.conversation.id===id?snapshot:undefined,error,reload}
+  const reload = ()=>{setError('');setRefreshing(true);setEpoch(n=>n+1)}
+  return {snapshot:snapshot?.conversation.id===id?snapshot:undefined,error,reload,refreshing}
 }

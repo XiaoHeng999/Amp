@@ -3,7 +3,7 @@ import { ChatComposer } from './ChatComposer'
 import { useChatSend } from '../session/useChatSend'
 import { ChatLog, type Location } from './ChatLog'
 import { useEffect, useRef, useState } from 'react'
-import type { Conversation, ConversationRequest, Submit } from '../../../contracts/conversation'
+import type { Conversation, ConversationRequest, ConversationResult, Submit } from '../../../contracts/conversation'
 import { Icon } from './Icon'
 import { storage } from './preferences'
 import '../styles/chat.css'
@@ -28,6 +28,11 @@ function ChatDialog({workspace,taskId,slot,close}:Scope & {slot:number;close:()=
   const [target,navigate] = useState<Location>({id:''})
   const {id}=target
   const select=(value:string)=>navigate({id:value})
+  const [back,setBack]=useState<Location[]>([])
+  const [next,setNext]=useState<Location[]>([])
+  const [archives,showArchives]=useState(false)
+  const [archived,setArchived]=useState<Conversation[]>([])
+  const [hits,setHits]=useState<Extract<ConversationResult,{kind:'hits'}>['hits']>([])
   const [creating,setCreating] = useState(false)
   const [error,setError] = useState('')
   const [query,search] = useState('')
@@ -47,7 +52,39 @@ function ChatDialog({workspace,taskId,slot,close}:Scope & {slot:number;close:()=
     }).catch(()=>{if(active) setError('无法加载对话，请关闭后重试。')})
     return ()=>{active=false;node?.close()}
   },[workspace,recent])
-  const choose = (value:string)=>{select(value);rename(false);storage.setItem(recent,value)}
+  useEffect(()=>{
+    let active=true
+    setHits([])
+    if (!archives && !query.trim()) return
+    const timer=window.setTimeout(()=>{
+      window.amp.conversation(workspace,archives?{version:1,command:'conversation.list',archived:true}:
+        {version:1,command:'conversation.search',text:query}).then(result=>{
+        if (!active) return
+        if (result.kind==='list') setArchived(result.conversations)
+        if (result.kind==='hits') setHits(result.hits)
+      }).catch(()=>{if (active) setError('无法查询历史，请重试。')})
+    },180)
+    return ()=>{active=false;window.clearTimeout(timer)}
+  },[archives,query,list,workspace])
+  function visit(location:Location) {
+    navigate({...location})
+    rename(false)
+    showArchives(false)
+    storage.setItem(recent,location.id)
+  }
+  function choose(value:string,message?:string) {
+    if (id && (value!==id || target.message!==message)) setBack(old=>[...old.slice(-99),target])
+    setNext([])
+    visit({id:value,...(message?{message}:{})})
+  }
+  function move(forward:boolean) {
+    const from=forward?next:back
+    const dest=from.at(-1)
+    if (!dest) return
+    if (forward) {setNext(from.slice(0,-1));setBack([...back,target])}
+    else {setBack(from.slice(0,-1));setNext([...next,target])}
+    visit(dest)
+  }
   async function create(link=false) {
     setCreating(true)
     setError('')
@@ -71,24 +108,43 @@ function ChatDialog({workspace,taskId,slot,close}:Scope & {slot:number;close:()=
       if (result.kind==='list') {
         setList(result.conversations)
         rename(false)
+        if ('archived' in change) {
+          setNext([])
+          setBack(old=>old.filter(l=>l.id!==conversationId))
+          visit({id:change.archived?(result.conversations[0]?.id ?? ''):conversationId})
+        }
       }
     } catch {setError('未能更新会话，请重新打开核实。')}
     finally {setCreating(false)}
   }
-  return <dialog className="chat" aria-label="项目对话" ref={dialog} onCancel={close}>
+  return <dialog className="chat" aria-label="项目对话" ref={dialog} onCancel={close} onKeyDown={e=>{
+    if (e.altKey && ['ArrowLeft','ArrowRight'].includes(e.key) && !(e.target as HTMLElement).closest('textarea,input,select')) {
+      e.preventDefault();move(e.key==='ArrowRight')
+    }
+  }}>
     <nav className="chat-nav" aria-label="项目会话">
-      <h2><Icon name="assistant"/>项目对话</h2>
+      <div className="row"><h2>对话</h2>
+        <button className="quiet" disabled={!back.length} aria-label="后退" onClick={()=>move(false)}>←</button>
+        <button className="quiet" disabled={!next.length} aria-label="前进" onClick={()=>move(true)}>→</button></div>
       <button className="primary" onClick={()=>{search('');void create()}} disabled={model===undefined || creating}><Icon name="plus"/>新建对话</button>
       {taskId && <button onClick={()=>void create(true)} disabled={model===undefined || creating}>关联当前任务</button>}
-      <input type="search" aria-label="搜索对话" placeholder="搜索对话" maxLength={200} value={query} onChange={e=>search(e.target.value)}/>
+      <input type="search" aria-label="搜索对话" placeholder="搜索标题和消息" maxLength={200} value={query} onChange={e=>{search(e.target.value);showArchives(false)}}/>
       <div className="chat-items">
+        {archives ? <section><small>已归档 · 点击恢复</small>
+          {archived.map(c=><button key={c.id} disabled={creating} onClick={()=>void edit({archived:false},c.id)}>恢复 · {c.title}</button>)}
+        </section> : <>
         {[true,false].map(pinned=>{
           const rows = list.filter(c=>!!c.pinned===pinned && c.title.toLowerCase().includes(query.trim().toLowerCase()))
           return rows.length>0 && <section key={String(pinned)}><small>{pinned?'已置顶':'最近对话'}</small>
             {rows.map(c=><button key={c.id} className="quiet" aria-pressed={c.id===id} title={c.title} onClick={()=>choose(c.id)}>{c.title}</button>)}
           </section>
         })}
+        {!!hits.length && <section><small>消息匹配</small>
+          {hits.map((hit,i)=><button key={i} className="quiet" onClick={()=>choose(hit.conversationId,hit.messageId)}>{hit.excerpt}</button>)}
+        </section>}
+        </>}
       </div>
+      <button className="quiet" aria-pressed={archives} onClick={()=>{showArchives(!archives);search('')}}>{archives?'返回会话':'查看归档'}</button>
     </nav>
     <div className="chat-body">
     <div className="row chat-title">
@@ -100,7 +156,8 @@ function ChatDialog({workspace,taskId,slot,close}:Scope & {slot:number;close:()=
         onKeyDown={e=>{if(e.key==='Escape'){e.preventDefault();rename(false)}}}/>
         <button disabled={creating}>保存</button><button type="button" onClick={()=>rename(false)}>取消</button></form> :
         <><h2 title={current.title}>{current.title}</h2><button className="quiet" onClick={()=>rename(true)}>重命名</button>
-        <button disabled={creating} className="quiet" onClick={()=>void edit({pinned:!current.pinned})}>{current.pinned?'取消置顶':'置顶'}</button></>)}
+        <button disabled={creating} className="quiet" onClick={()=>void edit({pinned:!current.pinned})}>{current.pinned?'取消置顶':'置顶'}</button>
+        <button disabled={creating} className="quiet" onClick={()=>void edit({archived:true})}>归档</button></>)}
       <button className="quiet" aria-label="关闭对话" onClick={close}><Icon name="close"/></button>
     </div>
     {error && <p role="alert">{error}</p>}
@@ -116,13 +173,13 @@ function Thread({workspace,id,branch,slot,available,target}:{target:Location;bra
   const key='amp.drafts.'+JSON.stringify([workspace,id,branch,'chat',slot])
   const legacy=slot===0?'amp.chat.draft.'+JSON.stringify([workspace,id]):key+'.legacy'
   const {text,update,initial,volatile}=useChatDraft(key,legacy)
-  const {snapshot,error,reload} = useConversation(workspace,id)
+  const {snapshot,error,reload,refreshing} = useConversation(workspace,id)
   const {pending,submit,checking,unconfirmed,discard} = useChatSend(workspace,key,reload)
   const turn = snapshot?.turns.at(-1)
   const busy = turn?.status==='running'||turn?.status==='queued'
   const [selection,setSelection] = useState<Submit['replyTo']>()
   const reply = turn?.question && selection?.questionId===turn.id ? selection : undefined
-  const disabled = !available || !snapshot || !!pending || busy || !text.trim() || !!error || (!!turn?.question && !reply)
+  const disabled = !available || refreshing || !snapshot || !!pending || busy || !text.trim() || !!error || (!!turn?.question && !reply)
   async function send() {
     if (!snapshot || disabled) return
     const c = snapshot.conversation
