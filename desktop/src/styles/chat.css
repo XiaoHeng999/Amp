@@ -84,7 +84,7 @@
 .work-plan summary {cursor:pointer;color:var(--accent);font-weight:600}
 .work-step {display:grid;grid-template-columns:auto 2fr 1fr auto auto;gap:5px;align-items:center;margin:6px 0}
 .work-step input {min-width:0;width:100%}
-.chat[open]:has(.work-rail) {width:min(1480px,97vw);grid-template-columns:200px minmax(0,1fr) minmax(320px,32%)}
+.chat[open]:has(.work-rail:not([hidden])) {width:min(1480px,97vw);grid-template-columns:200px minmax(0,1fr) minmax(320px,32%)}
 .work-rail {display:flex;flex-direction:column;gap:12px;overflow:auto;min-width:0;padding:16px;background:var(--rail);border-left:1px solid var(--line)}
 .work-rail>* {flex-shrink:0}
 .work-list {display:grid;gap:5px;overflow:auto;max-height:24vh}
@@ -94,14 +94,17 @@
 .work-rail summary {cursor:pointer}
 .work-rail .comparison {grid-template-columns:minmax(0,1fr)}
 @media(max-width:1020px) {
-  .chat[open]:has(.work-rail) {display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(430px,1fr) auto;overflow:auto}
-  .chat:has(.work-rail) .chat-nav {max-height:180px;display:grid;grid-template-columns:1fr 1fr}
+  .chat[open]:has(.work-rail:not([hidden])) {display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(430px,1fr) auto;overflow:auto}
+  .chat:has(.work-rail:not([hidden])) .chat-nav {max-height:180px;display:grid;grid-template-columns:1fr 1fr}
   .work-rail {max-height:60vh}
 }
 .line-review input {width:82px}
 .line-review pre {padding:8px;max-height:20vh;overflow:auto;background:var(--panel);border-radius:10px}
 .chat[data-layout=studio] .work-rail {background:var(--well)}
 @media(min-width:1180px) {
-  .chat[open][data-layout=workbench]:has(.work-rail) {grid-template-columns:200px minmax(0,1fr) 42%}
-  .chat[open][data-layout=studio]:has(.work-rail) {grid-template-columns:200px minmax(0,1fr) 46%}
+  .chat[open][data-layout=workbench]:has(.work-rail:not([hidden])) {grid-template-columns:200px minmax(0,1fr) 42%}
+  .chat[open][data-layout=studio]:has(.work-rail:not([hidden])) {grid-template-columns:200px minmax(0,1fr) 46%}
 }
+
+.work-rail[hidden] {display:none}
+.work-toggle {align-self:flex-start;font-size:13px;padding:3px 8px}

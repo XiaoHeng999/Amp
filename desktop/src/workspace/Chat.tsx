@@ -42,6 +42,7 @@ function ChatDialog({workspace,taskId,slot,close,layout,changeLayout,openWork}:S
   const select=(value:string)=>navigate({id:value})
   const [back,setBack]=useState<Location[]>([])
   const [next,setNext]=useState<Location[]>([])
+  const [collapsed,collapse]=useState(false)
   const [archives,showArchives]=useState(false)
   const [archived,setArchived]=useState<Conversation[]>([])
   const [hits,setHits]=useState<Extract<ConversationResult,{kind:'hits'}>['hits']>([])
@@ -107,7 +108,9 @@ function ChatDialog({workspace,taskId,slot,close,layout,changeLayout,openWork}:S
         title:'对话 '+new Date().toLocaleString(),requestId:crypto.randomUUID()})
       if (result.kind==='created') {
         setList(old=>[result.conversation,...old.filter(c=>c.id!==result.conversation.id)])
-        choose(result.conversation.id)
+        const related=link?await window.amp.conversation(workspace,{version:1,command:'conversation.work',conversationId:result.conversation.id}):null
+        const message=related?.kind==='work'?related.items.find(i=>i.taskId===taskId)?.messageId:undefined
+        choose(result.conversation.id,message)
       }
     } catch { setError('未能新建对话，请重新打开核实。') }
     finally {setCreating(false)}
@@ -129,7 +132,7 @@ function ChatDialog({workspace,taskId,slot,close,layout,changeLayout,openWork}:S
     } catch {setError('未能更新会话，请重新打开核实。')}
     finally {setCreating(false)}
   }
-  const links:Links={mode:layout,switchTo:changeLayout,open:(task,artifact)=>{openWork(task,artifact);close()},
+  const links:Links={workspace,linked:task=>work.items.some(i=>i.taskId===task),mode:layout,switchTo:changeLayout,open:(task,artifact)=>{openWork(task,artifact);close()},
     locate:message=>choose(id,message),insert:(text,plan)=>{if(active.current===id) insert.current?.(text,plan)}}
   return <WorkLinks.Provider value={links}><dialog className="chat" data-layout={layout} aria-label="项目对话" ref={dialog} onCancel={close} onKeyDown={e=>{
     if (e.altKey && ['ArrowLeft','ArrowRight'].includes(e.key) && !(e.target as HTMLElement).closest('textarea,input,select')) {
@@ -180,11 +183,13 @@ function ChatDialog({workspace,taskId,slot,close,layout,changeLayout,openWork}:S
     {error && <p role="alert">{error}</p>}
     {model!==undefined && <small>{model ? model+' · 项目工作区' :
       '未配置模型，可查看历史并保留草稿。请设置 AMP_DESKTOP_LIVE=deepseek 和 DEEPSEEK_API_KEY 后重启。'}</small>}
+    {!!work.items.length && <button className="quiet work-toggle" aria-expanded={!collapsed} onClick={()=>collapse(!collapsed)}>
+      {collapsed?'展开项目执行':'收起项目执行'} · {work.items.length}</button>}
     {work.error && <button onClick={work.refresh}>执行状态未同步，点击核实</button>}
     {current ? <Thread insert={insert} revision={revision} work={work} target={target} key={current.branchId} branch={current.branchId} slot={slot} workspace={workspace} id={id} available={!!model}/> :
       <p>{model===undefined?'正在连接…':'新建对话，写下你的第一个问题。'}</p>}
     </div>
-    {current && !work.error && <WorkRail key={id} reply={async(taskQuestion,text)=>{
+    {current && !work.error && <WorkRail collapsed={collapsed} key={id} reply={async(taskQuestion,text)=>{
       try {
         const s=await window.amp.conversation(workspace,{version:1,command:'conversation.snapshot',conversationId:id,before:null,limit:1})
         if (s.kind!=='snapshot') return false
