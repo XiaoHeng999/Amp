@@ -277,8 +277,8 @@ function Thread({workspace,id,branch,slot,available,target,work,revision,insert}
       }}>恢复到空草稿</button>
       <button disabled={checking} onClick={()=>{discard();reload()}}>清除待发记录</button>
     </div>}
-    {turn && ['failed','cancelled','interrupted'].includes(turn.status) && <div className="row">
-      {turn.status==='cancelled' && <small role="status">{turn.outcome==='WITHDRAWN'?'已撤回':'已停止生成'}</small>}
+    {turn?.outcome!=='WITHDRAWN' && turn && ['failed','cancelled','interrupted'].includes(turn.status) && <div className="row">
+      {turn.status==='cancelled' && <small role="status">已停止生成</small>}
       <button disabled={!!text} onClick={()=>{
         const question=snapshot?.messages.find(m=>m.role==='user' && m.turnId===turn.id)
         const value=question?.parts.map(p=>p.kind==='text'?p.text:'').join('') ?? ''

@@ -92,7 +92,9 @@ export function ChatLog({workspace,id,snapshot,target}:{workspace:string;id:stri
     const turn=turns.get(m.turnId)
     return <Fragment key={m.id}>
       {turn && m.role==='user' && <Evidence turn={turn}/>}
-      <MessageRow message={m}/>
+      {m.role==='user' && turn?.outcome==='WITHDRAWN'
+        ? <small data-message={m.id}>已撤回 · 未发送给模型</small>
+        : <MessageRow message={m}/>}
     </Fragment>
   }
   return <>
