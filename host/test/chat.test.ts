@@ -173,3 +173,27 @@ await test('15.B08 restart preserves partial answers and interrupts pending work
   assert.equal(db.prepare("SELECT count(*) AS n FROM turns WHERE status='interrupted'").get()?.n,2)
   assert.equal(db.prepare("SELECT text FROM message_parts p JOIN messages m ON m.id=p.message_id WHERE state='partial'").get()?.text,'收到一半')
 })
+
+await test('15.C02/C09 workspace-scoped edits and literal search preserve archived messages',async t=>{
+  const dataDir = mkdtempSync(join(tmpdir(),'amp-organize-'))
+  const {db,w,c} = setup(t)
+  // Keep the test host independent of the open fixture connection.
+  const { backup } = await import('node:sqlite')
+  await backup(db,join(dataDir,'amp.sqlite'))
+  const host = await startHost({port:0,dataDir})
+  t.after(async()=>{await host.close();rmSync(dataDir,{recursive:true,force:true})})
+  const post = (command:string,args={},workspace=w)=>fetch(host.url+'/conversations',{method:'POST',
+    headers:{'x-amp-workspace':workspace},body:JSON.stringify({version:1,command,...args})})
+  const edit = (change:object,workspace=w)=>post('conversation.edit',{conversationId:c.id,change},workspace)
+  assert.equal((await edit({title:'new'},'elsewhere')).status,404)
+  assert.equal((await edit({title:' '})).status,400)
+  assert.equal((await edit({title:'new'})).status,200)
+  assert.deepEqual(await (await edit({pinned:true})).json(),{kind:'list',conversations:[{...getConversation(db,w,c.id),title:'new',pinned:true}]})
+  const search = async (workspace=w)=> (await post('conversation.search',{text:'第一条'},workspace)).json() as Promise<{hits:unknown[]}>
+  assert.equal((await search('other')).hits.length,0)
+  assert.equal((await search()).hits.length,1)
+  await edit({archived:true})
+  assert.equal((await search()).hits.length,0)
+  await edit({archived:false})
+  assert.equal((await search()).hits.length,1)
+})

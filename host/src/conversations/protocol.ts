@@ -22,7 +22,16 @@ export function parseConversationRequest(value: unknown): ConversationRequest {
   if (!record(value) || value.version !== 1 || 'role' in value) throw new Error('INVALID_REQUEST')
   const {command,requestId,title,taskId,conversationId,branchId,expectedHead,revision,parts,after,before,limit} = value
   const version = 1
-  if (command === 'conversation.models' || command === 'conversation.list') return {version,command}
+  if (command==='conversation.list') return {version,command,...(value.archived===true?{archived:true}:{})}
+  if (command==='conversation.search' && typeof value.text==='string' && value.text.trim() && value.text.length<=200)
+    return {version,command,text:value.text.trim()}
+  if (command==='conversation.edit' && id(conversationId) && record(value.change)) {
+    const {title,pinned,archived} = value.change
+    if (typeof title==='string' && title.trim() && title.length<=200) return {version,command,conversationId,change:{title:title.trim()}}
+    if (typeof pinned==='boolean') return {version,command,conversationId,change:{pinned}}
+    if (typeof archived==='boolean') return {version,command,conversationId,change:{archived}}
+  }
+  if (command === 'conversation.models') return {version,command}
   if (command === 'conversation.events' && id(conversationId) && count(after) && page(limit)) return {version,command,conversationId,after,limit}
   if (command === 'conversation.snapshot' && id(conversationId) && (before === null || count(before)) && page(limit)) return {version,command,conversationId,before,limit}
   if (!id(requestId)) throw new Error('INVALID_REQUEST')

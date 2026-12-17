@@ -48,7 +48,7 @@ function sequence(value: unknown): number {
 }
 function conversation(value: unknown): Conversation {
   if (!record(value) || typeof value.title !== 'string') return invalid()
-  return { id:identifier(value.id),title:value.title,branchId:identifier(value.branchId),revision:sequence(value.revision),
+  return { ...(value.pinned===true?{pinned:true}:{}),id:identifier(value.id),title:value.title,branchId:identifier(value.branchId),revision:sequence(value.revision),
     headMessageId:optionalId(value.headMessageId),sourceTaskId:optionalId(value.sourceTaskId) }
 }
 function receipt(value: unknown): Receipt {
@@ -111,6 +111,10 @@ function conversationResult(value: unknown): ConversationResult {
   })}
   if (kind === 'created' || kind === 'accepted') return receipt(value)
   if (kind === 'receipt') return {kind,receipt:value.receipt === null ? null : receipt(value.receipt)}
+  if (kind==='hits' && Array.isArray(value.hits)) return {kind,hits:value.hits.map((h:unknown)=>{
+    if (!record(h) || typeof h.excerpt!=='string') return invalid()
+    return {conversationId:identifier(h.conversationId),messageId:identifier(h.messageId),excerpt:h.excerpt}
+  })}
   if (kind === 'list' && Array.isArray(value.conversations)) return {kind,conversations:value.conversations.map(conversation)}
   if (typeof hasMore !== 'boolean') return invalid()
   const cursor = sequence(value.cursor)
