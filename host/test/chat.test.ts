@@ -381,3 +381,23 @@ await test('15.E01 durable FIFO and exclusive claims',t=>{
   }
   assert.equal(db.prepare('SELECT count(*) n FROM turn_queue WHERE owner IS NOT NULL').get()?.n,0)
 })
+
+import {changeQueue} from '../src/conversations/queue.js'
+await test('15.E02 queue changes serialize against claims and repair history',t=>{
+  const s=setup(t), {db,w,c,turnId}=s
+  const b=enqueue(s,'B'),d=enqueue(s,'D')
+  const change=(id:string,op:import('../../contracts/conversation.js').QueueChange['op'])=>changeQueue(db,w,{
+    version:1,command:'queue.change',op,conversationId:c.id,turnId:id,revision:getConversation(db,w,c.id).revision,text:'new'})
+  change(b,'up')
+  change(b,'pause')
+  assert.throws(()=>startAnswer(db,b),/QUEUE_BLOCKED/)
+  change(b,'edit')
+  change(b,'resume')
+  const a=startAnswer(db,b)
+  assert.match(JSON.stringify(chatHistory(db,w,a,config)),/new/)
+  assert.throws(()=>change(b,'withdraw'),/HEAD_CHANGED/)
+  change(d,'withdraw')
+  assert.throws(()=>startAnswer(db,d),/TURN_NOT_QUEUED/)
+  finishAnswer(db,a,completionPolicy({stopReason:'stop',content:[{type:'text',text:'answer'}]}))
+  assert.match(JSON.stringify(chatHistory(db,w,startAnswer(db,turnId),config)),/answer/)
+})

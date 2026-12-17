@@ -24,6 +24,13 @@ export function parseConversationRequest(value: unknown): ConversationRequest {
   if (!record(value) || value.version !== 1 || 'role' in value) throw new Error('INVALID_REQUEST')
   const {command,requestId,title,taskId,conversationId,branchId,expectedHead,revision,parts,after,before,limit} = value
   const version = 1
+  if(command==='queue.change' && id(conversationId) && id(value.turnId) && count(revision)) {
+    const {op,text}=value
+    const base={version,command,conversationId,turnId:value.turnId,revision} as const
+    if(op==='edit' && typeof text==='string' && text.trim() && text.length<=10000) return {...base,op,text}
+    if(op==='pause'||op==='resume'||op==='withdraw'||op==='up'||op==='down'||op==='confirm') return {...base,op}
+    throw new Error('INVALID_REQUEST')
+  }
   if(command==='conversation.work' && id(conversationId)) return {version,command,conversationId}
   if (command==='project.browse' && (value.folder==='' || validPath(value.folder))) return {version,command,folder:value.folder}
   if (command==='turn.stop' && id(conversationId) && id(value.turnId)) return {version,command,conversationId,turnId:value.turnId}

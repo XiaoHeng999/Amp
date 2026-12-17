@@ -1,3 +1,4 @@
+import { changeQueue } from '../conversations/queue.js'
 import { modelQuestion,resumeModel } from '../tasks/answer-model.js'
 import { workItems } from '../conversations/work.js'
 import { browse } from '../conversations/project.js'
@@ -17,6 +18,9 @@ import { send,taskHeader } from './http.js'
 function dispatch(db:DatabaseSync, workspace:string, input:Exclude<ConversationRequest,{command:'project.browse'}>, models:ModelConfig[]): ConversationResult {
   switch (input.command) {
     case 'conversation.work': return {kind:'work',items:workItems(db,workspace,input.conversationId)}
+    case 'queue.change':
+      changeQueue(db,workspace,input)
+      return readSnapshot(db,workspace,input.conversationId,null,100)
     case "turn.stop":
       stopChat(db,workspace,input.conversationId,input.turnId)
       return readSnapshot(db,workspace,input.conversationId,null,100)
@@ -78,6 +82,7 @@ export async function handleConversation(db:DatabaseSync, workspace:string, requ
     if (resume && (!models[0] || !actor)) {send(response,422,{code:'MODEL_NOT_CONFIGURED'});return true}
     const result = dispatch(db,workspace,command,models)
     send(response,200,result)
+    if (command.command==='queue.change' && models[0]) chat?.schedule(workspace,command.conversationId,models[0])
     if (result.kind==='accepted' && resume && actor && models[0]) {
       await resumeModel(db,workspace,'turn:'+result.accepted.turnId,models[0],actor)
       return true

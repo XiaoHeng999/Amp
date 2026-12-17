@@ -81,7 +81,9 @@ function turn(value: unknown): Turn {
   if (outcome!==null && typeof outcome!=='string') return invalid()
   const intent = value.intent
   if (intent !== 'chat' && intent !== 'analyze' && intent !== 'plan' && intent !== 'execute' && intent !== 'review' && intent !== 'restore') return invalid()
-  const base = {id:identifier(value.id),status,outcome,intent} satisfies Turn
+  const q=value.queue
+  const queue=record(q)&&typeof q.hold==='string'&&typeof q.movable==='boolean'?{hold:q.hold,movable:q.movable}:undefined
+  const base = {...(queue?{queue}:{}),id:identifier(value.id),status,outcome,intent} satisfies Turn
   if (Array.isArray(value.sources)) {
     const sources=value.sources.map((s:unknown)=>{
       if(!record(s) || typeof s.path!=='string' || typeof s.digest!=='string') return invalid()
@@ -108,7 +110,7 @@ function conversationEvent(value: unknown): ConversationEvent {
   if (!record(value)) return invalid()
   const base = {seq:sequence(value.seq),conversationId:identifier(value.conversationId)}
   if (value.kind === 'conversation.created') return {...base,kind:value.kind}
-  if (value.kind==='turn.started'||value.kind==='model.started'||value.kind==='message.delta'||value.kind==='turn.finished') {
+  if (value.kind==='queue.changed'||value.kind==='turn.started'||value.kind==='model.started'||value.kind==='message.delta'||value.kind==='turn.finished') {
     if (value.body!==null && typeof value.body!=='string') return invalid()
     return {...base,kind:value.kind,turnId:identifier(value.turnId),messageId:identifier(value.messageId),callId:optionalId(value.callId),
       offset:value.offset===null?null:sequence(value.offset),body:value.body}

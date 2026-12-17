@@ -25,7 +25,11 @@ export interface WorkItem {
   taskId:string;turnId:string;messageId:string;planId:string;title:string;status:string;position:number
   blocked:boolean;reads:number;calls:number;elapsedMs:number
 }
-export type ConversationRequest = Submit
+export interface QueueChange {
+  version:1;command:'queue.change';conversationId:string;turnId:string;revision:number
+  op:'pause'|'resume'|'edit'|'withdraw'|'up'|'down'|'confirm';text?:string
+}
+export type ConversationRequest = Submit | QueueChange
   | {version:1;command:'conversation.work';conversationId:string}
   | {version:1;command:'project.browse';folder:string}
   | {version:1;command:'turn.stop';conversationId:string;turnId:string}
@@ -57,7 +61,7 @@ export interface Message {
   seq: number
   parts: DisplayPart[]
 }
-export interface Turn { plan?:{version:number;steps:PlanStep[]}; sources?:Source[]; question?: {id:string;options:ReferenceOption[]}; id: string; intent: Intent; status: 'queued' | 'running' | 'done' | 'failed' | 'interrupted' | 'cancelled' | 'waiting_for_user'; outcome?: string | null }
+export interface Turn { queue?:{hold:string;movable:boolean}; plan?:{version:number;steps:PlanStep[]}; sources?:Source[]; question?: {id:string;options:ReferenceOption[]}; id: string; intent: Intent; status: 'queued' | 'running' | 'done' | 'failed' | 'interrupted' | 'cancelled' | 'waiting_for_user'; outcome?: string | null }
 export interface Accepted {
   conversationId: string
   branchId: string
@@ -69,7 +73,7 @@ export interface Accepted {
 export type Receipt = { kind:'created'; conversation: Conversation } | { kind:'accepted'; accepted: Accepted }
 export type ConversationEvent = { seq: number; kind: 'conversation.created'; conversationId: string }
   | { seq: number; kind: 'turn.accepted'; conversationId: string; turnId: string; messageId: string }
-  | { seq:number; kind:'turn.started'|'model.started'|'message.delta'|'turn.finished'; conversationId:string; turnId:string; messageId:string; callId:string|null; offset:number|null; body:string|null }
+  | { seq:number; kind:'queue.changed'|'turn.started'|'model.started'|'message.delta'|'turn.finished'; conversationId:string; turnId:string; messageId:string; callId:string|null; offset:number|null; body:string|null }
 export type ConversationResult = Receipt
   | {kind:'work';items:WorkItem[]}
   | {kind:'files';items:{name:string;directory:boolean}[]}
