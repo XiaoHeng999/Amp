@@ -91,7 +91,7 @@ A 阶段只接收到 queued。当前入口为 `window.amp.conversation(workspace
 |---|---|---|---|
 | [x] C01 | A09 | 拟 desktop/src/session/useConversation，维护快照、游标和请求代次 | 延迟 A，切 B 再回 A，旧响应不覆盖；卸载后无旧订阅和重复轮询 |
 | [x] C02 | C01 | Navigator 加项目会话分组、新建、切换和最近位置 | 两工作区同名会话能区分；打开历史、重命名和置顶均不调用模型 |
-| [ ] C03 | C01、B04 | 拟 MessageList 与 PartRenderer，区分用户、助手、工具和系统 | 流式只刷新当前消息，终稿落库一致，未知类型显示来源占位，其他消息可继续阅读 |
+| [x] C03 | C01、B04 | 拟 MessageList 与 PartRenderer，区分用户、助手、工具和系统 | 流式只刷新当前消息，终稿落库一致，未知类型显示来源占位，其他消息可继续阅读 |
 | [ ] C04 | C03 | Markdown、表格、代码复制和延迟高亮 | 未闭合代码围栏不崩溃，复制保留空行与 CRLF；不执行 HTML、不自动加载远程图片 |
 | [ ] C05 | C01、B07、B08 | 改 Composer 为会话发送，冻结草稿版本和 requestId | 双击和连续 Enter 只有一次接受；发送即继续输入，旧确认不清新文本，失败可恢复 |
 | [ ] C06 | C05 | 独立处理输入法、菜单、换行、展开和停止焦点 | 中文选词 Enter 零提交，下一次发送一次。Shift+Enter 换行，Esc 先关菜单，Ctrl+Z 只改输入 |

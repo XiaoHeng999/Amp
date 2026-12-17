@@ -1,3 +1,4 @@
+import { MessageRow } from './MessageList'
 import { useEffect, useRef, useState } from 'react'
 import type { Conversation, ConversationRequest, Submit } from '../../../contracts/conversation'
 import { Icon } from './Icon'
@@ -144,10 +145,7 @@ function Thread({workspace,id,available}:{workspace:string;id:string;available:b
       follow.current=el.scrollHeight-el.scrollTop-el.clientHeight<40
     }}>
       {snapshot?.hasMore && <small>仅展示最近 100 条消息</small>}
-      {snapshot?.messages.map(m=><article key={m.id} data-role={m.role}>
-        <small>{m.role==='user'?'你':'Amp'}{m.state==='partial'?' · 回复未完成':''}</small>
-        <p>{m.parts.map(p=>p.kind==='text'?p.text:'['+p.originalKind+']').join('')}</p>
-      </article>)}
+      {snapshot?.messages.map(m=><MessageRow key={m.id} message={m}/>)}
     </div>
     {busy && <small role="status">正在回答…</small>}
     {turn?.status==='interrupted' && <p role="status">上次对话中断，未自动重发。</p>}
