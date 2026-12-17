@@ -1,3 +1,5 @@
+import { WorkLinks,type Links } from './WorkLinks'
+import { labels,modes,type Mode as Layout } from '../../shared/workspace-view'
 import { WorkRail } from './WorkRail'
 import { useWork } from '../session/useWork'
 import { WorkPlan } from './WorkPlan'
@@ -14,19 +16,21 @@ import '../styles/chat.css'
 
 import { useConversation } from '../session/useConversation'
 
-type Scope = {workspace:string;taskId:string}
+type Scope = {workspace:string;taskId:string;layout:Layout;changeLayout:(mode:Layout)=>void;openWork:Links['open']}
+type InsertRef=React.MutableRefObject<Links['insert']|null>
 
-export function Chat({workspace,taskId}:Scope) {
+export function Chat({workspace,taskId,...layout}:Scope) {
   const slot=useDraftWindow()
   const [open,setOpen] = useState(()=>storage.getItem("amp.chat.start."+workspace)==="yes")
   return <div className="row">
     <button onClick={()=>setOpen(true)} aria-haspopup="dialog"><Icon name="assistant"/>打开对话</button>
-    {open && slot!==undefined && <ChatDialog slot={slot} workspace={workspace} taskId={taskId} close={()=>setOpen(false)} />}
+    {open && slot!==undefined && <ChatDialog {...layout} slot={slot} workspace={workspace} taskId={taskId} close={()=>setOpen(false)} />}
   </div>
 }
 
-function ChatDialog({workspace,taskId,slot,close}:Scope & {slot:number;close:()=>void}) {
+function ChatDialog({workspace,taskId,slot,close,layout,changeLayout,openWork}:Scope & {slot:number;close:()=>void}) {
   const dialog = useRef<HTMLDialogElement>(null)
+  const insert=useRef<Links['insert']|null>(null)
   const [list,setList] = useState<Conversation[]>([])
   const [model,setModel] = useState<string>()
   const [target,navigate] = useState<Location>({id:''})
@@ -123,7 +127,9 @@ function ChatDialog({workspace,taskId,slot,close}:Scope & {slot:number;close:()=
     } catch {setError('未能更新会话，请重新打开核实。')}
     finally {setCreating(false)}
   }
-  return <dialog className="chat" aria-label="项目对话" ref={dialog} onCancel={close} onKeyDown={e=>{
+  const links:Links={mode:layout,switchTo:changeLayout,open:(task,artifact)=>{openWork(task,artifact);close()},
+    locate:message=>choose(id,message),insert:(text,plan)=>insert.current?.(text,plan)}
+  return <WorkLinks.Provider value={links}><dialog className="chat" data-layout={layout} aria-label="项目对话" ref={dialog} onCancel={close} onKeyDown={e=>{
     if (e.altKey && ['ArrowLeft','ArrowRight'].includes(e.key) && !(e.target as HTMLElement).closest('textarea,input,select')) {
       e.preventDefault();move(e.key==='ArrowRight')
     }
@@ -134,7 +140,9 @@ function ChatDialog({workspace,taskId,slot,close}:Scope & {slot:number;close:()=
         <button className="quiet" disabled={!next.length} aria-label="前进" onClick={()=>move(true)}>→</button></div>
       <button className="primary" onClick={()=>{search('');void create()}} disabled={model===undefined || creating}><Icon name="plus"/>新建对话</button>
       {taskId && <button onClick={()=>void create(true)} disabled={model===undefined || creating}>关联当前任务</button>}
-      <input type="search" aria-label="搜索对话" placeholder="搜索标题和消息" maxLength={200} value={query} onChange={e=>{search(e.target.value);showArchives(false)}}/>
+      <select aria-label="对话工作模式" value={layout} onChange={e=>changeLayout(e.target.value as Layout)}>
+        {modes.map(mode=><option value={mode} key={mode}>{labels[mode]}</option>)}</select>
+      <input type="search" aria-label="搜索对话"  placeholder="搜索标题和消息" maxLength={200} value={query} onChange={e=>{search(e.target.value);showArchives(false)}}/>
       <div className="chat-items">
         {archives ? <section><small>已归档 · 点击恢复</small>
           {archived.map(c=><button key={c.id} disabled={creating} onClick={()=>void edit({archived:false},c.id)}>恢复 · {c.title}</button>)}
@@ -171,7 +179,7 @@ function ChatDialog({workspace,taskId,slot,close}:Scope & {slot:number;close:()=
     {model!==undefined && <small>{model ? model+' · 项目工作区' :
       '未配置模型，可查看历史并保留草稿。请设置 AMP_DESKTOP_LIVE=deepseek 和 DEEPSEEK_API_KEY 后重启。'}</small>}
     {work.error && <button onClick={work.refresh}>执行状态未同步，点击核实</button>}
-    {current ? <Thread revision={revision} work={work} target={target} key={current.branchId} branch={current.branchId} slot={slot} workspace={workspace} id={id} available={!!model}/> :
+    {current ? <Thread insert={insert} revision={revision} work={work} target={target} key={current.branchId} branch={current.branchId} slot={slot} workspace={workspace} id={id} available={!!model}/> :
       <p>{model===undefined?'正在连接…':'新建对话，写下你的第一个问题。'}</p>}
     </div>
     {current && !work.error && <WorkRail key={id} reply={async(taskQuestion,text)=>{
@@ -185,10 +193,10 @@ function ChatDialog({workspace,taskId,slot,close}:Scope & {slot:number;close:()=
         return r.kind==='accepted'
       } catch {setError('问题可能已处理，请核对执行记录。');return false}
     }} workspace={workspace} items={work.items} refresh={work.refresh} available={!!model}/>}
-  </dialog>
+  </dialog></WorkLinks.Provider>
 }
 
-function Thread({workspace,id,branch,slot,available,target,work,revision}:{revision:number;work:ReturnType<typeof useWork>;target:Location;branch:string;slot:number;workspace:string;id:string;available:boolean}) {
+function Thread({workspace,id,branch,slot,available,target,work,revision,insert}:{insert:InsertRef;revision:number;work:ReturnType<typeof useWork>;target:Location;branch:string;slot:number;workspace:string;id:string;available:boolean}) {
   const key='amp.drafts.'+JSON.stringify([workspace,id,branch,'chat',slot])
   const legacy=slot===0?'amp.chat.draft.'+JSON.stringify([workspace,id]):key+'.legacy'
   const {text,update,initial,volatile,select}=useChatDraft(key,legacy)
@@ -200,6 +208,19 @@ function Thread({workspace,id,branch,slot,available,target,work,revision}:{revis
   const reply = turn?.question && selection?.questionId===turn.id ? selection : undefined
   const [mode,setMode]=useState<Mode>('chat')
   const [paths,change]=useState<string[]>([])
+  const [notice,notify]=useState('')
+  useEffect(()=>{
+    insert.current=(extra,plan)=>{
+      const value=text+(text?'\n\n':'')+extra
+      if(value.length>10000) {notify('内容超过消息上限，请缩小引用范围。');return}
+      notify('')
+      update(value)
+      setMode(plan?'plan':'chat')
+      change([])
+      document.querySelector<HTMLTextAreaElement>('.chat-composer textarea')?.focus()
+    }
+    return ()=>{insert.current=null}
+  },[text,insert,update])
   const disabled = (mode!=='chat' && mode!=='plan' && !paths.length) || !available || refreshing || !snapshot || !!pending || busy || !text.trim() || !!error || (!!turn?.question && !reply)
   async function send() {
     if (!snapshot || disabled) return
@@ -244,6 +265,7 @@ function Thread({workspace,id,branch,slot,available,target,work,revision}:{revis
         update(value)
       }}>取回问题并编辑重试</button>
     </div>}
+    {notice && <small role="alert">{notice}</small>}
     {volatile && <small role="alert">本机存储不可用，草稿仅保留在当前窗口。</small>}
     {turn?.intent==='plan' && turn.status==='done' && snapshot && <WorkPlan key={turn.id} turn={turn} items={work.items}
       disabled={!!pending || refreshing || !!error}

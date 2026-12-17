@@ -71,7 +71,11 @@ function App(): React.JSX.Element {
     {action && <><h3>本次操作</h3><p>{action.target}</p><small>已尝试写入 {action.attemptCount} 次</small></>}
     {view.mode === 'studio' && timeline}
   </>}>
-    {workspace && !needsAccess && status.state === "ready" && <Chat key={workspace} workspace={workspace} taskId={selectedTask?.id ?? ''} />}
+    {workspace && !needsAccess && status.state === "ready" && <Chat key={workspace} workspace={workspace} taskId={selectedTask?.id ?? ''} layout={view.mode}
+      changeLayout={mode=>dispatch({mode})} openWork={(task,artifact)=>{
+        select(task)
+        if (artifact) inspect({kind:'artifact',id:artifact})
+      }}/>}
     {needsAccess && <div className="card stack" role="status">
       <h2>请重新确认工作区</h2>
       <p>请检查磁盘是否已连接，然后选择原文件夹以恢复任务和审批记录。</p>
