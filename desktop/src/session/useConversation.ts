@@ -4,7 +4,7 @@ import type { ConversationResult } from '../../../contracts/conversation'
 export type Snapshot = Extract<ConversationResult,{kind:'snapshot'}>
 
 // Each mount owns one outstanding read. A later generation can never receive its result.
-export function useConversation(workspace:string,id:string) {
+export function useConversation(workspace:string,id:string,revision=0) {
   const [snapshot,setSnapshot] = useState<Snapshot>()
   const [refreshing,setRefreshing]=useState(false)
   const [epoch,setEpoch] = useState(0)
@@ -30,7 +30,7 @@ export function useConversation(workspace:string,id:string) {
     }
     void refresh()
     return ()=>{active=false;window.clearTimeout(timer)}
-  },[workspace,id,epoch])
+  },[workspace,id,epoch,revision])
   const reload = ()=>{setError('');setRefreshing(true);setEpoch(n=>n+1)}
   return {snapshot:snapshot?.conversation.id===id?snapshot:undefined,error,reload,refreshing}
 }
