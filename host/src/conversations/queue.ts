@@ -8,6 +8,7 @@ export function changeQueue(db:DatabaseSync, workspace:string, input:QueueChange
   const {conversationId,turnId,revision,op}=input
   transaction(db,()=>{
     const c=getConversation(db,workspace,conversationId)
+    if(db.prepare('SELECT archived_at FROM conversations WHERE id=?').get(conversationId)?.archived_at) throw new Error('HEAD_CHANGED')
     const rows=db.prepare(`SELECT t.id,m.id mid,m.seq,m.parent_id,q.predecessor,q.movable,q.hold
       FROM turns t JOIN turn_queue q ON q.turn_id=t.id JOIN messages m ON m.turn_id=t.id
       WHERE t.branch_id=? AND t.status='queued' AND q.owner IS NULL AND m.role='user' ORDER BY m.seq`).all(c.branchId)
@@ -35,6 +36,9 @@ export function changeQueue(db:DatabaseSync, workspace:string, input:QueueChange
       db.prepare('UPDATE message_parts SET text=? WHERE message_id=? AND position=0').run(input.text,messageId)
     } else if (op==='withdraw') {
       db.prepare("UPDATE turns SET status='cancelled',outcome='WITHDRAWN' WHERE id=?").run(turnId)
+      db.prepare(`UPDATE messages SET parent_id=? WHERE parent_id=? AND turn_id IN
+        (SELECT id FROM turns WHERE branch_id=? AND status='queued')`).run(row.parent_id??null,messageId,c.branchId)
+      db.prepare('UPDATE branches SET head_message_id=? WHERE id=? AND head_message_id=?').run(row.parent_id??null,c.branchId,messageId)
       db.prepare(`UPDATE turn_queue SET predecessor=?,hold=CASE WHEN ? IS NULL OR ?='paused' THEN hold ELSE ? END
         WHERE predecessor=?`).run(row.predecessor??null,row.hold??null,row.hold??null,row.hold??null,turnId)
     } else if (op==='confirm' && row.hold && row.hold!=='branch' && row.hold!=='paused' && index===0) {

@@ -476,3 +476,23 @@ await test('15.E01 another consumer cannot recover a live lease or exceed two ac
     assert.equal(startAnswer(other,third).turnId,third)
   } finally {other.close()}
 })
+
+await test('15.E02/E03 withdrawing the middle repairs lineage, archive restore requires confirmation',t=>{
+  const s=setup(t),{db,c,w,turnId}=s
+  const middle=enqueue(s,'middle'),last=enqueue(s,'last')
+  const change=(id:string,op:'withdraw'|'up'|'confirm')=>changeQueue(db,w,{version:1,command:'queue.change',
+    turnId:id,conversationId:c.id,revision:getConversation(db,w,c.id).revision,op})
+  change(middle,'withdraw')
+  change(last,'up')
+  db.prepare('UPDATE conversations SET archived_at=1 WHERE id=?').run(c.id)
+  assert.throws(()=>change(last,'confirm'),/HEAD_CHANGED/)
+  db.prepare('UPDATE conversations SET archived_at=NULL WHERE id=?').run(c.id)
+  assert.throws(()=>startAnswer(db,last),/QUEUE_BLOCKED/)
+  change(last,'confirm')
+  const first=startAnswer(db,last)
+  finishAnswer(db,first,completionPolicy({stopReason:'stop',content:[{type:'text',text:'completed'}]}))
+  change(turnId,'confirm')
+  const history=JSON.stringify(chatHistory(db,w,startAnswer(db,turnId),config))
+  assert.match(history,/completed/)
+  assert.doesNotMatch(history,/middle/)
+})

@@ -27,6 +27,7 @@ export function readReceipt(db:DatabaseSync, workspace:string, requestId:string,
 function accept(db:DatabaseSync, workspace:string, request:Submit): Receipt {
   const {conversationId,branchId,expectedHead,revision,requestId,intent,parts} = request
   const current = getConversation(db,workspace,conversationId)
+  if (db.prepare('SELECT archived_at FROM conversations WHERE id=?').get(conversationId)?.archived_at) throw new Error('HEAD_CHANGED')
   if (current.branchId !== branchId || current.headMessageId !== expectedHead || current.revision !== revision) throw new Error('HEAD_CHANGED')
   const turnId = randomUUID()
   const messageId = randomUUID()

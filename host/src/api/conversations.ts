@@ -38,7 +38,8 @@ function dispatch(db:DatabaseSync, workspace:string, input:Exclude<ConversationR
     case 'conversation.search': {
       const rows = db.prepare(`SELECT m.conversation_id,m.id,substr(p.text,max(1,instr(lower(p.text),lower(?))-24),110) AS excerpt
         FROM conversations c JOIN messages m ON c.id=m.conversation_id JOIN message_parts p ON m.id=p.message_id
-        WHERE c.workspace=? AND c.archived_at IS NULL AND p.kind='text' AND instr(lower(p.text),lower(?))>0
+        WHERE c.workspace=? AND c.archived_at IS NULL AND NOT EXISTS
+          (SELECT 1 FROM turns WHERE id=m.turn_id AND outcome='WITHDRAWN') AND p.kind='text' AND instr(lower(p.text),lower(?))>0
         ORDER BY c.last_activity DESC,m.seq DESC LIMIT 50`).all(input.text,workspace,input.text)
       return {kind:'hits',hits:rows.map(r=>({conversationId:String(r.conversation_id),messageId:String(r.id),excerpt:String(r.excerpt)}))}
     }

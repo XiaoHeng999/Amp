@@ -266,4 +266,17 @@ export function migrateConversations(db: DatabaseSync): void {
       INSERT INTO schema_migrations(version) VALUES(51);
     `)
   }
+  if (!db.prepare('SELECT 1 FROM schema_migrations WHERE version=52').get()) {
+    db.exec(`
+      CREATE TRIGGER pause_archive AFTER UPDATE OF archived_at ON conversations
+      WHEN NEW.archived_at IS NOT NULL
+      BEGIN
+        UPDATE turn_queue SET hold='archive' WHERE hold IS NULL AND turn_id IN
+          (SELECT id FROM turns WHERE conversation_id=NEW.id AND status='queued');
+        UPDATE branches SET revision=revision+1 WHERE conversation_id=NEW.id;
+      END;
+      CREATE INDEX active_turn_owner ON turn_queue(owner) WHERE owner IS NOT NULL;
+      INSERT INTO schema_migrations(version) VALUES(52);
+    `)
+  }
 }
