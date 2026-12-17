@@ -101,6 +101,7 @@ def run(name, cmd, timeout=240, tap=False, cwd=root):
         "layout",
         "theme",
         "chat-ui",
+        "workspace-ui",
     ):
         result = out / (name + ".json")
         if not result.exists() or not json.loads(result.read_text()).get("passed"):
@@ -199,6 +200,7 @@ def main():
         run("layout", xvfb + ["node", "desktop/scripts/smoke-layout.mjs"])
         run("theme", xvfb + ["node", "desktop/scripts/smoke-theme.mjs"])
         run("chat-ui", xvfb + ["node", "desktop/scripts/smoke-chat-ui.mjs"])
+        run("workspace-ui", xvfb + ["node", "desktop/scripts/smoke-workspace-ui.mjs"])
         run(
             "domains",
             xvfb + ["node", "desktop/scripts/smoke-domains.mjs", "--core-only"],
