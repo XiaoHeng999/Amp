@@ -1,3 +1,4 @@
+import {guide,takeGuide} from '../src/conversations/guidance.js'
 import { workFacts } from '../src/conversations/work.js'
 import { workItems } from '../src/conversations/work.js'
 import assert from 'node:assert/strict'
@@ -283,7 +284,11 @@ await test('15.D03 atomic selected work checks dependencies, project sources and
   const second=getTask(db,w,String(tasks[1]?.task_id))
   assert.ok(second)
   await assert.rejects(executeStart(db,w,second,{},'owner',true,config,[]),/TASK_NOT_READY/)
+  assert.throws(()=>guide(db,'other',first,'invalid'),/HEAD_CHANGED/)
+  guide(db,w,first,'保留空行')
   const run=startRun(db,w,first,'test')
+  assert.equal(takeGuide(db,first,run.runId),'保留空行')
+  assert.equal(takeGuide(db,first,run.runId),null)
   writeFileSync(join(w,'source.txt'),'first')
   const read=piReadTool(db,w,first,run.runId)
   await assert.rejects(async()=>read.execute('x',{path:'other.txt'}),/OUTSIDE_PLAN/)

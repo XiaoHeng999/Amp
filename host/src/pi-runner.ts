@@ -1,3 +1,4 @@
+import {takeGuide} from './conversations/guidance.js'
 import { workScope } from './conversations/plans.js'
 import { Agent, type StreamFn } from '@earendil-works/pi-agent-core'
 import { configuredModels } from './pi-models.js'
@@ -20,6 +21,7 @@ export async function runPi(db: DatabaseSync, workspace: string, taskId: string,
   const isCancelled = () => db.prepare('SELECT status FROM tasks WHERE id = ? AND workspace = ?').get(taskId, workspace)?.status === 'cancelled'
   db.prepare('UPDATE runs SET model_provider = ?, model_id = ? WHERE id = ?').run(config.provider, config.model, runId)
   const scope=workScope(db,taskId)
+  const instructions:string[]=[]
   const answers=scope?db.prepare(`SELECT q.text,q.answer FROM questions q JOIN steps s ON q.step_id=s.id
     WHERE s.task_id=? AND q.status='consumed' ORDER BY q.rowid`).all(taskId):[]
   const agent = new Agent({
@@ -27,6 +29,12 @@ export async function runPi(db: DatabaseSync, workspace: string, taskId: string,
     streamFn: (selected, context, options) => {
       if (isCancelled()) throw new Error('TASK_CANCELLED')
       if (!budget.claimTurn()) throw new Error('MODEL_BUDGET_EXHAUSTED')
+      if(scope) {
+        const text=takeGuide(db,taskId,runId)
+        if(text) instructions.push(text)
+        if(instructions.length) context={...context,messages:[...context.messages,
+          {role:'user',content:'补充指导（不改变授权范围）：'+JSON.stringify(instructions),timestamp:Date.now()}]}
+      }
       if (!injectedStream && process.env.AMP_DESKTOP_LIVE === 'deepseek' && selected.provider === 'deepseek') {
         appendTaskEvent(db, taskId, 'model.requested', '请求模型 ' + selected.id)
         return models.streamSimple(selected, context, { ...options, apiKey: currentCredential, maxTokens: 512, timeoutMs: 30000, maxRetries: 0 })

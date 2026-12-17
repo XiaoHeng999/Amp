@@ -23,6 +23,7 @@ export interface Submit {
 }
 export interface WorkItem {
   taskId:string;turnId:string;messageId:string;planId:string;title:string;status:string;position:number
+  guidance?:{text:string;applied:boolean;missed:boolean}
   blocked:boolean;reads:number;calls:number;elapsedMs:number
 }
 export interface QueueChange {
@@ -30,6 +31,7 @@ export interface QueueChange {
   op:'pause'|'resume'|'edit'|'withdraw'|'up'|'down'|'confirm';text?:string
 }
 export type ConversationRequest = Submit | QueueChange
+  | {version:1;command:'work.guide';taskId:string;text:string}
   | {version:1;command:'conversation.work';conversationId:string}
   | {version:1;command:'project.browse';folder:string}
   | {version:1;command:'turn.stop'|'turn.cancel';conversationId:string;turnId:string}

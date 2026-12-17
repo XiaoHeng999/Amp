@@ -41,6 +41,17 @@ function Run({item,workspace,refresh,available,reply}:{reply:Reply;item:WorkItem
   const [version,show]=useState('')
   const drafts=useRef<Drafts>(new Map()).current
   const taskId=item.taskId
+  const [guide,setGuide]=useState('')
+  const [saving,save]=useState(false)
+  const [notice,warn]=useState('')
+  async function submitGuide() {
+    save(true);warn('')
+    try {
+      await window.amp.conversation(workspace,{version:1,command:'work.guide',taskId,text:guide})
+      setGuide('');refresh()
+    } catch {warn('未确认采纳，已保留输入。请核对当前执行状态。')}
+    finally {save(false)}
+  }
   const session=useSession(workspace,taskId,true)
   const {command,busy,changing,failure,progress,verify}=useCommands(workspace,taskId,session)
   const artifact=session.artifacts.find(a=>a.id===version)
@@ -54,6 +65,15 @@ function Run({item,workspace,refresh,available,reply}:{reply:Reply;item:WorkItem
       <button onClick={()=>links.open(taskId)}>打开任务页</button>
       {item.messageId && <button onClick={()=>links.locate(item.messageId)}>定位发起消息</button>}
     </div>
+    {item.guidance && <small>{item.guidance.applied?'已加入模型请求':!item.guidance.missed?'等待下一次模型请求':'未采纳，保留为草稿'} · {item.guidance.text}</small>}
+    {item.planId && (guide || item.status==='ready'||item.status==='running') && <div className="stack">
+      <textarea aria-label="下一步指导" placeholder="补充下一步指导，目标路径和权限保持不变" maxLength={2000} value={guide}
+        disabled={saving} onChange={e=>setGuide(e.target.value)}/>
+      <button disabled={saving||!guide.trim()||(item.guidance?.applied===false&&!item.guidance.missed)||!available} onClick={()=>void submitGuide()}>提交指导</button>
+      {notice && <small role="alert">{notice}</small>}
+    </div>}
+    {item.planId && ['failed','cancelled'].includes(item.status) &&
+      <button onClick={()=>links.insert('请重新规划：'+(task?.goal??item.title)+'\n'+(guide||item.guidance?.text||''),true)}>带入草稿重新规划</button>}
     <div className="work-goal">{task?.goal}</div>
     <small>读取 {item.reads} 次 · 模型请求 {item.calls} 次 · {(item.elapsedMs/1000).toFixed(1)} 秒</small>
     {task?.status==='ready' && <button className="primary" disabled={busy || item.blocked || !available}

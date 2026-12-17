@@ -221,4 +221,15 @@ export function migrateConversations(db: DatabaseSync): void {
       INSERT INTO schema_migrations(version) VALUES(48);
     `)
   }
+  if (!db.prepare('SELECT 1 FROM schema_migrations WHERE version=49').get()) {
+    db.exec(`
+      CREATE TABLE work_guidance(
+        task_id TEXT PRIMARY KEY REFERENCES tasks(id),
+        body TEXT NOT NULL, applied_run TEXT REFERENCES runs(id), missed INTEGER NOT NULL DEFAULT 0
+      );
+      CREATE TRIGGER missed_guidance AFTER UPDATE OF status ON tasks WHEN NEW.status NOT IN ('ready','running')
+      BEGIN UPDATE work_guidance SET missed=1 WHERE task_id=NEW.id AND applied_run IS NULL; END;
+      INSERT INTO schema_migrations(version) VALUES(49);
+    `)
+  }
 }
