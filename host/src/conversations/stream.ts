@@ -26,6 +26,7 @@ export function startAnswer(db:DatabaseSync,turnId:string): ActiveTurn {
     if (!row) throw new Error('TURN_NOT_QUEUED')
     const conversationId = String(row.conversation_id)
     if (db.prepare("SELECT 1 FROM turns WHERE conversation_id=? AND status='running'").get(conversationId)) throw new Error('TURN_BUSY')
+    if (Number(db.prepare("SELECT count(*) n FROM turn_queue WHERE owner IS NOT NULL").get()?.n)>=2) throw new Error('TURN_BUSY')
     const branchId = String(row.branch_id)
     const lease=db.prepare(`UPDATE turn_queue SET owner=?,claimed_at=? WHERE turn_id=? AND owner IS NULL AND hold IS NULL
       AND NOT EXISTS(SELECT 1 FROM turns WHERE id=turn_queue.predecessor AND status!='done')

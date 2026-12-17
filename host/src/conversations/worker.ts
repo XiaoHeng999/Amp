@@ -37,7 +37,7 @@ export class ChatWorker {
   private readonly running = new Set<string>()
   private stopping = false
 
-  constructor(private readonly db:DatabaseSync) { recoverChat(db) }
+  constructor(private readonly db:DatabaseSync) {}
 
   private readonly waiting = new Map<string,{workspace:string;model:ModelConfig}>()
 
@@ -96,7 +96,7 @@ export class ChatWorker {
     this.stopping = true
     for (const id of this.running) abortActiveModels(this.db,'chat:'+id)
     await Promise.all(this.jobs.values())
-    recoverChat(this.db)
+    this.waiting.clear()
   }
 }
 

@@ -445,3 +445,30 @@ await test('15.E10 reopen separates paid unknown from untouched queue and preser
     assert.equal(reopened.prepare('SELECT status FROM actions WHERE id=?').get(pending.id)?.status,'pending')
   } finally {reopened.close()}
 })
+
+import {ChatWorker} from '../src/conversations/worker.js'
+await test('15.E01 another consumer cannot recover a live lease or exceed two active conversations',async t=>{
+  const s=setup(t),{db,w,turnId}=s
+  const make=(name:string)=>{
+    const result=writeConversation(db,w,{version:1,command:'conversation.create',requestId:name,title:name})
+    assert.ok(result.kind==='created')
+    const {id,branchId}=result.conversation
+    const first=writeConversation(db,w,{version:1,command:'turn.submit',conversationId:id,branchId,revision:0,
+      expectedHead:null,requestId:name+'-1',intent:'chat',parts:[{kind:'text',text:name}]})
+    assert.ok(first.kind==='accepted')
+    return first.accepted.turnId
+  }
+  const second=make('second'),third=make('third')
+  const active=startAnswer(db,turnId)
+  const other=openDatabase(w)
+  try {
+    const worker=new ChatWorker(other)
+    assert.throws(()=>startAnswer(other,turnId),/TURN_NOT_QUEUED/)
+    startAnswer(other,second)
+    assert.throws(()=>startAnswer(db,third),/TURN_BUSY/)
+    await worker.close()
+    assert.equal(db.prepare("SELECT count(*) n FROM turns WHERE status='running'").get()?.n,2)
+    finishAnswer(db,active,{status:'cancelled',outcome:'CANCELLED',text:''})
+    assert.equal(startAnswer(other,third).turnId,third)
+  } finally {other.close()}
+})

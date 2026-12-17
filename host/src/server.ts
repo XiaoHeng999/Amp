@@ -1,4 +1,4 @@
-import { ChatWorker } from "./conversations/worker.js"
+import { ChatWorker, recoverChat } from "./conversations/worker.js"
 import { createServer } from 'node:http'
 import { readFileSync } from 'node:fs'
 import { loadPi } from './pi.js'
@@ -18,6 +18,7 @@ export async function startHost(config: HostConfig): Promise<{ url: string; clos
   db.exec('DELETE FROM work_schedule')
   recoverActions(db)
   recoverInterruptedRuns(db)
+  recoverChat(db)
   const chat = new ChatWorker(db)
   processOverdueTriggers(db, new Date().toISOString())
   const pending=new Set<Promise<void>>()
@@ -46,7 +47,7 @@ export async function startHost(config: HostConfig): Promise<{ url: string; clos
   return { url: `http://127.0.0.1:${address.port}`, close: () => new Promise<void>((resolve, reject) => {
     db.exec('DELETE FROM work_schedule')
     const drained = Promise.all([chat.close(),...pending])
-    server.close(error => { void drained.then(() => { db.close(); if (error) reject(error); else resolve() },reject) })
+    server.close(error => { void drained.then(() => { recoverChat(db); db.close(); if (error) reject(error); else resolve() },reject) })
     server.closeAllConnections()
   }) }
 }
