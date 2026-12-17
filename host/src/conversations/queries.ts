@@ -1,3 +1,4 @@
+import { evidence } from './project.js'
 import { options } from './references.js'
 import type { DatabaseSync } from 'node:sqlite'
 import type { ConversationEvent, ConversationResult, Message, Turn } from '../../../contracts/conversation.js'
@@ -22,7 +23,7 @@ export function readSnapshot(db:DatabaseSync, workspace:string, id:string, befor
       if (!intent(r.intent) || (r.status !== 'queued' && r.status !== 'running' && r.status !== 'done' && r.status !== 'failed' &&
         r.status !== 'interrupted' && r.status !== 'cancelled' && r.status !== 'waiting_for_user') ||
         (r.role !== 'user' && r.role !== 'assistant') || (r.state !== 'partial' && r.state !== 'streaming' && r.state !== 'final')) throw new Error('INVALID_STORED_MESSAGE')
-      turns.set(turnId,{id:turnId,...(r.status==='waiting_for_user'?{question:{id:turnId,options:options(db,turnId)}}:{}),intent:r.intent,status:r.status,outcome:r.outcome===null?null:String(r.outcome)})
+      turns.set(turnId,{id:turnId,...(r.intent!=='chat'?{sources:evidence(db,turnId)}:{}),...(r.status==='waiting_for_user'?{question:{id:turnId,options:options(db,turnId)}}:{}),intent:r.intent,status:r.status,outcome:r.outcome===null?null:String(r.outcome)})
       messages.push({id:String(r.id),turnId,parentId:r.parent_id === null ? null : String(r.parent_id),role:r.role,state:r.state,callId:r.call_id===null?null:String(r.call_id),seq:Number(r.seq),
         parts:parts.all(String(r.id)).map(p => p.kind === 'text' ? {kind:'text',text:String(p.text)} : {kind:'unsupported',originalKind:String(p.kind)})})
     }

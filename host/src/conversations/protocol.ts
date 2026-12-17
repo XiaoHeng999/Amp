@@ -1,3 +1,4 @@
+import { validPath } from './project.js'
 import type { ConversationRequest, Intent, TextPart } from '../../../contracts/conversation.js'
 
 function record(value: unknown): value is Record<string,unknown> {
@@ -22,6 +23,7 @@ export function parseConversationRequest(value: unknown): ConversationRequest {
   if (!record(value) || value.version !== 1 || 'role' in value) throw new Error('INVALID_REQUEST')
   const {command,requestId,title,taskId,conversationId,branchId,expectedHead,revision,parts,after,before,limit} = value
   const version = 1
+  if (command==='project.browse' && (value.folder==='' || validPath(value.folder))) return {version,command,folder:value.folder}
   if (command==='turn.stop' && id(conversationId) && id(value.turnId)) return {version,command,conversationId,turnId:value.turnId}
   if (command==='conversation.list') return {version,command,...(value.archived===true?{archived:true}:{})}
   if (command==='conversation.search' && typeof value.text==='string' && value.text.trim() && value.text.length<=200)
@@ -41,12 +43,16 @@ export function parseConversationRequest(value: unknown): ConversationRequest {
   if (command === 'conversation.continue' && id(taskId)) return {version,command,requestId,taskId}
   if (command === 'turn.submit' && id(conversationId) && id(branchId) && (expectedHead === null || id(expectedHead))
     && count(revision) && intent(value.intent) && Array.isArray(parts) && parts.length <= 64 && parts.every(part)) {
-    const {artifactIds,replyTo} = value
+    const {artifactIds,replyTo,sources} = value
+    if (sources!==undefined && (!Array.isArray(sources) || sources.length>6 || !sources.every(validPath)
+      || new Set(sources).size!==sources.length || !['analyze','review','plan'].includes(value.intent))) throw new Error('INVALID_REQUEST')
+    if ((value.intent==='analyze'||value.intent==='review') && (!sources || !sources.length)) throw new Error('INVALID_REQUEST')
     if (artifactIds!==undefined && (!Array.isArray(artifactIds) || !artifactIds.every(id) || artifactIds.length>32 ||
       artifactIds.length<1 || new Set(artifactIds).size!==artifactIds.length)) throw new Error('INVALID_REQUEST')
     if (replyTo!==undefined && (artifactIds || !record(replyTo) || !id(replyTo.questionId) || !id(replyTo.artifactId))) throw new Error('INVALID_REQUEST')
     const body = parts.map(p => p.text).join('')
     if (body.trim() && body.length <= 10000) return {version,command,requestId,conversationId,branchId,expectedHead,revision,intent:value.intent,
+      ...(sources ? {sources} : {}),
       ...(artifactIds ? {artifactIds} : {}),
       ...(replyTo ? {replyTo:{questionId:String(replyTo.questionId),artifactId:String(replyTo.artifactId)}} : {}),
       parts:parts.map(p => ({kind:'text',text:p.text}))}

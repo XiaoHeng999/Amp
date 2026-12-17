@@ -82,6 +82,13 @@ function turn(value: unknown): Turn {
   const intent = value.intent
   if (intent !== 'chat' && intent !== 'analyze' && intent !== 'plan' && intent !== 'execute' && intent !== 'review' && intent !== 'restore') return invalid()
   const base = {id:identifier(value.id),status,outcome,intent} satisfies Turn
+  if (Array.isArray(value.sources)) {
+    const sources=value.sources.map((s:unknown)=>{
+      if(!record(s) || typeof s.path!=='string' || typeof s.digest!=='string') return invalid()
+      return {path:s.path,digest:s.digest,bytes:sequence(s.bytes),elapsedMs:sequence(s.elapsedMs)}
+    })
+    return {...base,sources}
+  }
   if (status!=='waiting_for_user') return base
   const q = value.question
   if (!record(q) || !Array.isArray(q.options) || q.id!==base.id) return invalid()
@@ -111,6 +118,10 @@ function conversationResult(value: unknown): ConversationResult {
   })}
   if (kind === 'created' || kind === 'accepted') return receipt(value)
   if (kind === 'receipt') return {kind,receipt:value.receipt === null ? null : receipt(value.receipt)}
+  if(kind==='files' && Array.isArray(value.items)) return {kind,items:value.items.map((item:unknown)=>{
+    if (!record(item)||typeof item.name!=='string'||typeof item.directory!=='boolean') return invalid()
+    return {name:item.name,directory:item.directory}
+  })}
   if (kind==='hits' && Array.isArray(value.hits)) return {kind,hits:value.hits.map((h:unknown)=>{
     if (!record(h) || typeof h.excerpt!=='string') return invalid()
     return {conversationId:identifier(h.conversationId),messageId:identifier(h.messageId),excerpt:h.excerpt}
