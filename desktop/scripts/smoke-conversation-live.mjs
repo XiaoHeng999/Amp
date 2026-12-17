@@ -46,7 +46,7 @@ try {
   const button = name=>page.getByRole('button',{name,exact:true})
   await button('打开对话').click()
   await button('新建对话').click()
-  await page.locator('select[aria-label="切换对话"] option').nth(1).waitFor({state:'attached'})
+  await page.locator('.chat-items button').nth(1).waitFor({state:'attached'})
   const a = (await api('conversation.list')).conversations.find(c=>c.id!==b.id)
   const token = String(crypto.getRandomValues(new Uint32Array(1))[0]).padStart(10,'0')
   const first = ask(a,'请记住本次十位数字代号 '+token+'。只回复“已记住”。')
