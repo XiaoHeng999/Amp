@@ -1,3 +1,4 @@
+import { Chat } from './workspace/Chat'
 import { taskTitle } from './workspace/titles'
 import { Icon } from './workspace/Icon'
 import { storage, preferredMode, preference } from './workspace/preferences'
@@ -70,6 +71,7 @@ function App(): React.JSX.Element {
     {action && <><h3>本次操作</h3><p>{action.target}</p><small>已尝试写入 {action.attemptCount} 次</small></>}
     {view.mode === 'studio' && timeline}
   </>}>
+    {workspace && !needsAccess && status.state === "ready" && <Chat key={workspace} workspace={workspace} />}
     {needsAccess && <div className="card stack" role="status">
       <h2>请重新确认工作区</h2>
       <p>请检查磁盘是否已连接，然后选择原文件夹以恢复任务和审批记录。</p>

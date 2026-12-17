@@ -13,6 +13,11 @@ export async function acceptInParallel(page:Page, workspace:string) {
       conversationId:id,branchId,expectedHead:null,revision:0,intent:'chat',parts:[{kind:'text',text:'保留我的原话'}]})
     return Promise.all([send(),send()])
   },{workspace,id,branchId}),/MODEL_NOT_CONFIGURED/)
+  await page.getByRole('button',{name:'打开对话'}).click()
+  await page.getByText('未配置模型',{exact:false}).waitFor()
+  await page.getByLabel('对话输入').fill('离线草稿')
+  assert.ok(await page.getByRole('button',{name:'发送消息'}).isDisabled())
+  await page.getByRole('button',{name:'关闭对话'}).click()
   return id
 }
 
@@ -29,4 +34,7 @@ export async function checkAfterRestart(page:Page, workspace:string, id:string) 
   assert.equal(receipt.receipt,null)
   assert.equal(events.events.length,0)
   assert.equal(events.cursor,snapshot.cursor)
+  await page.getByRole('button',{name:'打开对话'}).click()
+  assert.equal(await page.getByLabel('对话输入').inputValue(),'离线草稿')
+  await page.getByRole('button',{name:'关闭对话'}).click()
 }
