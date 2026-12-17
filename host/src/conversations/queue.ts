@@ -22,6 +22,7 @@ export function changeQueue(db:DatabaseSync, workspace:string, input:QueueChange
       if (!a?.movable || !b?.movable || a.hold || b.hold || b.parent_id!==a.mid || b.predecessor!==a.id)
         throw new Error('HEAD_CHANGED')
       const move=db.prepare('UPDATE messages SET seq=?,parent_id=? WHERE id=?')
+      db.prepare('UPDATE messages SET parent_id=NULL WHERE id=?').run(String(b.mid))
       db.prepare('UPDATE messages SET seq=(SELECT max(seq)+2 FROM messages WHERE conversation_id=?) WHERE id=?').run(conversationId,String(a.mid))
       move.run(Number(a.seq),a.parent_id??null,String(b.mid))
       move.run(Number(b.seq),String(b.mid),String(a.mid))

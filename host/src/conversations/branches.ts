@@ -1,3 +1,8 @@
+import {randomUUID} from 'node:crypto'
+import type {BranchChange} from '../../../contracts/conversation.js'
+import {getConversation} from './store.js'
+import {changed} from './notify.js'
+
 import type { DatabaseSync } from 'node:sqlite'
 import type { Conversation } from '../../../contracts/conversation.js'
 
@@ -11,15 +16,12 @@ export const lineage=`WITH RECURSIVE path(id,parent_id,seq) AS (
 
 export function anchor(db:DatabaseSync,c:Conversation,id:string) {
   const row=db.prepare(lineage+` SELECT m.id,m.parent_id,m.turn_id,m.role,m.state,t.intent,t.status,t.outcome
-    FROM path p JOIN messages m ON p.id=m.id JOIN turns t ON t.id=m.turn_id WHERE m.id=?`).get(c.branchId,c.id,id)
+    FROM path p JOIN messages m ON p.id=m.id JOIN turns t ON t.id=m.turn_id WHERE m.id=?
+      AND NOT EXISTS(SELECT 1 FROM path prev JOIN messages x ON prev.id=x.id JOIN turns prior ON x.turn_id=prior.id
+        WHERE prev.seq<p.seq AND prior.status IN ('queued','running'))`).get(c.branchId,c.id,id)
   if(!row || row.state==='streaming' || row.status==='queued'||row.status==='running') throw new Error('HEAD_CHANGED')
   return row
 }
-
-import {randomUUID} from 'node:crypto'
-import type {BranchChange} from '../../../contracts/conversation.js'
-import {getConversation} from './store.js'
-import {changed} from './notify.js'
 
 export function branches(db:DatabaseSync,id:string) {
   return db.prepare(`SELECT b.id,o.parent_branch,o.origin_id,o.operation FROM branches b

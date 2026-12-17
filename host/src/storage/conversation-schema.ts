@@ -326,4 +326,12 @@ export function migrateConversations(db: DatabaseSync): void {
       INSERT INTO schema_migrations(version) VALUES(55);
     `)
   }
+  if (!db.prepare('SELECT 1 FROM schema_migrations WHERE version=56').get()) {
+    db.exec(`
+      CREATE TRIGGER preserve_child_order BEFORE UPDATE OF seq ON messages
+        WHEN EXISTS(SELECT 1 FROM messages WHERE parent_id=OLD.id AND seq<=NEW.seq)
+        BEGIN SELECT RAISE(ABORT,'INVALID_PARENT'); END;
+      INSERT INTO schema_migrations(version) VALUES(56);
+    `)
+  }
 }
