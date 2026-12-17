@@ -22,6 +22,7 @@ export function parseConversationRequest(value: unknown): ConversationRequest {
   if (!record(value) || value.version !== 1 || 'role' in value) throw new Error('INVALID_REQUEST')
   const {command,requestId,title,taskId,conversationId,branchId,expectedHead,revision,parts,after,before,limit} = value
   const version = 1
+  if (command==='turn.stop' && id(conversationId) && id(value.turnId)) return {version,command,conversationId,turnId:value.turnId}
   if (command==='conversation.list') return {version,command,...(value.archived===true?{archived:true}:{})}
   if (command==='conversation.search' && typeof value.text==='string' && value.text.trim() && value.text.length<=200)
     return {version,command,text:value.text.trim()}
