@@ -1,20 +1,23 @@
+import {assertBranchCommand} from '../conversations/branches.js'
 import {randomUUID} from 'node:crypto'
 import type {DatabaseSync} from 'node:sqlite'
 import {transaction} from '../conversations/store.js'
 import {bind,executeItem,type Bound} from './execute.js'
 import {chains,reverseDiff} from './preview.js'
 
-interface Ticket {workspace:string;actor:string;expires:number;allowed:Map<string,Bound>}
+interface Ticket {branchId?:string;workspace:string;actor:string;expires:number;allowed:Map<string,Bound>}
 const tickets=new WeakMap<DatabaseSync,Map<string,Ticket>>()
 
-export function preview(db:DatabaseSync,workspace:string,actor:string,taskId:string) {
+export function preview(db:DatabaseSync,workspace:string,actor:string,taskId:string,branchId?:string) {
+  if(branchId) assertBranchCommand(db,workspace,{branchId,taskId} as {branchId:string;taskId:string})
   const id=randomUUID(),expires=Date.now()+300000
   const allowed=new Map<string,Bound>()
   const cache=tickets.get(db)??new Map<string,Ticket>()
   tickets.set(db,cache)
   for(const [key,t] of cache) if(t.expires<=Date.now()) cache.delete(key)
   const groups=chains(db,workspace)
-  const items=groups.filter(g=>g.latest.task_id===taskId).map(group=>{
+  const turns=new Set(groups.filter(g=>g.latest.task_id===taskId&&g.latest.source_turn).map(g=>g.latest.source_turn))
+  const items=groups.filter(g=>g.latest.task_id===taskId||turns.has(g.latest.source_turn)).map(group=>{
     const row=group.latest
     const source=String(row.action_id)
     let reason='',diff='',before:number|null=null,after:number|null=null
@@ -24,11 +27,18 @@ export function preview(db:DatabaseSync,workspace:string,actor:string,taskId:str
       const selection=bind(db,workspace,actor,group)
       allowed.set(source,selection)
     } catch(error) {reason=error instanceof Error?error.message:'UNAVAILABLE'}
-    return {source,target:String(row.target),steps:group.steps,from:String(row.proposed_id),to:String(group.earliest.original_id),
+    return {source,taskId:String(row.task_id),turn:String(row.source_turn??''),restoredFrom:String(row.restored_from??''),target:String(row.target),steps:group.steps,from:String(row.proposed_id),to:String(group.earliest.original_id),
       version:Number(row.artifact_version),diff,before,after,reason}
   })
-  cache.set(id,{workspace,actor,expires,allowed})
-  return {id,expires,items}
+  cache.set(id,{workspace,actor,expires,allowed,...(branchId?{branchId}:{})})
+  const effects:string[]=[]
+  for(const task of new Set(items.map(item=>item.taskId))) {
+    const sent=db.prepare("SELECT count(*) n FROM channel_notifications WHERE task_id=? AND status='delivered'").get(task)
+    if(Number(sent?.n)) effects.push('已发送通知 '+String(sent?.n)+' 条')
+    const calls=db.prepare("SELECT count(*) n FROM task_events WHERE task_id=? AND kind='model.requested'").get(task)
+    if(Number(calls?.n)) effects.push('已发出的模型请求 '+String(calls?.n)+' 次')
+  }
+  return {id,expires,items,effects}
 }
 
 export function results(db:DatabaseSync,workspace:string,actor:string,id:string) {
@@ -58,8 +68,14 @@ export function applyRestore(db:DatabaseSync,workspace:string,actor:string,id:st
     for(const source of selected) db.prepare("INSERT INTO restore_items(batch,source,status) VALUES(?,?,'pending')").run(id,source)
   })
   tickets.get(db)?.delete(id)
+  const changes=new Map<string,number>()
   for(const entry of items) {
-    try {executeItem(db,workspace,actor,id,entry,fault)}
+    try {
+      if(ticket.branchId) assertBranchCommand(db,workspace,{branchId:ticket.branchId,taskId:entry.taskId} as {branchId:string;taskId:string})
+      const n=changes.get(entry.taskId)??0
+      executeItem(db,workspace,actor,id,{...entry,version:entry.version+n},fault)
+      changes.set(entry.taskId,n+1)
+    }
     catch(error) {
       if(fault) throw error
       db.prepare("UPDATE restore_items SET status=? WHERE batch=? AND source=? AND status='pending'")

@@ -1,3 +1,4 @@
+import {preview,applyRestore,results} from '../restore/batch.js'
 import {scheduleWork} from '../conversations/schedule.js'
 import {guide} from '../conversations/guidance.js'
 import { changeQueue } from '../conversations/queue.js'
@@ -17,7 +18,7 @@ import { listConversations } from '../conversations/store.js'
 import { parseConversationRequest } from '../conversations/protocol.js'
 import { send,taskHeader } from './http.js'
 
-function dispatch(db:DatabaseSync, workspace:string, input:Exclude<ConversationRequest,{command:'project.browse'|'work.schedule'}>, models:ModelConfig[]): ConversationResult {
+function dispatch(db:DatabaseSync, workspace:string, input:Exclude<ConversationRequest,{command:'project.browse'|'work.schedule'|'checkpoint.preview'|'checkpoint.apply'|'checkpoint.receipt'}>, models:ModelConfig[]): ConversationResult {
   switch (input.command) {
     case 'work.guide': return {kind:'work',items:workItems(db,workspace,guide(db,workspace,input.taskId,input.text,input.requestId))}
     case 'conversation.work': return {kind:'work',items:workItems(db,workspace,input.conversationId)}
@@ -83,6 +84,15 @@ export async function handleConversation(db:DatabaseSync, workspace:string, requ
       }
     }
     const actor=taskHeader(request,'x-amp-user')
+    if(command.command==='checkpoint.preview'||command.command==='checkpoint.apply'||command.command==='checkpoint.receipt') {
+      if(!actor||!workspaceAllowed(workspace,root)||realpathSync(workspace)!==workspace) {
+        send(response,403,{code:'WORKSPACE_NOT_ALLOWED'});return true
+      }
+      if(command.command==='checkpoint.preview') send(response,200,{kind:'checkpoints',...preview(db,workspace,actor,command.taskId,command.branchId)})
+      else send(response,200,{kind:'restored',items:command.command==='checkpoint.apply'?
+        applyRestore(db,workspace,actor,command.id,command.selected,command.deletions):results(db,workspace,actor,command.id)})
+      return true
+    }
     if(command.command==='work.schedule') {
       if(!actor || !models[0] || !workspaceAllowed(workspace,root)) {send(response,403,{code:'WORKSPACE_NOT_ALLOWED'});return true}
       const id=scheduleWork(db,workspace,command.taskId,actor,command.enable)

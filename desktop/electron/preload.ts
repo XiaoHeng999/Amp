@@ -125,6 +125,21 @@ function conversationEvent(value: unknown): ConversationEvent {
 function conversationResult(value: unknown): ConversationResult {
   if (!record(value)) return invalid()
   const {kind,hasMore} = value
+  if(kind==='restored' && Array.isArray(value.items)) return {kind,items:value.items.map((r:unknown)=>{
+    if(!record(r)||typeof r.status!=='string') return invalid()
+    return {source:identifier(r.source),status:r.status}
+  })}
+  if(kind==='checkpoints'&&Array.isArray(value.items)&&Array.isArray(value.effects)) {
+    const effects=value.effects.map((e:unknown)=>typeof e==='string'?e:invalid())
+    const items=value.items.map((r:unknown)=>{
+      if(!record(r)||typeof r.turn!=='string'||typeof r.target!=='string'||typeof r.diff!=='string'||typeof r.reason!=='string'||
+        typeof r.restoredFrom!=='string') return invalid()
+      return {source:identifier(r.source),taskId:identifier(r.taskId),turn:r.turn,restoredFrom:r.restoredFrom,target:r.target,
+        steps:sequence(r.steps),from:identifier(r.from),to:identifier(r.to),version:sequence(r.version),diff:r.diff,
+        before:r.before===null?null:sequence(r.before),after:r.after===null?null:sequence(r.after),reason:r.reason}
+    })
+    return {kind,id:identifier(value.id),expires:sequence(value.expires),items,effects}
+  }
   if (kind==='models' && Array.isArray(value.models)) return {kind,models:value.models.map((model:unknown)=>{
     if (!record(model) || typeof model.provider!=='string' || typeof model.model!=='string') return invalid()
     return {provider:model.provider,model:model.model}

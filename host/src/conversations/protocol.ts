@@ -24,6 +24,12 @@ export function parseConversationRequest(value: unknown): ConversationRequest {
   if (!record(value) || value.version !== 1 || 'role' in value) throw new Error('INVALID_REQUEST')
   const {command,requestId,title,taskId,conversationId,branchId,expectedHead,revision,parts,after,before,limit} = value
   const version = 1
+  if(command==='checkpoint.preview'&&id(taskId)&&(branchId===undefined||id(branchId)))
+    return {version,command,taskId,...(branchId?{branchId}:{})}
+  if(command==='checkpoint.receipt'&&id(value.id)) return {version,command,id:value.id}
+  if(command==='checkpoint.apply'&&id(value.id)&&Array.isArray(value.selected)&&value.selected.length<=32&&
+    value.selected.every(id)&&Array.isArray(value.deletions)&&value.deletions.every(id))
+    return {version,command,id:value.id,selected:value.selected,deletions:value.deletions}
   if(command==='branch.change' && id(requestId) && id(conversationId) && id(branchId) && count(revision)
     && (value.op==='switch'||value.op==='fork') && id(value.target))
     return {version,command,requestId,conversationId,branchId,revision,op:value.op,target:value.target}

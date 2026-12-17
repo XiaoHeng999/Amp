@@ -10,11 +10,11 @@ import {getAction,type Action} from '../tools/actions.js'
 import {guard,currentFile} from './guard.js'
 import {chains,verified,type Chain} from './preview.js'
 
-export interface Bound {source:string;version:number;from:string;to:string;target:string;delete:boolean}
+export interface Bound {taskId:string;source:string;version:number;from:string;to:string;target:string;delete:boolean}
 export function bind(db:DatabaseSync,workspace:string,actor:string,group:Chain):Bound {
   const {before,after}=guard(db,workspace,actor,group)
   const row=group.latest
-  return {source:String(row.action_id),version:Number(row.version),from:before.id,to:after.id,target:String(row.target),delete:after.kind==='missing'}
+  return {taskId:String(row.task_id),source:String(row.action_id),version:Number(row.version),from:before.id,to:after.id,target:String(row.target),delete:after.kind==='missing'}
 }
 
 export function confirmRestore(db:DatabaseSync,workspace:string,action:Action,group:Chain) {

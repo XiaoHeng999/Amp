@@ -39,7 +39,17 @@ export interface BranchChange {
   op:'fork'|'switch';target:string
 }
 export interface Branch {id:string;parent:string|null;originId:string|null;operation:string}
-export type ConversationRequest = Submit | BranchChange | QueueChange
+export interface RestoreFile {
+  source:string;taskId:string;turn:string;restoredFrom:string;target:string;steps:number;from:string;to:string
+  version:number;diff:string;before:number|null;after:number|null;reason:string
+}
+export interface RestorePreview {kind:'checkpoints';id:string;expires:number;items:RestoreFile[];effects:string[]}
+export interface RestoreResult {kind:'restored';items:{source:string;status:string}[]}
+export type RestoreCommand =
+  | {version:1;command:'checkpoint.preview';taskId:string;branchId?:string}
+  | {version:1;command:'checkpoint.apply';id:string;selected:string[];deletions:string[]}
+  | {version:1;command:'checkpoint.receipt';id:string}
+export type ConversationRequest = Submit | RestoreCommand | BranchChange | QueueChange
   | {version:1;command:'work.schedule';taskId:string;enable:boolean}
   | {version:1;command:'work.guide';requestId:string;taskId:string;text:string}
   | {version:1;command:'conversation.work';conversationId:string}
@@ -88,7 +98,7 @@ export type Receipt = { kind:'created'; conversation: Conversation } | { kind:'a
 export type ConversationEvent = { seq: number; kind: 'conversation.created'|'branch.changed'; conversationId: string }
   | { seq: number; kind: 'turn.accepted'; conversationId: string; turnId: string; messageId: string }
   | { seq:number; kind:'queue.changed'|'turn.started'|'model.started'|'message.delta'|'turn.finished'; conversationId:string; turnId:string; messageId:string; callId:string|null; offset:number|null; body:string|null }
-export type ConversationResult = Receipt
+export type ConversationResult = Receipt | RestorePreview | RestoreResult
   | {kind:'work';items:WorkItem[]}
   | {kind:'files';items:{name:string;directory:boolean}[]}
   | {kind:'hits';hits:{conversationId:string;messageId:string;branchId:string;excerpt:string}[]}

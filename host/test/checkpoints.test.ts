@@ -139,3 +139,19 @@ await test('15.G05 distinguish missing and empty, require deletion confirmation 
   applyRestore(db,dir,'alice',preview(db,dir,'alice',task).id,[filled.id])
   assert.equal(readFileSync(path).length,0)
 })
+
+await test('15.G06 per-file receipts, one locked and one unselected cannot undo the other outcome',t=>{
+  const {dir,db,task,write}=setup(t)
+  const files=['a.txt','b.txt','c.txt']
+  for(const path of files) {writeFileSync(join(dir,path),'old');write('new',path)}
+  const ticket=preview(db,dir,'alice',task)
+  const [a,b]=ticket.items.slice().reverse()
+  assert.ok(a&&b)
+  db.prepare('INSERT INTO target_locks VALUES(?,?)').run(join(dir,b.target),b.source)
+  const apply=()=>applyRestore(db,dir,'alice',ticket.id,[a.source,b.source])
+  assert.deepEqual(apply().map(i=>i.status),['completed','TARGET_BUSY'])
+  db.prepare('DELETE FROM target_locks').run()
+  assert.equal(apply()[1]?.status,'TARGET_BUSY')
+  assert.deepEqual(files.map(p=>readFileSync(join(dir,p),'utf8')),['old','new','new'])
+  assert.equal(checkpoints(db,dir).length,4)
+})
