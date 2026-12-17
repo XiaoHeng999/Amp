@@ -197,3 +197,20 @@ await test('15.C02/C09 workspace-scoped edits and literal search preserve archiv
   await edit({archived:false})
   assert.equal((await search()).hits.length,1)
 })
+
+import { stopChat } from '../src/conversations/worker.js'
+await test('15.C06 stop is scoped, terminal and idempotent even with late deltas',t=>{
+  const {db,w,c,turnId}=setup(t)
+  const turn=startAnswer(db,turnId)
+  const call=beginCall(db,turnId,config)
+  bindCall(db,turn,call)
+  stopChat(db,'foreign',c.id,turnId)
+  assert.ok(appendDelta(db,turn,call,0,'片段'))
+  stopChat(db,w,c.id,turnId)
+  stopChat(db,w,c.id,turnId)
+  assert.ok(!appendDelta(db,turn,call,2,'迟到'))
+  assert.ok(!finishAnswer(db,turn,{status:'failed',outcome:'ERROR',text:''}))
+  const s=readSnapshot(db,w,c.id,null,10)
+  assert.equal(s.turns[0]?.status,'cancelled')
+  assert.deepEqual(s.messages.at(-1)?.parts,[{kind:'text',text:'片段'}])
+})

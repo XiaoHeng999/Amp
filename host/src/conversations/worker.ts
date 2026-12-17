@@ -74,3 +74,22 @@ export class ChatWorker {
     recoverChat(this.db)
   }
 }
+
+// Persist the terminal state before signalling the transport. Late chunks are fenced by message state.
+export function stopChat(db:DatabaseSync,workspace:string,conversationId:string,turnId:string) {
+  const row = db.prepare(`SELECT t.branch_id,t.status,m.id FROM turns t JOIN conversations c ON c.id=t.conversation_id
+    JOIN messages m ON m.turn_id=t.id WHERE c.workspace=? AND c.id=? AND t.id=? AND t.intent='chat'
+    AND ((t.status='running' AND m.state='streaming') OR (t.status='queued' AND m.role='user'))`)
+    .get(workspace,conversationId,turnId)
+  if (!row) return
+  const turn = {conversationId,turnId,branchId:String(row.branch_id),messageId:String(row.id)}
+  if (row.status==='queued') {
+    transaction(db,()=>{
+      db.prepare("UPDATE turns SET status='cancelled',outcome='CANCELLED' WHERE id=?").run(turnId)
+      emit(db,turn,'turn.finished','finish:'+turnId,null,null,'CANCELLED')
+    })
+  } else {
+    finishAnswer(db,turn,{status:'cancelled',outcome:'CANCELLED',text:''})
+    abortActiveModels(db,'chat:'+turnId)
+  }
+}

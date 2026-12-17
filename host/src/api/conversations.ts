@@ -1,4 +1,4 @@
-import type { ChatWorker } from "../conversations/worker.js"
+import { stopChat, type ChatWorker } from "../conversations/worker.js"
 import type { ModelConfig } from '../config.js'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { DatabaseSync } from 'node:sqlite'
@@ -11,6 +11,9 @@ import { send } from './http.js'
 
 function dispatch(db:DatabaseSync, workspace:string, input:ConversationRequest, models:ModelConfig[]): ConversationResult {
   switch (input.command) {
+    case "turn.stop":
+      stopChat(db,workspace,input.conversationId,input.turnId)
+      return readSnapshot(db,workspace,input.conversationId,null,100)
     case 'conversation.models': return {kind:'models',models:models.map(({provider,model})=>({provider,model}))}
     case 'turn.submit':
       if (!readReceipt(db,workspace,input.requestId)) {
