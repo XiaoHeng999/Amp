@@ -192,6 +192,7 @@ function Thread({workspace,id,branch,slot,available,target}:{target:Location;bra
   return <>
     <ChatLog workspace={workspace} id={id} snapshot={snapshot} target={target}/>
     {busy && <small role="status">正在回答…</small>}
+    <span className="visually-hidden" role="status">{turn?.outcome==="answered"?"回答已完成":turn?.question?"请选择引用版本":""}</span>
     {turn?.status==='interrupted' && <p role="status">上次对话中断，未自动重发。</p>}
     {turn?.status==='failed' && <p role="alert">回答失败，{turn.outcome}</p>}
     {turn?.question && <fieldset className="stack">
