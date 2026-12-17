@@ -41,7 +41,7 @@ export function useConversation(workspace:string,id:string,revision=0) {
         setError('')
         setRefreshing(false)
         setSnapshot(prev=>{
-          if (!prev || prev.conversation.id!==id) return next
+          if (!prev || prev.conversation.id!==id || prev.conversation.branchId!==next.conversation.branchId) return next
           if (prev.cursor>next.cursor) return next
           const final = new Map(prev.messages.filter(m=>m.state==='final' && m.role==='assistant').map(m=>[m.id,m]))
           const first=next.messages[0]?.seq ?? 0

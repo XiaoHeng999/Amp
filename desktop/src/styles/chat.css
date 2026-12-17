@@ -112,3 +112,9 @@
 .chat-queue .row {flex-wrap:wrap; gap:4px}
 .chat-queue span {flex:1; min-width:5em; text-overflow:ellipsis; overflow:hidden; white-space:nowrap}
 .chat-queue button {padding:5px 8px; font-size:13px}
+.chat-history {display:grid; gap:6px; border-inline-start:3px solid var(--accent); padding:6px 10px; background:var(--soft); border-radius:8px; max-height:32vh; overflow:auto; flex:none}
+.chat-history .row {flex-wrap:wrap;gap:6px}
+.chat-history select {max-width:100%}
+.chat-history button,.chat-log .revisit {font-size:12px;min-height:26px;padding:4px 8px}
+.chat-log .revisit {justify-self:start;color:var(--muted)}
+.chat-log .revisit[data-side=user] {justify-self:end}

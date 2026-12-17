@@ -1,3 +1,4 @@
+import type {Selection} from './History'
 import { Evidence } from './ProjectScope'
 import { Fragment } from 'react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
@@ -8,7 +9,7 @@ import { MessageRow } from './MessageList'
 export interface Location {id:string;message?:string}
 const positions = new Map<string,{message:string;offset:number}>()
 
-export function ChatLog({workspace,id,snapshot,target}:{workspace:string;id:string;snapshot:Snapshot|undefined;target:Location}) {
+export function ChatLog({workspace,id,snapshot,target,selected,review}:{selected:Selection|undefined;review:(value:Selection)=>void;workspace:string;id:string;snapshot:Snapshot|undefined;target:Location}) {
   const log=useRef<HTMLDivElement>(null)
   const [older,setOlder]=useState<Message[]>([])
   const [past,setPast]=useState<Turn[]>([])
@@ -22,7 +23,7 @@ export function ChatLog({workspace,id,snapshot,target}:{workspace:string;id:stri
   const anchor=useRef<{el:HTMLElement;y:number}>()
   const location=useRef<Location>()
   const jump=useRef<{message:string;offset:number}>()
-  const key=JSON.stringify([workspace,id])
+  const key=JSON.stringify([workspace,id,snapshot?.conversation.branchId])
   const messages=snapshot?.messages
   const before=older[0]?.seq ?? messages?.[0]?.seq
   const canLoad=!!snapshot?.hasMore && more && before!==undefined
@@ -88,13 +89,22 @@ export function ChatLog({workspace,id,snapshot,target}:{workspace:string;id:stri
     return ()=>node.removeEventListener('scroll',remember)
   },[key])
   const turns=new Map([...past,...(snapshot?.turns ?? [])].map(t=>[t.id,t]))
+  useLayoutEffect(()=>{
+    if(selected) {
+      follow.current=false
+      log.current?.querySelector('[data-message="'+CSS.escape(selected.message.id)+'"]')?.scrollIntoView({block:'nearest'})
+    } else if(location.current && !target.message) latest()
+  },[selected])
   const row=(m:Message)=>{
+    if(selected && m.seq>selected.message.seq) return null
     const turn=turns.get(m.turnId)
     return <Fragment key={m.id}>
       {turn && m.role==='user' && <Evidence turn={turn}/>}
       {m.role==='user' && turn?.outcome==='WITHDRAWN'
         ? <small data-message={m.id}>已撤回 · 未发送给模型</small>
         : <MessageRow message={m}/>}
+      {turn && turn.status!=='queued' && turn.status!=='running' && turn.outcome!=='WITHDRAWN' &&
+        <button className="quiet revisit" data-side={m.role} onClick={()=>review({message:m,turn})}>回到此处</button>}
     </Fragment>
   }
   return <>
