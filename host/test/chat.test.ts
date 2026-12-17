@@ -132,7 +132,7 @@ await test('15.B06 ask before selecting a report and consume the scoped choice o
   assert.ok(r.kind==='accepted')
   assert.throws(()=>send('again',id,choice),/INVALID_CHOICE/)
   const history = chatHistory(db,w,startAnswer(db,r.accepted.turnId),config)
-  assert.ok(String(history.at(-1)?.content).includes(q.options[0].digest))
+  assert.ok(JSON.stringify(history.at(-1)?.content).includes(q.options[0].digest))
   assert.ok(!JSON.stringify(history).includes('private'))
 })
 
@@ -152,4 +152,24 @@ await test('15.B07 unconfigured Host keeps history accessible without accepting 
   assert.deepEqual(await response.json(),{code:'MODEL_NOT_CONFIGURED'})
   assert.deepEqual(await (await post('conversation.receipt',{requestId:'q'})).json(),{kind:'receipt',receipt:null})
   assert.equal((await post('conversation.snapshot',{conversationId:conversation.id,before:null,limit:10})).status,200)
+})
+
+import { recoverChat } from '../src/conversations/worker.js'
+
+await test('15.B08 restart preserves partial answers and interrupts pending work exactly once',t=>{
+  const {db,w,c,turnId,messageId} = setup(t)
+  const second = writeConversation(db,w,{version:1,command:'turn.submit',conversationId:c.id,branchId:c.branchId,
+    expectedHead:messageId,revision:1,requestId:'next',intent:'chat',parts:[{kind:'text',text:'第二条'}]})
+  assert.ok(second.kind==='accepted')
+  const turn = startAnswer(db,turnId)
+  assert.throws(()=>startAnswer(db,second.accepted.turnId),/TURN_BUSY/)
+  const call = beginCall(db,turnId,config)
+  bindCall(db,turn,call)
+  appendDelta(db,turn,call,0,'收到一半')
+  recoverChat(db)
+  recoverChat(db)
+  assert.equal(db.prepare('SELECT stop_reason FROM model_calls').get()?.stop_reason,'interrupted')
+  assert.equal(db.prepare("SELECT count(*) AS n FROM conversation_events WHERE kind='turn.finished'").get()?.n,2)
+  assert.equal(db.prepare("SELECT count(*) AS n FROM turns WHERE status='interrupted'").get()?.n,2)
+  assert.equal(db.prepare("SELECT text FROM message_parts p JOIN messages m ON m.id=p.message_id WHERE state='partial'").get()?.text,'收到一半')
 })
