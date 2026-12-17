@@ -3,7 +3,7 @@ import { spawn, type ChildProcess } from 'node:child_process'
 export interface HostLaunch { executable: string; entry: string; dataDir: string; token?: string; workspaceRoot?: string; desktopWorkspaces?: boolean }
 
 export function launchHost(options: HostLaunch): ChildProcess {
-  const live = process.env.AMP_DESKTOP_LIVE === 'deepseek'
+  const live = process.env.AMP_DESKTOP_LIVE === 'deepseek' && Boolean(process.env.DEEPSEEK_API_KEY?.trim())
   const modelArgs = live ? ['--model-provider', 'deepseek', '--model-id', 'deepseek-flash', '--credential-ref', 'DEEPSEEK_API_KEY', '--model-max-turns', '5'] : []
   const env = { ...process.env }
   if (!live) delete env.DEEPSEEK_API_KEY
