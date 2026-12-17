@@ -67,7 +67,7 @@ export async function handleCommand(db: DatabaseSync, request: IncomingMessage, 
     if (!(error instanceof Error)) throw error
     const code = error instanceof TaskConflictError ? error.code : error.message
     if (['REQUEST_CONFLICT', 'QUESTION_NOT_OPEN', 'TASK_NOT_READY', 'TASK_NOT_ACTIVE',
-      'ACTION_NOT_PENDING', 'FORBIDDEN_APPROVER', 'TARGET_BUSY', 'ACTION_CONFLICT'].includes(code)) {
+      'WRITE_REQUIRES_VERIFICATION', 'ACTION_NOT_READY', 'ACTION_NOT_PENDING', 'FORBIDDEN_APPROVER', 'TARGET_BUSY', 'ACTION_CONFLICT'].includes(code)) {
       send(response, 409, { code })
     } else if (code === 'ACTION_NOT_FOUND' || code === 'TASK_NOT_FOUND') {
       send(response, 404, { code })

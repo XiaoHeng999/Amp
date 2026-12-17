@@ -252,3 +252,32 @@ await test('04.07 pending event has readable inputs and leaves target unchanged'
     db.close()
   } finally { rmSync(dir, { recursive: true, force: true }) }
 })
+
+import {cancelTask} from '../src/tasks/resume-service.js'
+await test('15.E07 cancellation settles pending locks but cannot override write intent',t=>{
+  const dir=mkdtempSync(join(tmpdir(),'amp-cancel-'))
+  const db=openDatabase(dir)
+  t.after(()=>{db.close();rmSync(dir,{recursive:true,force:true})})
+  for(const stage of ['pending','intent','written']) {
+    const {taskId}=createTask(db,dir,stage,'write')
+    const run=startRun(db,dir,taskId,'fixture')
+    const file=stage+'.txt'
+    writeFileSync(join(dir,file),'old')
+    const action=proposeAction(db,dir,run.runId,file,Buffer.from('new'),'alice',new Date(Date.now()+60000).toISOString())
+    claimTarget(db,action)
+    preflightAction(db,dir,action)
+    if(stage==='pending') {
+      cancelTask(db,dir,taskId)
+      assert.throws(()=>recordIntent(db,dir,action),/ACTION_NOT_READY/)
+      assert.equal(getAction(db,dir,action.id)?.status,'expired')
+      assert.equal(db.prepare('SELECT count(*) n FROM target_locks').get()?.n,0)
+    } else {
+      const intent=recordIntent(db,dir,action)
+      if(stage==='written') writeApprovedAction(dir,intent)
+      assert.throws(()=>cancelTask(db,dir,taskId),/WRITE_REQUIRES_VERIFICATION/)
+      recoverActions(db)
+    }
+    assert.equal(getAction(db,dir,action.id)?.attemptCount,stage==='pending'?0:1)
+    assert.equal(readFileSync(join(dir,file),'utf8'),stage==='written'?'new':'old')
+  }
+})

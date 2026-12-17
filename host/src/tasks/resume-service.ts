@@ -130,6 +130,11 @@ export function cancelTask(db: DatabaseSync, workspace: string, taskId: string):
     const task = db.prepare('SELECT version, status FROM tasks WHERE id = ? AND workspace = ?').get(taskId, workspace)
     if (!task) throw new Error('TASK_NOT_FOUND')
     if (task.status === 'cancelled' || task.status === 'completed') throw new Error('TASK_NOT_ACTIVE')
+    if (db.prepare("SELECT 1 FROM actions WHERE task_id=? AND status IN ('intent','verify')").get(taskId))
+      throw new Error('WRITE_REQUIRES_VERIFICATION')
+    db.prepare("DELETE FROM target_locks WHERE action_id IN (SELECT id FROM actions WHERE task_id=? AND status='pending')").run(taskId)
+    db.prepare("UPDATE actions SET status='expired',result='task_cancelled' WHERE task_id=? AND status='pending'").run(taskId)
+    db.prepare("UPDATE questions SET status='consumed' WHERE status='open' AND step_id IN (SELECT id FROM steps WHERE task_id=?)").run(taskId)
     const version = Number(task.version) + 1
     db.prepare("UPDATE runs SET status = 'cancelled', ended_at = ?, result = 'task_cancelled' WHERE status = 'running' AND step_id IN (SELECT id FROM steps WHERE task_id = ?)").run(new Date().toISOString(), taskId)
     db.prepare("UPDATE steps SET status = 'cancelled', checkpoint = 'cancelled' WHERE task_id = ? AND status <> 'completed'").run(taskId)
