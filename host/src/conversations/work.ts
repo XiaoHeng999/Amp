@@ -12,14 +12,14 @@ export function workItems(db:DatabaseSync,workspace:string,conversationId:string
     (SELECT sum((julianday(coalesce(r.ended_at,'now'))-julianday(r.started_at))*86400000)
       FROM runs r JOIN steps s ON s.id=r.step_id WHERE s.task_id=t.id) AS elapsed
     FROM tasks t LEFT JOIN plan_work w ON w.task_id=t.id
-    WHERE t.workspace=? AND (t.id=? OR t.id IN (SELECT task_id FROM turn_tasks WHERE conversation_id=?))
-    ORDER BY t.rowid DESC`).all(conversationId,workspace,conversation.sourceTaskId,conversationId)
+    WHERE t.workspace=? AND t.id IN (SELECT task_id FROM branch_tasks WHERE branch_id=?)
+    ORDER BY t.rowid DESC`).all(conversationId,workspace,conversation.branchId)
   return rows.map(row=>{
     const taskId=String(row.id)
     const scope=workScope(db,taskId)
     const guidance=db.prepare('SELECT * FROM work_guidance WHERE task_id=? ORDER BY rowid DESC LIMIT 1').get(taskId)
     const scheduled=!!db.prepare("SELECT 1 FROM work_schedule WHERE task_id=?").get(taskId)
-    return {taskId,scheduled,...(guidance?{guidance:{text:String(guidance.body),applied:!!guidance.applied_run,missed:!!guidance.missed}}:{}),status:String(row.status),title:scope?.target ?? String(row.goal).slice(0,100),
+    return {taskId,branchId:conversation.branchId,scheduled,...(guidance?{guidance:{text:String(guidance.body),applied:!!guidance.applied_run,missed:!!guidance.missed}}:{}),status:String(row.status),title:scope?.target ?? String(row.goal).slice(0,100),
       messageId:row.origin?String(db.prepare("SELECT id FROM messages WHERE turn_id=? AND role='user'").get(row.origin)?.id ?? ''):'',
       turnId:String(row.origin ?? ''),planId:String(row.plan_id ?? ''),position:Number(row.position),
       blocked:scope?.blocked ?? false,reads:Number(row.reads),calls:Number(row.calls),elapsedMs:Math.max(0,Math.round(Number(row.elapsed)))}

@@ -5,7 +5,7 @@ import {transaction} from './store.js'
 export function guide(db:DatabaseSync,workspace:string,taskId:string,text:string,requestId:string) {
   return transaction(db,()=>{
     const row=db.prepare(`SELECT l.conversation_id,t.status FROM tasks t JOIN plan_work p ON t.id=p.task_id
-      JOIN turn_tasks l ON l.task_id=t.id WHERE t.id=? AND t.workspace=?`).get(taskId,workspace)
+      JOIN turn_tasks l ON l.task_id=t.id JOIN turns u ON l.turn_id=u.id JOIN branches b ON u.branch_id=b.id AND b.label='main' WHERE t.id=? AND t.workspace=?`).get(taskId,workspace)
     if(!row) throw new Error('HEAD_CHANGED')
     const previous=db.prepare('SELECT body,task_id FROM work_guidance WHERE request_id=?').get(requestId)
     if(previous) {

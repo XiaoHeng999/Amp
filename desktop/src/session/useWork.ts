@@ -1,7 +1,7 @@
 import { useEffect,useState } from 'react'
 import type { WorkItem } from '../../../contracts/conversation'
 
-export function useWork(workspace:string,id:string) {
+export function useWork(workspace:string,id:string,branch?:string) {
   const [data,setData]=useState<{id:string;items:WorkItem[]}>()
   const [epoch,tick]=useState(0)
   const [error,setError]=useState(false)
@@ -20,6 +20,6 @@ export function useWork(workspace:string,id:string) {
     }
     void poll()
     return ()=>{active=false;window.clearTimeout(timer)}
-  },[id,workspace,epoch])
-  return {items:data?.id===id?data.items:[],refresh:()=>tick(e=>e+1),error}
+  },[id,workspace,epoch,branch])
+  return {items:data?.id===id?data.items.filter(item=>item.branchId===branch):[],refresh:()=>tick(e=>e+1),error}
 }

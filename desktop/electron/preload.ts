@@ -87,7 +87,7 @@ function turn(value: unknown): Turn {
   if (intent !== 'chat' && intent !== 'analyze' && intent !== 'plan' && intent !== 'execute' && intent !== 'review' && intent !== 'restore') return invalid()
   const queued=value.queue
   const queue=record(queued)&&typeof queued.hold==='string'&&typeof queued.movable==='boolean'?{hold:queued.hold,movable:queued.movable}:undefined
-  const base = {...(queue?{queue}:{}),id:identifier(value.id),status,outcome,intent} satisfies Turn
+  const base = {...(value.inherited===true?{inherited:true}:{}),...(queue?{queue}:{}),id:identifier(value.id),status,outcome,intent} satisfies Turn
   if (Array.isArray(value.sources)) {
     const sources=value.sources.map((s:unknown)=>{
       if(!record(s) || typeof s.path!=='string' || typeof s.digest!=='string') return invalid()
@@ -136,7 +136,7 @@ function conversationResult(value: unknown): ConversationResult {
       typeof item.messageId!=='string' || typeof item.planId!=='string' || typeof item.turnId!=='string') return invalid()
     const g=item.guidance
     const guidance=record(g)&&typeof g.text==='string'&&typeof g.applied==='boolean'?{text:g.text,applied:g.applied,missed:g.missed===true}:undefined
-    return {...(guidance?{guidance}:{}),scheduled:item.scheduled===true,taskId:identifier(item.taskId),messageId:item.messageId,planId:item.planId,turnId:item.turnId,title:item.title,status:item.status,blocked:item.blocked,
+    return {...(guidance?{guidance}:{}),branchId:identifier(item.branchId),scheduled:item.scheduled===true,taskId:identifier(item.taskId),messageId:item.messageId,planId:item.planId,turnId:item.turnId,title:item.title,status:item.status,blocked:item.blocked,
       position:sequence(item.position),reads:sequence(item.reads),calls:sequence(item.calls),elapsedMs:sequence(item.elapsedMs)}
   })}
   if(kind==='files' && Array.isArray(value.items)) return {kind,items:value.items.map((item:unknown)=>{

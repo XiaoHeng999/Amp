@@ -13,7 +13,7 @@ export function transaction<T>(db:DatabaseSync, apply:()=>T, readOnly=false): T 
 
 const select = `SELECT c.id,c.title,c.pinned,b.id AS branch_id,b.revision,b.head_message_id,s.task_id
   FROM conversations c JOIN branches b ON b.conversation_id=c.id AND b.label='main'
-  LEFT JOIN conversation_sources s ON s.conversation_id=c.id
+  LEFT JOIN conversation_sources s ON s.conversation_id=c.id AND NOT EXISTS(SELECT 1 FROM branch_origins o WHERE o.branch_id=b.id)
   WHERE c.workspace=?`
 
 function view(row:Record<string,SQLOutputValue>): Conversation {

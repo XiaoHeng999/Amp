@@ -61,7 +61,7 @@ function Run({item,workspace,refresh,available,reply}:{reply:Reply;item:WorkItem
   const task=session.selectedTask
   const action=session.action
   const act=(name:Parameters<typeof command>[0],fields:Record<string,string>)=>{
-    void command(name,fields).then(refresh)
+    void command(name,{...fields,branchId:item.branchId}).then(refresh)
   }
   return <>
     <div className="row">
@@ -102,7 +102,7 @@ function Run({item,workspace,refresh,available,reply}:{reply:Reply;item:WorkItem
       <textarea rows={2} aria-label="修订要求" value={revision} maxLength={2000} onChange={e=>revise(e.target.value)}/>
       <button className="danger" disabled={!revision.trim() || busy || !session.verified} onClick={()=>{
         const instructions=revision
-        void command('action.reject',{actionId:action.actionId}).then(ok=>{
+        void command('action.reject',{actionId:action.actionId,branchId:item.branchId}).then(ok=>{
           refresh()
           if (ok) links.insert('请重新规划 '+action.target+'，旧提案已拒绝。修订要求：'+instructions,true)
         })

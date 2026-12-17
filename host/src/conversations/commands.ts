@@ -58,9 +58,7 @@ function accept(db:DatabaseSync, workspace:string, request:Submit): Receipt {
   if (request.taskQuestion) {
     const q=db.prepare(`SELECT s.task_id FROM questions q JOIN steps s ON q.step_id=s.id
       WHERE q.id=? AND q.status='open' AND s.task_id IN (
-        SELECT task_id FROM conversation_sources WHERE workspace=? AND conversation_id=?
-        UNION SELECT task_id FROM turn_tasks WHERE workspace=? AND conversation_id=?)`)
-      .get(request.taskQuestion,workspace,conversationId,workspace,conversationId)
+        SELECT task_id FROM branch_tasks WHERE branch_id=?)`).get(request.taskQuestion,branchId)
     if (!q) throw new Error('QUESTION_NOT_OPEN')
     const answer=parts.map(p=>p.text).join('')
     const run=replyToQuestion(db,workspace,'turn:'+turnId,request.taskQuestion,answer)

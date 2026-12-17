@@ -605,3 +605,33 @@ await test('15.F05 explicit retry needs failure, continuation includes the parti
   assert.doesNotMatch(JSON.stringify(context),/partial draft/)
   assert.equal(db.prepare('SELECT count(*) n FROM model_calls').get()?.n,2)
 })
+
+import {assertBranchCommand} from '../src/conversations/branches.js'
+await test('15.F06 branch owns neither the old queue nor approvals or question consumption',t=>{
+  const s=setup(t),{db,w,c,turnId}=s
+  const a=complete(db,turnId,'first')
+  const queued=enqueue(s,'queued')
+  const task=createTask(db,w,'linked','file')
+  db.prepare("INSERT INTO turn_tasks VALUES(?,?,?,?,'created')").run(w,c.id,turnId,task.taskId)
+  const run=startRun(db,w,task.taskId,'test')
+  const pending=proposeAction(db,w,run.runId,'pending.txt',Buffer.from('new'),'owner',new Date(Date.now()+60000).toISOString())
+  const question=createTask(db,w,'clarify','question')
+  db.prepare("INSERT INTO turn_tasks VALUES(?,?,?,?,'created')").run(w,c.id,turnId,question.taskId)
+  const q=waitForQuestion(db,w,startRun(db,w,question.taskId,'ask').runId,'title?')
+  const action={actionId:pending.id,branchId:c.branchId}
+  assertBranchCommand(db,w,action)
+  branch(s,'fork',a.messageId)
+  const h=getConversation(db,w,c.id)
+  assert.throws(()=>assertBranchCommand(db,w,action),/HEAD_CHANGED/)
+  assert.throws(()=>assertBranchCommand(db,w,{...action,branchId:h.branchId}),/HEAD_CHANGED/)
+  assert.deepEqual(workItems(db,w,c.id),[])
+  assert.throws(()=>writeConversation(db,w,{version:1,command:'turn.submit',requestId:'stale',conversationId:c.id,
+    branchId:h.branchId,revision:h.revision,expectedHead:h.headMessageId,intent:'execute',taskQuestion:q.questionId,
+    parts:[{kind:'text',text:'bad'}]}),/QUESTION_NOT_OPEN/)
+  assert.throws(()=>startAnswer(db,queued),/QUEUE_BLOCKED/)
+  complete(db,enqueue({...s,c:h},'other branch'),'independent')
+  branch(s,'switch',c.branchId)
+  assert.throws(()=>startAnswer(db,queued),/QUEUE_BLOCKED/)
+  assert.equal(workItems(db,w,c.id).length,2)
+  assert.equal(db.prepare('SELECT attempt_count FROM actions').get()?.attempt_count,0)
+})

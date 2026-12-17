@@ -39,7 +39,7 @@ function ChatDialog({workspace,taskId,slot,close,layout,changeLayout,openWork}:S
   const [target,navigate] = useState<Location>({id:''})
   const {id}=target
   active.current=id
-  const work=useWork(workspace,id)
+  const work=useWork(workspace,id,list.find(c=>c.id===id)?.branchId)
   const [revision,advance]=useState(0)
   const select=(value:string)=>navigate({id:value})
   const [back,setBack]=useState<Location[]>([])
@@ -219,7 +219,7 @@ function Thread({sync,workspace,id,branch,slot,available,target,work,revision,in
     if(snapshot && snapshot.conversation.branchId!==branch) sync(snapshot.conversation)
   },[snapshot,branch])
   const turn = snapshot?.turns.at(-1)
-  const plan=snapshot?.turns.slice().reverse().find(t=>t.intent==='plan' && t.status==='done')
+  const plan=snapshot?.turns.slice().reverse().find(t=>!t.inherited && t.intent==='plan' && t.status==='done')
   const running=snapshot?.turns.find(t=>t.status==='running')
   const busy=!!running||!!snapshot?.turns.some(t=>t.status==='queued')
   const [selection,setSelection] = useState<Submit['replyTo']>()

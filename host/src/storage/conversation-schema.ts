@@ -302,4 +302,19 @@ export function migrateConversations(db: DatabaseSync): void {
       INSERT INTO schema_migrations(version) VALUES(53);
     `)
   }
+  if (!db.prepare('SELECT 1 FROM schema_migrations WHERE version=54').get()) {
+    db.exec(`
+      CREATE VIEW branch_tasks AS
+        SELECT t.branch_id,l.task_id FROM turn_tasks l JOIN turns t ON l.turn_id=t.id
+        UNION SELECT b.id,s.task_id FROM conversation_sources s JOIN branches b ON b.conversation_id=s.conversation_id
+          WHERE NOT EXISTS(SELECT 1 FROM branch_origins o WHERE o.branch_id=b.id);
+      DROP TRIGGER pause_rejected;
+      CREATE TRIGGER pause_rejected AFTER UPDATE OF status ON actions
+      WHEN NEW.status IN ('rejected','expired','conflict','verify')
+      BEGIN UPDATE turn_queue SET hold='proposal' WHERE turn_id IN
+        (SELECT id FROM turns WHERE status='queued' AND branch_id IN
+          (SELECT branch_id FROM branch_tasks WHERE task_id=NEW.task_id)); END;
+      INSERT INTO schema_migrations(version) VALUES(54);
+    `)
+  }
 }

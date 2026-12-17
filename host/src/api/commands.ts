@@ -1,3 +1,4 @@
+import {assertBranchCommand} from '../conversations/branches.js'
 import {startDependents} from '../conversations/schedule.js'
 import { modelQuestion,resumeModel } from '../tasks/answer-model.js'
 import type { IncomingMessage, ServerResponse } from 'node:http'
@@ -28,6 +29,7 @@ export async function handleCommand(db: DatabaseSync, request: IncomingMessage, 
   if (typeof input !== 'object' || input === null || !('version' in input) || input.version !== 1) { send(response, 400, { code: 'UNSUPPORTED_VERSION' }); return true }
   if (!('command' in input) || !('requestId' in input) || typeof input.requestId !== 'string' || !input.requestId.trim() || input.requestId.length > 200) { send(response, 400, { code: 'INVALID_REQUEST' }); return true }
   try {
+    if ('branchId' in input) assertBranchCommand(db,workspace,input)
     if (input.command === 'task.create' && 'goal' in input && typeof input.goal === 'string' && input.goal.trim() && input.goal.length <= 10000) {
       send(response, 200, createTask(db, workspace, input.requestId, input.goal))
     } else if (input.command === 'task.start' && 'taskId' in input && typeof input.taskId === 'string') {
@@ -69,7 +71,7 @@ export async function handleCommand(db: DatabaseSync, request: IncomingMessage, 
     if (!(error instanceof Error)) throw error
     const code = error instanceof TaskConflictError ? error.code : error.message
     if (['REQUEST_CONFLICT', 'QUESTION_NOT_OPEN', 'TASK_NOT_READY', 'TASK_NOT_ACTIVE',
-      'WRITE_REQUIRES_VERIFICATION', 'ACTION_NOT_READY', 'ACTION_NOT_PENDING', 'FORBIDDEN_APPROVER', 'TARGET_BUSY', 'ACTION_CONFLICT'].includes(code)) {
+      'WRITE_REQUIRES_VERIFICATION', 'ACTION_NOT_READY', 'HEAD_CHANGED', 'ACTION_NOT_PENDING', 'FORBIDDEN_APPROVER', 'TARGET_BUSY', 'ACTION_CONFLICT'].includes(code)) {
       send(response, 409, { code })
     } else if (code === 'ACTION_NOT_FOUND' || code === 'TASK_NOT_FOUND') {
       send(response, 404, { code })

@@ -24,6 +24,7 @@ export interface Submit {
   parts: TextPart[]
 }
 export interface WorkItem {
+  branchId:string
   taskId:string;turnId:string;messageId:string;planId:string;title:string;status:string;position:number
   scheduled?:boolean
   guidance?:{text:string;applied:boolean;missed:boolean}
@@ -74,7 +75,7 @@ export interface Message {
   seq: number
   parts: DisplayPart[]
 }
-export interface Turn { queue?:{hold:string;movable:boolean}; plan?:{version:number;steps:PlanStep[]}; sources?:Source[]; question?: {id:string;options:ReferenceOption[]}; id: string; intent: Intent; status: 'queued' | 'running' | 'done' | 'failed' | 'interrupted' | 'cancelled' | 'waiting_for_user'; outcome?: string | null }
+export interface Turn { inherited?:boolean; queue?:{hold:string;movable:boolean}; plan?:{version:number;steps:PlanStep[]}; sources?:Source[]; question?: {id:string;options:ReferenceOption[]}; id: string; intent: Intent; status: 'queued' | 'running' | 'done' | 'failed' | 'interrupted' | 'cancelled' | 'waiting_for_user'; outcome?: string | null }
 export interface Accepted {
   conversationId: string
   branchId: string
