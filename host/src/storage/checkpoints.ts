@@ -12,6 +12,8 @@ export function identity(path:string,parent=false) {
 // Always part of the transaction that confirms an action.
 export function recordCheckpoint(db:DatabaseSync,action:Action,artifactId:string|null,source:string|null=null) {
   if(!db.isTransaction) throw new Error('TRANSACTION_REQUIRED')
+  // Older release databases acquire read-only history when migration 57 runs.
+  if(!db.prepare("SELECT 1 FROM schema_migrations WHERE version>=57").get()) return
   let file:string|null=null,parent:string|null=null
   try {
     parent=identity(dirname(action.resolvedPath),true)

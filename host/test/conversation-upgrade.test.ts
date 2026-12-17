@@ -27,6 +27,7 @@ await test('15.A01 restore v38 pending, delivered and interrupted work without c
     const copy = await restoreReleaseBackup(join(dir,'backup'),join(dir,'restored'))
     try {
       assert.deepEqual(evidence(copy),evidence(original))
+      assert.equal(copy.prepare("SELECT count(*) n FROM file_checkpoints WHERE identity IS NULL").get()?.n,1)
       assert.deepEqual(copy.prepare('PRAGMA foreign_key_check').all(),[])
       recoverInterruptedRuns(copy)
       assert.equal(copy.prepare('SELECT status FROM runs WHERE id=?').get(interrupted.runId)?.status,'waiting')

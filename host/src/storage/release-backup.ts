@@ -36,7 +36,8 @@ export async function createReleaseBackup(db: DatabaseSync, backupDir: string): 
             ? createHash('sha256').update('bytes\0').update(bytes).digest('hex') : null
         if (digest !== row.id) throw new Error('BACKUP_SNAPSHOT_CORRUPT')
       }
-      await writeFile(join(backupDir,'checkpoints.json'),manifest(copy))
+      if(copy.prepare('SELECT 1 FROM schema_migrations WHERE version>=58').get())
+        await writeFile(join(backupDir,'checkpoints.json'),manifest(copy))
     } finally { copy.close() }
     return target
   } catch (error) {
