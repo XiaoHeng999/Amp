@@ -70,3 +70,13 @@
 @media(prefers-reduced-motion:reduce) {
   .chat * {animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }
+.scope {display:grid;gap:5px;max-height:36vh;overflow:auto;flex:none}
+.scope .row {gap:5px}
+.scope button {padding:4px 10px;border-radius:9px}
+.scope .row>:last-child {margin-left:0}
+.scope button[aria-pressed=true] {background:var(--soft);color:var(--accent);font-weight:600}
+.scope-files {background:var(--rail);padding:10px;border-radius:12px}
+.scope-grid {display:grid;grid-template-columns:repeat(auto-fill,minmax(144px,1fr));gap:6px;max-height:14vh;overflow:auto;margin-top:6px}
+.scope-grid button {text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.source-note {display:grid;gap:4px;padding-left:12px;border-left:3px solid var(--accent)}
+.source-note strong {color:var(--accent)}

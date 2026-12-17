@@ -1,5 +1,7 @@
+import { Evidence } from './ProjectScope'
+import { Fragment } from 'react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import type { Message } from '../../../contracts/conversation'
+import type { Message,Turn } from '../../../contracts/conversation'
 import type { Snapshot } from '../session/useConversation'
 import { MessageRow } from './MessageList'
 
@@ -9,6 +11,7 @@ const positions = new Map<string,{message:string;offset:number}>()
 export function ChatLog({workspace,id,snapshot,target}:{workspace:string;id:string;snapshot:Snapshot|undefined;target:Location}) {
   const log=useRef<HTMLDivElement>(null)
   const [older,setOlder]=useState<Message[]>([])
+  const [past,setPast]=useState<Turn[]>([])
   const [more,setMore]=useState(true)
   const [loading,setLoading]=useState(false)
   const [failed,setFailed]=useState(false)
@@ -33,6 +36,7 @@ export function ChatLog({workspace,id,snapshot,target}:{workspace:string;id:stri
       const el=log.current?.querySelector<HTMLElement>('article')
       if(el) anchor.current={el,y:el.getBoundingClientRect().top}
       setOlder(prev=>[...result.messages,...prev])
+      setPast(prev=>[...result.turns,...prev])
       setMore(result.hasMore)
     } catch {setFailed(true)}
     finally {setLoading(false)}
@@ -83,6 +87,14 @@ export function ChatLog({workspace,id,snapshot,target}:{workspace:string;id:stri
     node.addEventListener('scroll',remember)
     return ()=>node.removeEventListener('scroll',remember)
   },[key])
+  const turns=new Map([...past,...(snapshot?.turns ?? [])].map(t=>[t.id,t]))
+  const row=(m:Message)=>{
+    const turn=turns.get(m.turnId)
+    return <Fragment key={m.id}>
+      {turn && m.role==='user' && <Evidence turn={turn}/>}
+      <MessageRow message={m}/>
+    </Fragment>
+  }
   return <>
     <div className="chat-log stack" role="region" aria-label="消息记录" ref={log} onScroll={e=>{
       const el=e.currentTarget
@@ -92,8 +104,8 @@ export function ChatLog({workspace,id,snapshot,target}:{workspace:string;id:stri
     }}>
       {canLoad && <button disabled={loading} onClick={()=>void load()}>{failed?'重新加载':'加载更早消息'}</button>}
       {snapshot && !messages?.length && <div className="chat-empty"><h2>想讨论什么？</h2><p>从一个问题开始，后续可以接着问。</p></div>}
-      {older.map(m=><MessageRow key={m.id} message={m}/>)}
-      {messages?.map(m=><MessageRow key={m.id} message={m}/>)}
+      {older.map(row)}
+      {messages?.map(row)}
     </div>
     {(away || unread) && <button className="chat-latest" onClick={latest}>{unread?'有新内容 · ':''}返回最新 ↓</button>}
   </>

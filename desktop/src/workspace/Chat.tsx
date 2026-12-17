@@ -1,3 +1,4 @@
+import { ProjectScope,type Mode } from './ProjectScope'
 import { useChatDraft, useDraftWindow } from '../session/useChatDraft'
 import { ChatComposer } from './ChatComposer'
 import { useChatSend } from '../session/useChatSend'
@@ -162,7 +163,7 @@ function ChatDialog({workspace,taskId,slot,close}:Scope & {slot:number;close:()=
       <button className="quiet" aria-label="关闭对话" onClick={close}><Icon name="close"/></button>
     </div>
     {error && <p role="alert">{error}</p>}
-    {model!==undefined && <small>{model ? model+' · 纯文字问答，不执行文件操作' :
+    {model!==undefined && <small>{model ? model+' · 项目工作区' :
       '未配置模型，可查看历史并保留草稿。请设置 AMP_DESKTOP_LIVE=deepseek 和 DEEPSEEK_API_KEY 后重启。'}</small>}
     {current ? <Thread target={target} key={current.branchId} branch={current.branchId} slot={slot} workspace={workspace} id={id} available={!!model}/> :
       <p>{model===undefined?'正在连接…':'新建对话，写下你的第一个问题。'}</p>}
@@ -180,13 +181,16 @@ function Thread({workspace,id,branch,slot,available,target}:{target:Location;bra
   const busy = turn?.status==='running'||turn?.status==='queued'
   const [selection,setSelection] = useState<Submit['replyTo']>()
   const reply = turn?.question && selection?.questionId===turn.id ? selection : undefined
-  const disabled = !available || refreshing || !snapshot || !!pending || busy || !text.trim() || !!error || (!!turn?.question && !reply)
+  const [mode,setMode]=useState<Mode>('chat')
+  const [paths,change]=useState<string[]>([])
+  const disabled = (mode!=='chat' && mode!=='plan' && !paths.length) || !available || refreshing || !snapshot || !!pending || busy || !text.trim() || !!error || (!!turn?.question && !reply)
   async function send() {
     if (!snapshot || disabled) return
     const c = snapshot.conversation
     const request:Submit = {version:1,command:'turn.submit',requestId:crypto.randomUUID(),conversationId:id,
-      branchId:c.branchId,expectedHead:c.headMessageId,revision:c.revision,intent:'chat',...(reply ? {replyTo:reply} : {}),parts:[{kind:'text',text}]}
+      branchId:c.branchId,expectedHead:c.headMessageId,revision:c.revision,intent:mode,...(mode==='chat'?{}:{sources:paths}),...(reply ? {replyTo:reply} : {}),parts:[{kind:'text',text}]}
     const sent=submit(request)
+    setMode('chat');change([])
     update('')
     await sent
   }
@@ -195,7 +199,7 @@ function Thread({workspace,id,branch,slot,available,target}:{target:Location;bra
     {busy && <small role="status">正在回答…</small>}
     <span className="visually-hidden" role="status">{turn?.outcome==="answered"?"回答已完成":turn?.question?"请选择引用版本":""}</span>
     {turn?.status==='interrupted' && <p role="status">上次对话中断，未自动重发。</p>}
-    {turn?.status==='failed' && <p role="alert">回答失败，{turn.outcome}</p>}
+    {turn?.status==='failed' && <p role="alert">回答失败，{turn.outcome==='SOURCE_UNAVAILABLE'?'请检查文件是否存在、为 UTF-8 文本且未超过 32 KiB。':turn.outcome}</p>}
     {turn?.question && <fieldset className="stack">
       <legend>请选择要引用的成果，仅发送路径、版本和摘要</legend>
       {turn.question.options.map(o=><label key={o.artifactId}>
@@ -224,6 +228,7 @@ function Thread({workspace,id,branch,slot,available,target}:{target:Location;bra
       }}>取回问题并编辑重试</button>
     </div>}
     {volatile && <small role="alert">本机存储不可用，草稿仅保留在当前窗口。</small>}
+    <ProjectScope workspace={workspace} mode={mode} setMode={setMode} paths={paths} change={change} locked={!!turn?.question}/>
     <ChatComposer select={select} initial={initial} text={text} change={update} disabled={disabled}
       send={send} busy={busy} stop={async()=>{
         if (!turn) return
