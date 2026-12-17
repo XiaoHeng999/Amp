@@ -42,3 +42,5 @@
 .chat-empty h2 {font-size:22px;color:var(--ink);margin-bottom:6px}
 .chat-latest {align-self:center;border-radius:20px;color:var(--accent)}
 .chat-log article:focus {outline:2px solid var(--focus);border-radius:8px}
+.chat-preview {width:100%;order:2;background:var(--well);padding:8px;border-radius:10px}
+.chat-preview pre {max-height:14vh;overflow:auto}
