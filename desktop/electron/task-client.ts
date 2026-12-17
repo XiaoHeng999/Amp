@@ -190,6 +190,6 @@ export async function getRemotePending(url: string, workspace: string, token: st
 
 export function requestConversation(url:string, workspace:string, token:string, request:unknown): Promise<unknown> {
   return requestHost(url,workspace,token,'/conversations',{
-    method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(request), signal:AbortSignal.timeout(15000),
+    method:'POST', headers:{'Content-Type':'application/json','x-amp-user':'desktop-user'}, body:JSON.stringify(request), signal:AbortSignal.timeout(15000),
   })
 }

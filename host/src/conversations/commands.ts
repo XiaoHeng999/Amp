@@ -1,5 +1,5 @@
 import { finishRun,replyToQuestion } from '../tasks/resume-service.js'
-import { savePlan,prepareWork } from './plans.js'
+import { savePlan,prepareWork,workScope } from './plans.js'
 import { resolveReference } from './references.js'
 import { createHash, randomUUID } from 'node:crypto'
 import type { DatabaseSync } from 'node:sqlite'
@@ -41,7 +41,7 @@ function accept(db:DatabaseSync, workspace:string, request:Submit): Receipt {
     if (!q) throw new Error('QUESTION_NOT_OPEN')
     const answer=parts.map(p=>p.text).join('')
     const run=replyToQuestion(db,workspace,'turn:'+turnId,request.taskQuestion,answer)
-    finishRun(db,workspace,run.runId)
+    if (!workScope(db,run.taskId)) finishRun(db,workspace,run.runId)
     db.prepare("INSERT INTO turn_tasks VALUES(?,?,?,?,'continued')").run(workspace,conversationId,turnId,run.taskId)
     db.prepare("UPDATE turns SET status='done',outcome='task_replied' WHERE id=?").run(turnId)
   }

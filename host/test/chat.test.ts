@@ -320,3 +320,30 @@ await test('15.D04 reply consumes a linked question and commits its turn and rec
   assert.equal(getTask(db,w,task.taskId)?.status,'completed')
   assert.equal(db.prepare("SELECT count(*) n FROM turn_tasks WHERE relation='continued'").get()?.n,1)
 })
+
+import { piQuestionTool } from '../src/pi-tools.js'
+import { recoverInterruptedRuns } from '../src/tasks/resume-service.js'
+await test('15.D04 model replies remain scoped, single-use and never fall into the fixed executor after a crash',async t=>{
+  const {db,w,c}=setup(t)
+  const make=(requestId:string):Submit=>{
+    const h=getConversation(db,w,c.id)
+    return {version:1,command:'turn.submit',conversationId:c.id,branchId:c.branchId,requestId,
+      expectedHead:h.headMessageId,revision:h.revision,intent:'execute',parts:[{kind:'text',text:'交付内容：测试'}]}
+  }
+  const plan=writeConversation(db,w,{...make('save'),intent:'plan',steps:[{goal:'a',target:'a.md',after:0}]})
+  assert.ok(plan.kind==='accepted')
+  writeConversation(db,w,{...make('launch'),launch:{planId:plan.accepted.turnId,positions:[1]}})
+  const item=workItems(db,w,c.id)[0]
+  assert.ok(item)
+  const run=startRun(db,w,item.taskId,'test')
+  await piQuestionTool(db,w,run.runId).execute('ask',{question:'请给出标题'})
+  const taskQuestion=String(db.prepare('SELECT id FROM questions').get()?.id)
+  const answer={...make('answer'),taskQuestion}
+  const accepted=writeConversation(db,w,answer)
+  assert.deepEqual(writeConversation(db,w,answer),accepted)
+  assert.equal(getTask(db,w,item.taskId)?.status,'running')
+  assert.equal(db.prepare('SELECT count(*) n FROM runs').get()?.n,2)
+  recoverInterruptedRuns(db)
+  assert.equal(getTask(db,w,item.taskId)?.status,'failed')
+  assert.equal(db.prepare('SELECT count(*) n FROM artifacts').get()?.n,0)
+})
