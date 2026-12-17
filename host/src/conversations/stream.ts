@@ -31,10 +31,10 @@ export function startAnswer(db:DatabaseSync,turnId:string): ActiveTurn {
     const lease=db.prepare(`UPDATE turn_queue SET owner=?,claimed_at=? WHERE turn_id=? AND owner IS NULL AND hold IS NULL
       AND NOT EXISTS(SELECT 1 FROM turns WHERE id=turn_queue.predecessor AND status!='done')
       AND NOT EXISTS(SELECT 1 FROM turns t JOIN messages m ON m.turn_id=t.id
-        WHERE t.conversation_id=? AND t.status='queued' AND m.seq<?)
+        WHERE t.branch_id=? AND t.status='queued' AND m.seq<?)
       AND EXISTS(SELECT 1 FROM branches b JOIN conversations c ON c.id=b.conversation_id
         WHERE b.id=? AND b.label='main' AND c.archived_at IS NULL)`)
-      .run(randomUUID(),Date.now(),turnId,conversationId,Number(row.seq),branchId)
+      .run(randomUUID(),Date.now(),turnId,branchId,Number(row.seq),branchId)
     if (!lease.changes) throw new Error('QUEUE_BLOCKED')
     const messageId = randomUUID()
     const turn = {conversationId,turnId,messageId,branchId}

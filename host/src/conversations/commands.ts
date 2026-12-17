@@ -1,3 +1,4 @@
+import {changeBranch} from './branches.js'
 import {changed} from './notify.js'
 import { finishRun,replyToQuestion } from '../tasks/resume-service.js'
 import { savePlan,prepareWork,workScope } from './plans.js'
@@ -7,7 +8,7 @@ import type { DatabaseSync } from 'node:sqlite'
 import type { ConversationRequest, Receipt, Submit } from '../../../contracts/conversation.js'
 import { getConversation, insertConversation, transaction } from './store.js'
 
-type Write = Extract<ConversationRequest,{command:'turn.submit'|'conversation.create'|'conversation.continue'}>
+type Write = Extract<ConversationRequest,{command:'branch.change'|'turn.submit'|'conversation.create'|'conversation.continue'}>
 
 export function readReceipt(db:DatabaseSync, workspace:string, requestId:string, digest?:string): Receipt | null {
   const r = db.prepare(`SELECT r.*,s.task_id FROM conversation_receipts r
@@ -57,8 +58,8 @@ function accept(db:DatabaseSync, workspace:string, request:Submit): Receipt {
     .run(messageId,conversationId,turnId,expectedHead,conversationId)
   db.prepare(`INSERT INTO turn_queue(turn_id,predecessor,movable)
     SELECT id,(SELECT t.id FROM turns t JOIN messages m ON m.turn_id=t.id
-      WHERE t.conversation_id=? AND t.id<>? AND t.status IN ('queued','running') AND m.role='user' ORDER BY m.seq DESC LIMIT 1),?
-    FROM turns WHERE id=? AND status='queued'`).run(conversationId,turnId,
+      WHERE t.branch_id=? AND t.id<>? AND t.status IN ('queued','running') AND m.role='user' ORDER BY m.seq DESC LIMIT 1),?
+    FROM turns WHERE id=? AND status='queued'`).run(branchId,turnId,
       Number(intent==='chat' && parts.length===1 && !db.prepare('SELECT 1 FROM chat_selections WHERE turn_id=?').get(turnId)),turnId)
   const insert = db.prepare('INSERT INTO message_parts(message_id,position,kind,text) VALUES(?,?,?,?)')
   parts.forEach((part,index) => insert.run(messageId,index,part.kind,part.text))
@@ -91,7 +92,7 @@ export function writeConversation(db:DatabaseSync, workspace:string, request:Wri
     const saved = readReceipt(db,workspace,request.requestId,digest)
     if (saved) return saved
     const result: Receipt = request.command === 'turn.submit' ? accept(db,workspace,request)
-      : {kind:'created',conversation:request.command === 'conversation.continue' ? fromTask(db,workspace,request.taskId) : insertConversation(db,workspace,request.title)}
+      : {kind:'created',conversation:request.command==='branch.change'?changeBranch(db,workspace,request):request.command === 'conversation.continue' ? fromTask(db,workspace,request.taskId) : insertConversation(db,workspace,request.title)}
     const insert = db.prepare(`INSERT INTO conversation_receipts(workspace,request_id,payload_hash,conversation_id,
       branch_id,revision,head_message_id,title,turn_id,cursor) VALUES(?,?,?,?,?,?,?,?,?,?)`)
     if (result.kind === 'created') {

@@ -109,7 +109,7 @@ function turn(value: unknown): Turn {
 function conversationEvent(value: unknown): ConversationEvent {
   if (!record(value)) return invalid()
   const base = {seq:sequence(value.seq),conversationId:identifier(value.conversationId)}
-  if (value.kind === 'conversation.created') return {...base,kind:value.kind}
+  if (value.kind === 'conversation.created'||value.kind==='branch.changed') return {...base,kind:value.kind}
   if (value.kind==='queue.changed'||value.kind==='turn.started'||value.kind==='model.started'||value.kind==='message.delta'||value.kind==='turn.finished') {
     if (value.body!==null && typeof value.body!=='string') return invalid()
     return {...base,kind:value.kind,turnId:identifier(value.turnId),messageId:identifier(value.messageId),callId:optionalId(value.callId),
@@ -148,7 +148,10 @@ function conversationResult(value: unknown): ConversationResult {
   const cursor = sequence(value.cursor)
   if (kind === 'events' && Array.isArray(value.events)) return {kind,cursor,hasMore,events:value.events.map(conversationEvent)}
   if (kind === 'snapshot' && Array.isArray(value.messages) && Array.isArray(value.turns)) {
-    return {kind,cursor,hasMore,conversation:conversation(value.conversation),messages:value.messages.map(message),turns:value.turns.map(turn)}
+    return {kind,cursor,hasMore,branches:Array.isArray(value.branches)?value.branches.map((b:unknown)=>{
+      if(!record(b)||typeof b.operation!=='string') return invalid()
+      return {id:identifier(b.id),parent:optionalId(b.parent),originId:optionalId(b.originId),operation:b.operation}
+    }):[],conversation:conversation(value.conversation),messages:value.messages.map(message),turns:value.turns.map(turn)}
   }
   return invalid()
 }

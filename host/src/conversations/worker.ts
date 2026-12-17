@@ -68,7 +68,7 @@ export class ChatWorker {
     await setImmediate()
     if (!this.stopping) {
       const row = db.prepare(`SELECT t.id,t.intent FROM turns t JOIN messages u ON u.turn_id=t.id AND u.role='user' JOIN conversations c ON c.id=t.conversation_id
-        WHERE c.workspace=? AND c.id=? AND t.intent IN ('chat','analyze','plan','review') AND t.status='queued' ORDER BY u.seq LIMIT 1`).get(workspace,id)
+        JOIN branches b ON b.id=t.branch_id AND b.label='main' WHERE c.workspace=? AND c.id=? AND t.intent IN ('chat','analyze','plan','review') AND t.status='queued' ORDER BY u.seq LIMIT 1`).get(workspace,id)
       if (!row) return
       const turn = startAnswer(db,String(row.id))
       this.running.add(turn.turnId)

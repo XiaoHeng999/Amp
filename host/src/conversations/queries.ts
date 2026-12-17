@@ -1,4 +1,4 @@
-import {lineage} from './branches.js'
+import {branches,lineage} from './branches.js'
 import { storedPlan } from './plans.js'
 import { evidence } from './project.js'
 import { options } from './references.js'
@@ -31,7 +31,7 @@ export function readSnapshot(db:DatabaseSync, workspace:string, id:string, befor
       messages.push({id:String(r.id),turnId,parentId:r.parent_id === null ? null : String(r.parent_id),role:r.role,state:r.state,callId:r.call_id===null?null:String(r.call_id),seq:Number(r.seq),
         parts:parts.all(String(r.id)).map(p => p.kind === 'text' ? {kind:'text',text:String(p.text)} : {kind:'unsupported',originalKind:String(p.kind)})})
     }
-    return {kind:'snapshot',conversation,cursor,turns:[...turns.values()],messages,hasMore:rows.length>limit}
+    return {kind:'snapshot',branches:branches(db,id),conversation,cursor,turns:[...turns.values()],messages,hasMore:rows.length>limit}
   },true)
 }
 
@@ -42,7 +42,7 @@ export function eventsAfter(db:DatabaseSync, workspace:string, id:string, after:
       WHERE conversation_id=? AND seq>? ORDER BY seq LIMIT ?`).all(id,after,limit+1)
     const events = rows.slice(0,limit).map((r):ConversationEvent => {
       const base = {seq:Number(r.seq),conversationId:id}
-      if (r.kind === 'conversation.created') return {...base,kind:r.kind}
+      if (r.kind === 'conversation.created'||r.kind==='branch.changed') return {...base,kind:r.kind}
       if (r.kind==='queue.changed'||r.kind==='turn.started'||r.kind==='model.started'||r.kind==='message.delta'||r.kind==='turn.finished') {
         return {...base,kind:r.kind,turnId:String(r.turn_id),messageId:String(r.message_id),callId:r.call_id===null?null:String(r.call_id),
           offset:r.chunk_offset===null?null:Number(r.chunk_offset),body:r.body===null?null:String(r.body)}

@@ -508,3 +508,21 @@ await test('15.F01 snapshot follows only head ancestors and rejects cyclic paren
   reparent.run(null,last)
   assert.deepEqual(readSnapshot(db,w,c.id,null,10).turns.map(turn=>turn.id),[later])
 })
+
+function branch(s:ReturnType<typeof setup>,op:'fork'|'switch',target:string) {
+  const {db,w,c}=s
+  const {branchId,revision}=getConversation(db,w,c.id)
+  return writeConversation(db,w,{command:'branch.change',version:1,requestId:op+target+String(revision),conversationId:c.id,branchId,revision,op,target})
+}
+await test('15.F02 historical branch preserves original suffix and is free to browse',t=>{
+  const s=setup(t),{db,w,c,turnId,messageId}=s
+  const a=startAnswer(db,turnId)
+  finishAnswer(db,a,completionPolicy({stopReason:'stop',content:[{type:'text',text:'original'}]}))
+  const before=readSnapshot(db,w,c.id,null,20)
+  branch(s,'fork',messageId)
+  assert.equal(readSnapshot(db,w,c.id,null,20).messages.length,1)
+  assert.throws(()=>branch(s,'fork',a.messageId),/HEAD_CHANGED/)
+  branch(s,'switch',c.branchId)
+  assert.deepEqual(readSnapshot(db,w,c.id,null,20).messages,before.messages)
+  assert.equal(db.prepare('SELECT count(*) n FROM model_calls').get()?.n,0)
+})

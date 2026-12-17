@@ -31,7 +31,12 @@ export interface QueueChange {
   version:1;command:'queue.change';conversationId:string;turnId:string;revision:number
   op:'pause'|'resume'|'edit'|'withdraw'|'up'|'down'|'confirm';text?:string
 }
-export type ConversationRequest = Submit | QueueChange
+export interface BranchChange {
+  version:1;command:'branch.change';requestId:string;conversationId:string;branchId:string;revision:number
+  op:'fork'|'switch';target:string
+}
+export interface Branch {id:string;parent:string|null;originId:string|null;operation:string}
+export type ConversationRequest = Submit | BranchChange | QueueChange
   | {version:1;command:'work.schedule';taskId:string;enable:boolean}
   | {version:1;command:'work.guide';requestId:string;taskId:string;text:string}
   | {version:1;command:'conversation.work';conversationId:string}
@@ -75,7 +80,7 @@ export interface Accepted {
   cursor: number
 }
 export type Receipt = { kind:'created'; conversation: Conversation } | { kind:'accepted'; accepted: Accepted }
-export type ConversationEvent = { seq: number; kind: 'conversation.created'; conversationId: string }
+export type ConversationEvent = { seq: number; kind: 'conversation.created'|'branch.changed'; conversationId: string }
   | { seq: number; kind: 'turn.accepted'; conversationId: string; turnId: string; messageId: string }
   | { seq:number; kind:'queue.changed'|'turn.started'|'model.started'|'message.delta'|'turn.finished'; conversationId:string; turnId:string; messageId:string; callId:string|null; offset:number|null; body:string|null }
 export type ConversationResult = Receipt
@@ -85,5 +90,5 @@ export type ConversationResult = Receipt
   | { kind:'models'; models:{provider:string;model:string}[] }
   | { kind:'receipt'; receipt: Receipt | null }
   | { kind:'list'; conversations: Conversation[] }
-  | { kind:'snapshot'; conversation: Conversation; cursor: number; messages: Message[]; turns: Turn[]; hasMore: boolean }
+  | { kind:'snapshot'; branches?:Branch[]; conversation: Conversation; cursor: number; messages: Message[]; turns: Turn[]; hasMore: boolean }
   | { kind:'events'; events: ConversationEvent[]; cursor: number; hasMore: boolean }

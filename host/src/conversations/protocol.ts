@@ -24,6 +24,9 @@ export function parseConversationRequest(value: unknown): ConversationRequest {
   if (!record(value) || value.version !== 1 || 'role' in value) throw new Error('INVALID_REQUEST')
   const {command,requestId,title,taskId,conversationId,branchId,expectedHead,revision,parts,after,before,limit} = value
   const version = 1
+  if(command==='branch.change' && id(requestId) && id(conversationId) && id(branchId) && count(revision)
+    && (value.op==='switch'||value.op==='fork') && id(value.target))
+    return {version,command,requestId,conversationId,branchId,revision,op:value.op,target:value.target}
   if(command==='queue.change' && id(conversationId) && id(value.turnId) && count(revision)) {
     const {op,text}=value
     const base={version,command,conversationId,turnId:value.turnId,revision} as const

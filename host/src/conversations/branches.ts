@@ -15,3 +15,48 @@ export function anchor(db:DatabaseSync,c:Conversation,id:string) {
   if(!row || row.state==='streaming' || row.status==='queued'||row.status==='running') throw new Error('HEAD_CHANGED')
   return row
 }
+
+import {randomUUID} from 'node:crypto'
+import type {BranchChange} from '../../../contracts/conversation.js'
+import {getConversation} from './store.js'
+import {changed} from './notify.js'
+
+export function branches(db:DatabaseSync,id:string) {
+  return db.prepare(`SELECT b.id,o.parent_branch,o.origin_id,o.operation FROM branches b
+    LEFT JOIN branch_origins o ON o.branch_id=b.id WHERE b.conversation_id=? ORDER BY b.rowid`).all(id).map(r=>({
+      id:String(r.id),parent:r.parent_branch?String(r.parent_branch):null,
+      originId:r.origin_id?String(r.origin_id):null,operation:String(r.operation??'root')
+    }))
+}
+
+export function activate(db:DatabaseSync,c:Conversation,target:string) {
+  if(!db.isTransaction || target===c.branchId) throw new Error('HEAD_CHANGED')
+  db.prepare('UPDATE branches SET label=id,revision=revision+1 WHERE id=?').run(c.branchId)
+  if(!db.prepare("UPDATE branches SET label='main',revision=revision+1 WHERE id=? AND conversation_id=?").run(target,c.id).changes)
+    throw new Error('HEAD_CHANGED')
+  db.prepare("UPDATE turn_queue SET hold='returned' WHERE hold='branch' AND turn_id IN (SELECT id FROM turns WHERE branch_id=?)").run(target)
+  db.prepare('DELETE FROM work_schedule WHERE task_id IN (SELECT task_id FROM turn_tasks WHERE conversation_id=?)').run(c.id)
+  db.prepare(`INSERT INTO conversation_events(conversation_id,seq,kind,source_key)
+    SELECT ?,max(seq)+1,'branch.changed',? FROM conversation_events WHERE conversation_id=?`).run(c.id,randomUUID(),c.id)
+  changed(c.id)
+}
+
+export function fork(db:DatabaseSync,c:Conversation,origin:string,head:string|null,operation:string) {
+  const id=randomUUID()
+  db.prepare('INSERT INTO branches(id,conversation_id,label,head_message_id) VALUES(?,?,?,?)').run(id,c.id,id,head)
+  db.prepare('INSERT INTO branch_origins VALUES(?,?,?,?)').run(id,c.branchId,origin,operation)
+  activate(db,c,id)
+  return id
+}
+
+export function changeBranch(db:DatabaseSync,workspace:string,input:BranchChange) {
+  const c=getConversation(db,workspace,input.conversationId)
+  if(c.branchId!==input.branchId || c.revision!==input.revision ||
+    db.prepare('SELECT archived_at FROM conversations WHERE id=?').get(c.id)?.archived_at) throw new Error('HEAD_CHANGED')
+  if(input.op==='switch') activate(db,c,input.target)
+  else {
+    anchor(db,c,input.target)
+    fork(db,c,input.target,input.target,'fork')
+  }
+  return getConversation(db,workspace,c.id)
+}
