@@ -44,3 +44,29 @@
 .chat-log article:focus {outline:2px solid var(--focus);border-radius:8px}
 .chat-preview {width:100%;order:2;background:var(--well);padding:8px;border-radius:10px}
 .chat-preview pre {max-height:14vh;overflow:auto}
+.chat-nav .row {gap:2px}
+.chat-nav .row h2 {margin-right:auto}
+.chat .quiet:focus-visible,.chat .primary:focus-visible {outline:2px solid var(--focus);outline-offset:-2px}
+.chat fieldset {min-width:0;max-height:24vh;overflow:auto;border:1px solid var(--line);border-radius:10px}
+.chat-nav .row button {font-size:18px}
+.chat-nav .row>:last-child {margin-left:0}
+.chat .icon {width:17px;height:17px;vertical-align:middle}
+.chat .icon.close,.chat .icon.file {margin:0}
+.chat-composer .row button.primary {margin-left:auto}
+.chat .visually-hidden {position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+@media(max-width:880px) {
+  .chat-nav,.chat-body {padding:10px;gap:6px}
+  .chat button {padding:6px 8px}
+  .chat-composer .row small {display:none}
+}
+@media(max-width:700px) {
+  .chat[open] {display:flex;flex-direction:column}
+  .chat-nav {display:grid;grid-template-columns:1fr 1fr;flex:none;max-height:26vh;border-right:none;border-bottom:1px solid var(--line)}
+  .chat-items {grid-column:1/-1;min-height:52px}
+  .chat-items section {margin:0}
+  .chat-body {flex:1}
+  .chat-title h2 {flex-basis:100%}
+}
+@media(prefers-reduced-motion:reduce) {
+  .chat * {animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
