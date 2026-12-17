@@ -98,3 +98,10 @@
   .chat:has(.work-rail) .chat-nav {max-height:180px;display:grid;grid-template-columns:1fr 1fr}
   .work-rail {max-height:60vh}
 }
+.line-review input {width:82px}
+.line-review pre {padding:8px;max-height:20vh;overflow:auto;background:var(--panel);border-radius:10px}
+.chat[data-layout=studio] .work-rail {background:var(--well)}
+@media(min-width:1180px) {
+  .chat[open][data-layout=workbench]:has(.work-rail) {grid-template-columns:200px minmax(0,1fr) 42%}
+  .chat[open][data-layout=studio]:has(.work-rail) {grid-template-columns:200px minmax(0,1fr) 46%}
+}

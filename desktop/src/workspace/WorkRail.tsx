@@ -1,3 +1,4 @@
+import { VersionLines,useLinks } from './WorkLinks'
 import { Composer,type Drafts } from './Composer'
 import { useRef } from 'react'
 import { useState } from 'react'
@@ -30,16 +31,23 @@ export function WorkRail({items,workspace,refresh,available,reply}:{
 
 type Reply=(questionId:string,answer:string)=>Promise<boolean>
 function Run({item,workspace,refresh,available,reply}:{reply:Reply;item:WorkItem;workspace:string;refresh:()=>void;available:boolean}) {
+  const links=useLinks()
+  const [version,show]=useState('')
   const drafts=useRef<Drafts>(new Map()).current
   const taskId=item.taskId
   const session=useSession(workspace,taskId,true)
   const {command,busy,changing,failure,progress,verify}=useCommands(workspace,taskId,session)
+  const artifact=session.artifacts.find(a=>a.id===version)
   const task=session.selectedTask
   const action=session.action
   const act=(name:Parameters<typeof command>[0],fields:Record<string,string>)=>{
     void command(name,fields).then(refresh)
   }
   return <>
+    <div className="row">
+      <button onClick={()=>links.open(taskId)}>打开任务页</button>
+      {item.messageId && <button onClick={()=>links.locate(item.messageId)}>定位发起消息</button>}
+    </div>
     <div className="work-goal">{task?.goal}</div>
     <small>读取 {item.reads} 次 · 模型请求 {item.calls} 次 · {(item.elapsedMs/1000).toFixed(1)} 秒</small>
     {task?.status==='ready' && <button className="primary" disabled={busy || item.blocked || !available}
@@ -49,8 +57,8 @@ function Run({item,workspace,refresh,available,reply}:{reply:Reply;item:WorkItem
     {session.questions.map(q=><section key={q.id}><h3>{q.text}</h3>
       <Composer drafts={drafts} scope={q.id} reply disabled={busy || !session.verified}
         submit={answer=>reply(q.id,answer)}/></section>)}
-    {action && task?.status!=='cancelled' && <Review key={action.actionId} action={action} mode="workbench"
-      disabled={busy || !session.verified || task?.status!=='waiting'} inspect={()=>session.refresh()}
+    {action && task?.status!=='cancelled' && <Review key={action.actionId} action={action} mode={links.mode}
+      disabled={busy || !session.verified || task?.status!=='waiting'} inspect={()=>links.switchTo('workbench')}
       respond={choice=>act(choice,{actionId:action.actionId})}/>}
     {session.syncError && <p role="alert">{session.syncError}</p>}
     {task?.status==='failed' && session.latestEvent && <p role="alert">{session.latestEvent.text}</p>}
@@ -58,6 +66,9 @@ function Run({item,workspace,refresh,available,reply}:{reply:Reply;item:WorkItem
     {failure && <p role="alert">{failure}</p>}
     {verify && <button onClick={verify}>核实操作结果</button>}
     {session.errors.map((e,i)=><button key={i} onClick={e.retry}>{e.message} · 重试</button>)}
+    {session.artifacts.map(a=><button key={a.id} aria-pressed={a.id===version} onClick={()=>show(a.id)}>查看 V{a.version} · {a.target}</button>)}
+    {artifact && <VersionLines key={artifact.id} workspace={workspace} entry={artifact}/>}
+    {version && !artifact && <small>此版本暂不可用，请重新选择。</small>}
     <details><summary>执行过程 · {session.events.length} 条事件</summary><Timeline events={session.events}/></details>
   </>
 }
