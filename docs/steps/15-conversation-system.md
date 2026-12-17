@@ -89,7 +89,7 @@ A 阶段只接收到 queued。当前入口为 `window.amp.conversation(workspace
 
 | 工单 | 前置 | 实施位置与动作 | 测试操作与通过条件 |
 |---|---|---|---|
-| [ ] C01 | A09 | 拟 desktop/src/session/useConversation，维护快照、游标和请求代次 | 延迟 A，切 B 再回 A，旧响应不覆盖；卸载后无旧订阅和重复轮询 |
+| [x] C01 | A09 | 拟 desktop/src/session/useConversation，维护快照、游标和请求代次 | 延迟 A，切 B 再回 A，旧响应不覆盖；卸载后无旧订阅和重复轮询 |
 | [ ] C02 | C01 | Navigator 加项目会话分组、新建、切换和最近位置 | 两工作区同名会话能区分；打开历史、重命名和置顶均不调用模型 |
 | [ ] C03 | C01、B04 | 拟 MessageList 与 PartRenderer，区分用户、助手、工具和系统 | 流式只刷新当前消息，终稿落库一致，未知类型显示来源占位，其他消息可继续阅读 |
 | [ ] C04 | C03 | Markdown、表格、代码复制和延迟高亮 | 未闭合代码围栏不崩溃，复制保留空行与 CRLF；不执行 HTML、不自动加载远程图片 |
