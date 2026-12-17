@@ -3,7 +3,8 @@ import type {Message,Turn,BranchChange,Submit,HistoryAction} from '../../../cont
 import type {Snapshot} from '../session/useConversation'
 
 export interface Selection {message:Message;turn:Turn}
-export function History({submit,available,workspace,snapshot,selected,close,reload,locked}:{
+export function History({focus,submit,available,workspace,snapshot,selected,close,reload,locked}:{
+  focus:(branchId:string,messageId?:string)=>void
   submit:(request:Submit)=>Promise<void>;available:boolean
   workspace:string;snapshot:Snapshot;selected:Selection|undefined;close:()=>void;reload:()=>void;locked:boolean
 }) {
@@ -21,13 +22,14 @@ export function History({submit,available,workspace,snapshot,selected,close,relo
   const branches=snapshot.branches??[]
   const operations:Record<string,string>={edit:'编辑',regenerate:'重生成',fork:'从此继续',continue:'续写',retry:'重试'}
   const label=(i:number)=>i===0?'原始对话':'分支 '+i
-  async function change(op:BranchChange['op'],target:string) {
+  async function change(op:BranchChange['op'],target:string,messageId?:string) {
+    focus(target,messageId)
     setPending(true);warn('')
     try {
       await window.amp.conversation(workspace,{version:1,command:'branch.change',conversationId:c.id,branchId:c.branchId,
         requestId:crypto.randomUUID(),revision:c.revision,op,target})
       close()
-    } catch {warn('分支状态已变化，请核对最新记录。')}
+    } catch {focus(target);warn('分支状态已变化，请核对最新记录。')}
     finally {setPending(false);reload()}
   }
   const deliveries=snapshot.deliveries??[]
@@ -79,7 +81,7 @@ export function History({submit,available,workspace,snapshot,selected,close,relo
       {selected.message.state==='partial' && text.trim() &&
         <button disabled={disabled||!available} title="发起新请求，仅携带历史和已有片段" onClick={()=>send('continue','接着上一段未完成的回答继续，不要重复已有内容。')}>继续生成</button>}
       {selected.message.candidates?.map((item,i)=><button key={item.id} disabled={disabled||item.id===selected.message.id}
-        aria-pressed={item.id===selected.message.id} onClick={()=>void change('switch',item.branchId)}>
+        aria-pressed={item.id===selected.message.id} onClick={()=>void change('switch',item.branchId,item.id)}>
         候选 {i+1} · {item.tokens===null?'用量未知':item.tokens+' tokens'}</button>)}
       {selected.message.role==='user' && <button disabled={disabled} onClick={()=>edit(true)}>编辑历史消息</button>}
       <button disabled={disabled} onClick={()=>void change('fork',selected.message.id)}>从这里继续</button>

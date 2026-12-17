@@ -6,7 +6,7 @@ import type { Message,Turn } from '../../../contracts/conversation'
 import type { Snapshot } from '../session/useConversation'
 import { MessageRow } from './MessageList'
 
-export interface Location {id:string;message?:string}
+export interface Location {id:string;preview?:boolean;message?:string}
 const positions = new Map<string,{message:string;offset:number}>()
 
 export function ChatLog({workspace,id,snapshot,target,selected,review}:{selected:Selection|undefined;review:(value:Selection)=>void;workspace:string;id:string;snapshot:Snapshot|undefined;target:Location}) {
@@ -66,6 +66,11 @@ export function ChatLog({workspace,id,snapshot,target,selected,review}:{selected
       if (found) {
         node.scrollTop+=found.getBoundingClientRect().top-node.getBoundingClientRect().top-dest.offset
         if (target.message) found.focus({preventScroll:true})
+        if (target.preview && dest.message!==snapshot.conversation.headMessageId) {
+          const message=[...older,...snapshot.messages].find(m=>m.id===dest.message)
+          const turn=message&&[...past,...snapshot.turns].find(t=>t.id===message.turnId)
+          if(message && turn) review({message,turn})
+        }
         follow.current=false
         setAway(true)
         jump.current=undefined
@@ -121,6 +126,6 @@ export function ChatLog({workspace,id,snapshot,target,selected,review}:{selected
       {older.map(row)}
       {messages?.map(row)}
     </div>
-    {(away || unread) && <button className="chat-latest" onClick={latest}>{unread?'有新内容 · ':''}返回最新 ↓</button>}
+    {!selected && (away || unread) && <button className="chat-latest" onClick={latest}>{unread?'有新内容 · ':''}返回最新 ↓</button>}
   </>
 }

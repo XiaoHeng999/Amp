@@ -206,9 +206,9 @@ function ChatDialog({workspace,taskId,slot,close,layout,changeLayout,openWork}:S
     {!!work.items.length && <button className="quiet work-toggle" aria-expanded={!collapsed} onClick={()=>collapse(!collapsed)}>
       {collapsed?'展开项目执行':'收起项目执行'} · {work.items.length}</button>}
     {work.error && <button onClick={work.refresh}>执行状态未同步，点击核实</button>}
-    {current ? <Thread sync={c=>{
+    {current ? <Thread sync={(c,message)=>{
       setList(old=>old.map(entry=>entry.id===c.id?c:entry))
-      if(active.current===c.id) {work.refresh();navigate({id:c.id})}
+      if(active.current===c.id) {work.refresh();navigate({id:c.id,...(message?{message,preview:true}:{})})}
     }} insert={insert} revision={revision} work={work} target={target} key={current.branchId} branch={current.branchId} slot={slot} workspace={workspace} id={id} available={!!model}/> :
       <p>{model===undefined?'正在连接…':'新建对话，写下你的第一个问题。'}</p>}
     </div>
@@ -226,17 +226,24 @@ function ChatDialog({workspace,taskId,slot,close,layout,changeLayout,openWork}:S
   </dialog></WorkLinks.Provider>
 }
 
-function Thread({sync,workspace,id,branch,slot,available,target,work,revision,insert}:{sync:(c:Conversation)=>void;insert:InsertRef;revision:number;work:ReturnType<typeof useWork>;target:Location;branch:string;slot:number;workspace:string;id:string;available:boolean}) {
+function Thread({sync,workspace,id,branch,slot,available,target,work,revision,insert}:{sync:(c:Conversation,message?:string)=>void;insert:InsertRef;revision:number;work:ReturnType<typeof useWork>;target:Location;branch:string;slot:number;workspace:string;id:string;available:boolean}) {
   const key='amp.drafts.'+JSON.stringify([workspace,id,branch,'chat',slot])
   const legacy=slot===0?'amp.chat.draft.'+JSON.stringify([workspace,id]):key+'.legacy'
   const {text,update,initial,volatile,select}=useChatDraft(key,legacy)
   const {snapshot,error,reload,refreshing} = useConversation(workspace,id,revision)
   const {pending,submit,checking,unconfirmed,discard} = useChatSend(workspace,key,()=>{reload();work.refresh()})
+  const focusCandidate=useRef<{branchId:string;messageId:string}>()
   const [selected,review]=useState<Selection>()
   useEffect(()=>{
-    if(snapshot && snapshot.conversation.branchId!==branch) sync(snapshot.conversation)
+    if(snapshot && snapshot.conversation.branchId!==branch) sync(snapshot.conversation,
+      focusCandidate.current?.branchId===snapshot.conversation.branchId?focusCandidate.current.messageId:undefined)
   },[snapshot,branch])
   const turn = snapshot?.turns.at(-1)
+  function questionText(turnId:string) {
+    const answer=snapshot?.messages.find(m=>m.turnId===turnId&&m.role==='assistant')
+    return snapshot?.messages.find(m=>m.role==='user'&&(m.turnId===turnId||m.id===answer?.parentId))
+      ?.parts.map(p=>p.kind==='text'?p.text:'').join('')??''
+  }
   const plan=snapshot?.turns.slice().reverse().find(t=>!t.inherited && t.intent==='plan' && t.status==='done')
   const running=snapshot?.turns.find(t=>t.status==='running')
   const busy=!!running||!!snapshot?.turns.some(t=>t.status==='queued')
@@ -270,15 +277,15 @@ function Thread({sync,workspace,id,branch,slot,available,target,work,revision,in
   }
   return <>
     <ChatLog workspace={workspace} id={id} snapshot={snapshot} target={target} selected={selected} review={review}/>
-    {snapshot && <History key={selected?.message.id??'head'} available={available} submit={submit} workspace={workspace} snapshot={snapshot} selected={selected} close={()=>review(undefined)}
+    {snapshot && <History focus={(branchId,messageId)=>{focusCandidate.current=messageId?{branchId,messageId}:undefined}} key={selected?.message.id??'head'} available={available} submit={submit} workspace={workspace} snapshot={snapshot} selected={selected} close={()=>review(undefined)}
       reload={reload} locked={refreshing||!!pending}/>}
     {running && <small role="status">正在回答…</small>}
-    {snapshot && <ChatQueue draft={value=>insert.current?.(value,false)} workspace={workspace} snapshot={snapshot} reload={reload}/>}
+    {!selected && snapshot && <ChatQueue draft={value=>insert.current?.(value,false)} workspace={workspace} snapshot={snapshot} reload={reload}/>}
     <span className="visually-hidden" role="status">{turn?.outcome==="answered"?"回答已完成":turn?.question?"请选择引用版本":""}</span>
     {snapshot?.turns.some(t=>t.status==='interrupted') && <details>
       <summary>上次对话中断，未自动重发。</summary>
       {snapshot.turns.filter(t=>t.status==='interrupted').map(t=>{
-        const prompt=snapshot.messages.find(m=>m.turnId===t.id&&m.role==='user')?.parts.map(p=>p.kind==='text'?p.text:'').join('')??''
+        const prompt=questionText(t.id)
         return <div key={t.id} className="row">
           <small>{t.outcome==='NOT_STARTED'?'未开始':'请求结果未知，可能已计费'} · {prompt.slice(0,40)}</small>
           <button disabled={!prompt} onClick={()=>insert.current?.(prompt,false)}>复制问题到草稿</button>
@@ -286,7 +293,7 @@ function Thread({sync,workspace,id,branch,slot,available,target,work,revision,in
       })}
     </details>}
     {turn?.status==='failed' && <p role="alert">回答失败，{turn.outcome==='SOURCE_UNAVAILABLE'?'请检查文件是否存在、为 UTF-8 文本且未超过 32 KiB。':turn.outcome}</p>}
-    {turn?.question && <fieldset className="stack">
+    {!selected && turn?.question && <fieldset className="stack">
       <legend>请选择要引用的成果，仅发送路径、版本和摘要</legend>
       {turn.question.options.map(o=><label key={o.artifactId}>
         <input type="radio" name="artifact" checked={reply?.artifactId===o.artifactId}
@@ -308,9 +315,7 @@ function Thread({sync,workspace,id,branch,slot,available,target,work,revision,in
     {turn?.outcome!=='WITHDRAWN' && turn && ['failed','cancelled','interrupted'].includes(turn.status) && <div className="row">
       {turn.status==='cancelled' && <small role="status">已停止生成</small>}
       <button disabled={!!text} onClick={()=>{
-        const question=snapshot?.messages.find(m=>m.role==='user' && m.turnId===turn.id)
-        const value=question?.parts.map(p=>p.kind==='text'?p.text:'').join('') ?? ''
-        update(value)
+        update(questionText(turn.id))
       }}>取回问题并编辑重试</button>
     </div>}
     {notice && <small role="alert">{notice}</small>}
