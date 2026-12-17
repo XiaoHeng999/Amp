@@ -125,6 +125,12 @@ function conversationResult(value: unknown): ConversationResult {
   })}
   if (kind === 'created' || kind === 'accepted') return receipt(value)
   if (kind === 'receipt') return {kind,receipt:value.receipt === null ? null : receipt(value.receipt)}
+  if(kind==='work' && Array.isArray(value.items)) return {kind,items:value.items.map((item:unknown)=>{
+    if (!record(item) || typeof item.title!=='string' || typeof item.status!=='string' || typeof item.blocked!=='boolean' ||
+      typeof item.planId!=='string' || typeof item.turnId!=='string') return invalid()
+    return {taskId:identifier(item.taskId),planId:item.planId,turnId:item.turnId,title:item.title,status:item.status,blocked:item.blocked,
+      position:sequence(item.position),reads:sequence(item.reads),calls:sequence(item.calls),elapsedMs:sequence(item.elapsedMs)}
+  })}
   if(kind==='files' && Array.isArray(value.items)) return {kind,items:value.items.map((item:unknown)=>{
     if (!record(item)||typeof item.name!=='string'||typeof item.directory!=='boolean') return invalid()
     return {name:item.name,directory:item.directory}

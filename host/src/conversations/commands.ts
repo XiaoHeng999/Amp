@@ -50,6 +50,8 @@ function accept(db:DatabaseSync, workspace:string, request:Submit): Receipt {
 }
 
 function fromTask(db:DatabaseSync, workspace:string, taskId:string) {
+  const origin=db.prepare("SELECT conversation_id FROM turn_tasks WHERE workspace=? AND task_id=? AND relation='created'").get(workspace,taskId)
+  if (origin) return getConversation(db,workspace,String(origin.conversation_id))
   const source = db.prepare('SELECT conversation_id FROM conversation_sources WHERE workspace=? AND task_id=?').get(workspace,taskId)
   if (source) return getConversation(db,workspace,String(source.conversation_id))
   const task = db.prepare('SELECT goal FROM tasks WHERE workspace=? AND id=?').get(workspace,taskId)
