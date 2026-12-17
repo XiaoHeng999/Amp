@@ -81,8 +81,8 @@ function turn(value: unknown): Turn {
   if (outcome!==null && typeof outcome!=='string') return invalid()
   const intent = value.intent
   if (intent !== 'chat' && intent !== 'analyze' && intent !== 'plan' && intent !== 'execute' && intent !== 'review' && intent !== 'restore') return invalid()
-  const q=value.queue
-  const queue=record(q)&&typeof q.hold==='string'&&typeof q.movable==='boolean'?{hold:q.hold,movable:q.movable}:undefined
+  const queued=value.queue
+  const queue=record(queued)&&typeof queued.hold==='string'&&typeof queued.movable==='boolean'?{hold:queued.hold,movable:queued.movable}:undefined
   const base = {...(queue?{queue}:{}),id:identifier(value.id),status,outcome,intent} satisfies Turn
   if (Array.isArray(value.sources)) {
     const sources=value.sources.map((s:unknown)=>{

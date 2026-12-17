@@ -108,3 +108,7 @@
 
 .work-rail[hidden] {display:none}
 .work-toggle {align-self:flex-start;font-size:13px;padding:3px 8px}
+.chat-queue {max-height:24vh; overflow:auto; border-block-start:1px solid var(--control); padding:4px}
+.chat-queue .row {flex-wrap:wrap; gap:4px}
+.chat-queue span {flex:1; min-width:5em; text-overflow:ellipsis; overflow:hidden; white-space:nowrap}
+.chat-queue button {padding:5px 8px; font-size:13px}

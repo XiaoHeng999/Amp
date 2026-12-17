@@ -1,3 +1,4 @@
+import {ChatQueue} from './ChatQueue'
 import { WorkLinks,type Links } from './WorkLinks'
 import { labels,modes,type Mode as Layout } from '../../shared/workspace-view'
 import { WorkRail } from './WorkRail'
@@ -211,7 +212,8 @@ function Thread({workspace,id,branch,slot,available,target,work,revision,insert}
   const {pending,submit,checking,unconfirmed,discard} = useChatSend(workspace,key,()=>{reload();work.refresh()})
   const turn = snapshot?.turns.at(-1)
   const plan=snapshot?.turns.slice().reverse().find(t=>t.intent==='plan' && t.status==='done')
-  const busy = turn?.status==='running'||turn?.status==='queued'
+  const running=snapshot?.turns.find(t=>t.status==='running')
+  const busy=!!running||!!snapshot?.turns.some(t=>t.status==='queued')
   const [selection,setSelection] = useState<Submit['replyTo']>()
   const reply = turn?.question && selection?.questionId===turn.id ? selection : undefined
   const [mode,setMode]=useState<Mode>('chat')
@@ -229,7 +231,7 @@ function Thread({workspace,id,branch,slot,available,target,work,revision,insert}
     }
     return ()=>{insert.current=null}
   },[text,insert,update])
-  const disabled = (mode!=='chat' && mode!=='plan' && !paths.length) || !available || refreshing || !snapshot || !!pending || busy || !text.trim() || !!error || (!!turn?.question && !reply)
+  const disabled = (mode!=='chat' && mode!=='plan' && !paths.length) || !available || refreshing || !snapshot || !!pending || !text.trim() || !!error || (!!turn?.question && !reply)
   async function send() {
     if (!snapshot || disabled) return
     const c = snapshot.conversation
@@ -242,7 +244,8 @@ function Thread({workspace,id,branch,slot,available,target,work,revision,insert}
   }
   return <>
     <ChatLog workspace={workspace} id={id} snapshot={snapshot} target={target}/>
-    {busy && <small role="status">正在回答…</small>}
+    {running && <small role="status">正在回答…</small>}
+    {snapshot && <ChatQueue workspace={workspace} snapshot={snapshot} reload={reload}/>}
     <span className="visually-hidden" role="status">{turn?.outcome==="answered"?"回答已完成":turn?.question?"请选择引用版本":""}</span>
     {turn?.status==='interrupted' && <p role="status">上次对话中断，未自动重发。</p>}
     {turn?.status==='failed' && <p role="alert">回答失败，{turn.outcome==='SOURCE_UNAVAILABLE'?'请检查文件是否存在、为 UTF-8 文本且未超过 32 KiB。':turn.outcome}</p>}
@@ -285,9 +288,9 @@ function Thread({workspace,id,branch,slot,available,target,work,revision,insert}
       }}/>}
     <ProjectScope workspace={workspace} mode={mode} setMode={setMode} paths={paths} change={change} locked={!!turn?.question}/>
     <ChatComposer select={select} initial={initial} text={text} change={update} disabled={disabled}
-      send={send} busy={busy} stop={async()=>{
-        if (!turn) return
-        await window.amp.conversation(workspace,{version:1,command:'turn.stop',conversationId:id,turnId:turn.id})
+      send={send} busy={!!running} enqueue={busy} stop={async()=>{
+        if (!running) return
+        await window.amp.conversation(workspace,{version:1,command:'turn.stop',conversationId:id,turnId:running.id})
         reload()
       }}/>
   </>

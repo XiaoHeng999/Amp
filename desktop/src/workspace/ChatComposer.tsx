@@ -10,11 +10,12 @@ interface Props {
   change:(value:string,start?:number,end?:number)=>void
   disabled:boolean
   send:()=>Promise<void>
+  enqueue:boolean
   busy:boolean
   stop:()=>Promise<void>
 }
 
-export function ChatComposer({select,initial,text,change,disabled,send,busy,stop}:Props) {
+export function ChatComposer({select,initial,text,change,disabled,send,busy,enqueue,stop}:Props) {
   const input=useRef<HTMLTextAreaElement>(null)
   const composing=useRef(false)
   const [expanded,expand]=useState(false)
@@ -62,7 +63,7 @@ export function ChatComposer({select,initial,text,change,disabled,send,busy,stop
       }}><option value="enter">Enter 发送</option><option value="ctrl">Ctrl + Enter 发送</option></select>
       <small>{text.length} / 10000</small>
       {busy && <button className="danger" disabled={stopping} onClick={()=>void stopTurn()}><Icon name="stop"/>停止生成</button>}
-      <button className="primary" disabled={disabled} onClick={()=>{void send();input.current?.focus()}}><Icon name="send"/>发送消息</button>
+      <button className="primary" disabled={disabled} onClick={()=>{void send();input.current?.focus()}}><Icon name="send"/>{enqueue?'加入队列':'发送消息'}</button>
     </div>
   </div>
 }
