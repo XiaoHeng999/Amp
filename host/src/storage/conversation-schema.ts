@@ -191,4 +191,17 @@ export function migrateConversations(db: DatabaseSync): void {
       INSERT INTO schema_migrations(version) VALUES(46);
     `)
   }
+  if (!db.prepare('SELECT 1 FROM schema_migrations WHERE version=47').get()) {
+    db.exec(`
+      CREATE TABLE turn_queue(
+        turn_id TEXT PRIMARY KEY REFERENCES turns(id) ON DELETE CASCADE,
+        predecessor TEXT REFERENCES turns(id), movable INTEGER NOT NULL,
+        hold TEXT, owner TEXT, claimed_at INTEGER
+      );
+      CREATE INDEX turn_queue_previous ON turn_queue(predecessor);
+      CREATE TRIGGER release_turn AFTER UPDATE OF status ON turns WHEN OLD.status='running' AND NEW.status!='running'
+        BEGIN UPDATE turn_queue SET owner=NULL WHERE turn_id=NEW.id; END;
+      INSERT INTO schema_migrations(version) VALUES(47);
+    `)
+  }
 }

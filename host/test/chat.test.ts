@@ -257,7 +257,8 @@ import { executeStart } from '../src/tasks/execute-start.js'
 import { getTask } from '../src/tasks/task-service.js'
 
 await test('15.D03 atomic selected work checks dependencies, project sources and exact proposal targets',async t=>{
-  const {db,w,c}=setup(t)
+  const {db,w,c,turnId}=setup(t)
+  finishAnswer(db,startAnswer(db,turnId),completionPolicy({stopReason:"stop",content:[{type:"text",text:"ok"}]}))
   const steps=[{goal:'a',target:'a.md',after:0},{goal:'b',target:'b.md',after:1},{goal:'c',target:'c.md',after:0}]
   const make=(requestId:string):Submit=>{
     const h=getConversation(db,w,c.id)
@@ -356,4 +357,27 @@ await test('15.D04 model replies remain scoped, single-use and never fall into t
   recoverInterruptedRuns(db)
   assert.equal(getTask(db,w,item.taskId)?.status,'failed')
   assert.equal(db.prepare('SELECT count(*) n FROM artifacts').get()?.n,0)
+})
+
+function enqueue(s:ReturnType<typeof setup>,text:string) {
+  const {db,w,c}=s
+  const b=db.prepare('SELECT revision,head_message_id FROM branches WHERE id=?').get(c.branchId)
+  const result=writeConversation(db,w,{version:1,command:'turn.submit',conversationId:c.id,branchId:c.branchId,
+    expectedHead:String(b?.head_message_id),revision:Number(b?.revision),requestId:text,intent:'chat',parts:[{kind:'text',text}]})
+  assert.ok(result.kind==='accepted')
+  return result.accepted.turnId
+}
+
+await test('15.E01 durable FIFO and exclusive claims',t=>{
+  const s=setup(t)
+  const {db,turnId}=s
+  const second=enqueue(s,'第二条'),third=enqueue(s,'第三条')
+  assert.throws(()=>startAnswer(db,third),/QUEUE_BLOCKED/)
+  for(const id of [turnId,second,third]) {
+    const turn=startAnswer(db,id)
+    assert.throws(()=>startAnswer(db,id),/TURN_NOT_QUEUED/)
+    assert.ok(db.prepare('SELECT owner FROM turn_queue WHERE turn_id=?').get(id)?.owner)
+    finishAnswer(db,turn,completionPolicy({stopReason:'stop',content:[{type:'text',text:'好的'}]}))
+  }
+  assert.equal(db.prepare('SELECT count(*) n FROM turn_queue WHERE owner IS NOT NULL').get()?.n,0)
 })

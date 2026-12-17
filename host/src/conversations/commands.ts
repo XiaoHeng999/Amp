@@ -53,6 +53,10 @@ function accept(db:DatabaseSync, workspace:string, request:Submit): Receipt {
   db.prepare(`INSERT INTO messages(id,conversation_id,turn_id,parent_id,role,seq)
     VALUES(?,?,?,?,'user',(SELECT coalesce(max(seq),-1)+2 FROM messages WHERE conversation_id=?))`)
     .run(messageId,conversationId,turnId,expectedHead,conversationId)
+  db.prepare(`INSERT INTO turn_queue(turn_id,predecessor,movable)
+    SELECT id,(SELECT id FROM turns WHERE conversation_id=? AND id<>? AND status IN ('queued','running') ORDER BY rowid DESC LIMIT 1),?
+    FROM turns WHERE id=? AND status='queued'`).run(conversationId,turnId,
+      Number(intent==='chat' && !request.replyTo && !request.artifactIds?.length && parts.length===1),turnId)
   const insert = db.prepare('INSERT INTO message_parts(message_id,position,kind,text) VALUES(?,?,?,?)')
   parts.forEach((part,index) => insert.run(messageId,index,part.kind,part.text))
   db.prepare('UPDATE branches SET revision=revision+1,head_message_id=? WHERE id=?').run(messageId,branchId)

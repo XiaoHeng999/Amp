@@ -39,20 +39,36 @@ export class ChatWorker {
 
   constructor(private readonly db:DatabaseSync) { recoverChat(db) }
 
+  private readonly waiting = new Map<string,{workspace:string;model:ModelConfig}>()
+
   schedule(workspace:string,id:string,model:ModelConfig) {
-    if (this.stopping || this.jobs.has(id)) return
-    const job = this.drain(workspace,id,model).catch(()=>{
-      console.error('Chat queue storage failure',id)
-    }).finally(()=>this.jobs.delete(id))
-    this.jobs.set(id,job)
+    if (this.stopping) return
+    this.waiting.set(id,{workspace,model})
+    this.pump()
   }
 
-  private async drain(workspace:string,id:string,model:ModelConfig) {
+  private pump() {
+    for (const [id,item] of this.waiting) {
+      if (this.stopping || this.jobs.size>=2) break
+      if (this.jobs.has(id)) continue
+      this.waiting.delete(id)
+      const job=this.runOne(item.workspace,id,item.model).catch(error=>{
+        if (!(error instanceof Error && ['QUEUE_BLOCKED','TURN_BUSY','TURN_NOT_QUEUED'].includes(error.message)))
+          console.error('Chat queue storage failure',id)
+      }).finally(()=>{
+        this.jobs.delete(id)
+        this.pump()
+      })
+      this.jobs.set(id,job)
+    }
+  }
+
+  private async runOne(workspace:string,id:string,model:ModelConfig) {
     const db = this.db
     await setImmediate()
-    while (!this.stopping) {
-      const row = db.prepare(`SELECT t.id,t.intent FROM turns t JOIN conversations c ON c.id=t.conversation_id
-        WHERE c.workspace=? AND c.id=? AND t.intent IN ('chat','analyze','plan','review') AND t.status='queued' ORDER BY t.rowid LIMIT 1`).get(workspace,id)
+    if (!this.stopping) {
+      const row = db.prepare(`SELECT t.id,t.intent FROM turns t JOIN messages u ON u.turn_id=t.id AND u.role='user' JOIN conversations c ON c.id=t.conversation_id
+        WHERE c.workspace=? AND c.id=? AND t.intent IN ('chat','analyze','plan','review') AND t.status='queued' ORDER BY u.seq LIMIT 1`).get(workspace,id)
       if (!row) return
       const turn = startAnswer(db,String(row.id))
       this.running.add(turn.turnId)
@@ -71,6 +87,7 @@ export class ChatWorker {
         finishAnswer(db,turn,this.stopping ? interrupted : {status:'failed',outcome:sourceFailure?'SOURCE_UNAVAILABLE':'MODEL_ERROR',text:''})
       } finally {
         this.running.delete(turn.turnId)
+        this.waiting.set(id,{workspace,model})
       }
     }
   }
