@@ -1,6 +1,6 @@
 # 15 · Amp 多轮对话系统总体设计
 
-**A、B 阶段已完成数据协议、独立聊天执行与基础桌面对话入口。详见[验收记录](../steps/15-conversation-system.md#b-阶段验收记录--2026-12-17)。** 这份文档定义产品行为、数据边界与验证目标，不代表已有版本支持这些能力。基线为 `23e451b`，Windows x64 优先，Linux 保留回归。
+**A 至 C 阶段已完成数据协议、独立聊天执行与第一版桌面对话工作区。详见[验收记录](../steps/15-conversation-system.md#c-阶段验收记录--2026-12-17)。** 这份文档定义产品行为、数据边界与验证目标，不代表已有版本支持这些能力。基线为 `23e451b`，Windows x64 优先，Linux 保留回归。
 
 [代码差距与取舍](../planning/15-conversation-analysis.md) · [参考产品与扩展](../planning/15-codex-extensions.md) · [执行工单与验收](../steps/15-conversation-system.md) · [工程规范](../engineering-standards.md)
 
