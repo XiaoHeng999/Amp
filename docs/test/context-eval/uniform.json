@@ -1,0 +1,180 @@
+{
+  "model": "deepseek-flash",
+  "summary": [
+    {
+      "variant": "full",
+      "calls": 6,
+      "passed": 6,
+      "input": 9616,
+      "cacheRead": 8448,
+      "readShare": 0.8785357737104825,
+      "output": 32,
+      "sdkUsd": 0.0004394879999999999
+    },
+    {
+      "variant": "grouped",
+      "calls": 6,
+      "passed": 5,
+      "input": 4576,
+      "cacheRead": 1536,
+      "readShare": 0.3356643356643357,
+      "output": 32,
+      "sdkUsd": 0.000959616
+    }
+  ],
+  "results": [
+    {
+      "variant": "full",
+      "rows": [
+        {
+          "variant": "full",
+          "index": 0,
+          "pass": true,
+          "input": 1596,
+          "cacheRead": 1408,
+          "cacheWrite": 0,
+          "output": 2,
+          "sdkUsd": 0.00006724799999999999
+        },
+        {
+          "variant": "full",
+          "index": 1,
+          "pass": true,
+          "input": 1604,
+          "cacheRead": 1408,
+          "cacheWrite": 0,
+          "output": 1,
+          "sdkUsd": 0.000068448
+        },
+        {
+          "variant": "full",
+          "index": 2,
+          "pass": true,
+          "input": 1608,
+          "cacheRead": 1408,
+          "cacheWrite": 0,
+          "output": 13,
+          "sdkUsd": 0.00008404799999999999
+        }
+      ],
+      "delta": null
+    },
+    {
+      "variant": "grouped",
+      "rows": [
+        {
+          "variant": "grouped",
+          "index": 0,
+          "pass": true,
+          "input": 756,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "output": 2,
+          "sdkUsd": 0.0002292
+        },
+        {
+          "variant": "grouped",
+          "index": 1,
+          "pass": false,
+          "input": 764,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "output": 1,
+          "sdkUsd": 0.0002304
+        },
+        {
+          "variant": "grouped",
+          "index": 2,
+          "pass": true,
+          "input": 768,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "output": 13,
+          "sdkUsd": 0.000246
+        }
+      ],
+      "delta": {
+        "currency": "CNY",
+        "change": 0
+      }
+    },
+    {
+      "variant": "grouped",
+      "rows": [
+        {
+          "variant": "grouped",
+          "index": 0,
+          "pass": true,
+          "input": 756,
+          "cacheRead": 512,
+          "cacheWrite": 0,
+          "output": 2,
+          "sdkUsd": 0.000078672
+        },
+        {
+          "variant": "grouped",
+          "index": 1,
+          "pass": true,
+          "input": 764,
+          "cacheRead": 512,
+          "cacheWrite": 0,
+          "output": 1,
+          "sdkUsd": 0.000079872
+        },
+        {
+          "variant": "grouped",
+          "index": 2,
+          "pass": true,
+          "input": 768,
+          "cacheRead": 512,
+          "cacheWrite": 0,
+          "output": 13,
+          "sdkUsd": 0.000095472
+        }
+      ],
+      "delta": {
+        "currency": "CNY",
+        "change": 0
+      }
+    },
+    {
+      "variant": "full",
+      "rows": [
+        {
+          "variant": "full",
+          "index": 0,
+          "pass": true,
+          "input": 1596,
+          "cacheRead": 1408,
+          "cacheWrite": 0,
+          "output": 2,
+          "sdkUsd": 0.00006724799999999999
+        },
+        {
+          "variant": "full",
+          "index": 1,
+          "pass": true,
+          "input": 1604,
+          "cacheRead": 1408,
+          "cacheWrite": 0,
+          "output": 1,
+          "sdkUsd": 0.000068448
+        },
+        {
+          "variant": "full",
+          "index": 2,
+          "pass": true,
+          "input": 1608,
+          "cacheRead": 1408,
+          "cacheWrite": 0,
+          "output": 13,
+          "sdkUsd": 0.00008404799999999999
+        }
+      ],
+      "delta": {
+        "currency": "CNY",
+        "change": 0
+      }
+    }
+  ]
+}

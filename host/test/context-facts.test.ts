@@ -13,8 +13,10 @@ await test('16.08 grouped steps round-trip without merging approvals, sources, r
     {...step(8),messages:[1,4]},
     {...step(1),messages:[5]},
     {...step(2),messages:[6]},
+    ...[1,2,3].map(n=>({...step(n),messages:[7]})),
   ]
   const packed=compactWorkFacts(facts)
+  assert.deepEqual(packed.slice(0,8),facts.slice(0,8))
   assert.equal(packed.length,facts.length-2)
   assert.ok(JSON.stringify(packed).length<JSON.stringify(facts).length)
   const restored=packed.flatMap(item=>{

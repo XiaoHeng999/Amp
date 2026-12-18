@@ -53,23 +53,26 @@ export function workFacts(db:DatabaseSync,workspace:string,sources:{turnId:strin
   }))
 }
 
-// Only adjacent steps from the same launch can share a record. Replies have their
-// own provenance, and every delivered artifact must keep its own evidence.
+// workFacts orders by first source message. Keep mixed launches fully expanded
+// so approvals and delivery evidence retain their individual step positions.
 export function compactWorkFacts(facts:ReturnType<typeof workFacts>) {
   type Fact=typeof facts[number]
   const result:(Fact | (Omit<Fact,'step'> & {steps:number[]}))[]=[]
+  const launches=new Map<number,Fact[]>()
   for (const fact of facts) {
-    const last=result.at(-1)
-    if (last && fact.messages.length===1 && last.messages.length===1 && fact.messages[0]===last.messages[0]
-      && fact.step>0 && last.delivered===null && fact.delivered===null
-      && fact.status===last.status && fact.approval===last.approval) {
-      if ('steps' in last) {
-        last.steps.push(fact.step)
-      } else {
-        const {step,...shared}=last
-        result[result.length-1]={steps:[step,fact.step],...shared}
-      }
-    } else result.push(fact)
+    const source=fact.messages[0]
+    if (source===undefined) throw new Error('MISSING_TASK_SOURCE')
+    const launch=launches.get(source)
+    if (launch) launch.push(fact)
+    else launches.set(source,[fact])
+  }
+  for (const launch of launches.values()) {
+    const first=launch[0]
+    if (!first) continue
+    if (launch.length>1 && launch.every(fact=>fact.step>0 && fact.messages.length===1 &&
+      fact.status===first.status && fact.approval===null && fact.delivered===null)) {
+      result.push({messages:first.messages,steps:launch.map(fact=>fact.step),status:first.status,approval:null,delivered:null})
+    } else result.push(...launch)
   }
   return result
 }
