@@ -26,17 +26,29 @@ export function workItems(db:DatabaseSync,workspace:string,conversationId:string
   })
 }
 
-// Include only work on this ancestor turn. A pending or rejected proposal is never a delivery.
-export function workFacts(db:DatabaseSync,workspace:string,turnId:string) {
-  const rows=db.prepare(`SELECT t.status,t.id,w.position,
-      (SELECT a.status FROM actions a WHERE a.task_id=t.id ORDER BY a.rowid DESC LIMIT 1) AS approval
-    FROM turn_tasks l JOIN tasks t ON l.task_id=t.id AND t.workspace=l.workspace
-    LEFT JOIN plan_work w ON w.task_id=t.id
-    WHERE l.workspace=? AND l.turn_id=? ORDER BY w.position`).all(workspace,turnId)
-  return rows.map(r=>{
-    const delivered=db.prepare(`SELECT f.target,f.version,f.actual_id FROM file_checkpoints p JOIN artifacts f ON p.artifact_id=f.id
-      WHERE p.seq=(SELECT max(x.seq) FROM file_checkpoints x JOIN actions a ON x.action_id=a.id WHERE a.task_id=?)`).get(String(r.id))
-    return {taskId:String(r.id),step:Number(r.position),status:String(r.status),approval:r.approval===null?null:String(r.approval),
-      delivered:delivered?{path:String(delivered.target),version:Number(delivered.version),digest:String(delivered.actual_id)}:null}
-  })
+// Restrict to the visible ancestor turns before grouping. The newest checkpoint can
+// have a null artifact after a restore, so never fall back to an older delivery.
+export function workFacts(db:DatabaseSync,workspace:string,sources:{turnId:string;message:number}[]) {
+  if (!sources.length) return []
+  const rows=db.prepare(`WITH visible AS (
+    SELECT l.task_id, json_extract(j.value,'$.message') AS position
+    FROM json_each(?) j JOIN turn_tasks l ON l.turn_id=json_extract(j.value,'$.turnId')
+    WHERE l.workspace=?
+  ), grouped AS (
+    SELECT task_id,min(position) AS first_message,group_concat(position ORDER BY position) AS messages
+    FROM visible GROUP BY task_id
+  )
+  SELECT g.messages,t.status,w.position,f.target,f.version,f.actual_id,
+    (SELECT a.status FROM actions a WHERE a.task_id=t.id ORDER BY a.rowid DESC LIMIT 1) AS approval
+  FROM grouped g JOIN tasks t ON t.id=g.task_id AND t.workspace=?
+  LEFT JOIN plan_work w ON w.task_id=t.id
+  LEFT JOIN file_checkpoints p ON p.seq=(
+    SELECT max(x.seq) FROM actions a JOIN file_checkpoints x ON x.action_id=a.id WHERE a.task_id=t.id)
+  LEFT JOIN artifacts f ON f.id=p.artifact_id
+  ORDER BY g.first_message,w.position`).all(JSON.stringify(sources),workspace,workspace)
+  return rows.map(r=>({
+    messages:String(r.messages).split(',').map(Number),step:Number(r.position),status:String(r.status),
+    approval:r.approval===null?null:String(r.approval),
+    delivered:r.target===null?null:{path:String(r.target),version:Number(r.version),digest:String(r.actual_id)}
+  }))
 }
