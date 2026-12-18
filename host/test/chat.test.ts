@@ -740,3 +740,22 @@ await test('16.01 legacy calls retain totals with unknown cache usage after upgr
     assert.deepEqual([row?.input_tokens,row?.output_tokens,row?.cache_read_tokens,row?.cache_write_tokens],[17,2,null,null])
   } finally { upgraded.close() }
 })
+
+import { execFileSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
+await test('16.09 cache report isolates workspaces and excludes unknown or active calls from the ratio',t=>{
+  const {db,w,turnId}=setup(t)
+  const cli=fileURLToPath(new URL('../src/release-cli.js',import.meta.url))
+  const report=(workspace:string)=>execFileSync(process.execPath,[cli,'cache-report',w,workspace],{encoding:'utf8'}).trim()
+  endCall(db,beginCall(db,turnId,config,5))
+  const usage={input:2,cacheRead:6,cacheWrite:2,output:1,totalTokens:11,cost:{input:0,output:0,cacheRead:0,cacheWrite:0,total:0}}
+  endCall(db,beginCall(db,turnId,config,5),{stopReason:'stop',usage})
+  endCall(db,beginCall(db,turnId,config,5),{stopReason:'stop',usage:{...usage,input:20,cacheRead:0,cacheWrite:0,totalTokens:21}})
+  endCall(db,beginCall(db,turnId,{...config,model:'unknown'},5))
+  beginCall(db,turnId,config,5)
+  assert.equal(report(join(w,'other')),'[]')
+  assert.deepEqual(JSON.parse(report(w)),[
+    {provider:config.provider,model:config.model,intent:'chat',calls:3,measured:2,inputTokens:30,cacheReadTokens:6,cacheWriteTokens:2,readShare:0.2},
+    {provider:config.provider,model:'unknown',intent:'chat',calls:1,measured:0,inputTokens:null,cacheReadTokens:null,cacheWriteTokens:null,readShare:null}
+  ])
+})

@@ -26,3 +26,24 @@ export function endCall(db:DatabaseSync, id:string, answer?:Pick<AssistantMessag
       measured ? usage.input+usage.cacheRead+usage.cacheWrite : null,measured ? usage.output : null,
       measured ? usage.cacheRead : null,measured ? usage.cacheWrite : null,id)
 }
+
+// Only completed conversation calls with a known cache breakdown contribute to the ratio.
+export function cacheReport(db:DatabaseSync,workspace:string) {
+  const rows=db.prepare(`WITH ended AS (
+    SELECT m.provider,m.model,t.intent,m.input_tokens,m.cache_read_tokens,m.cache_write_tokens,
+      (m.input_tokens IS NOT NULL AND m.cache_read_tokens IS NOT NULL AND m.cache_write_tokens IS NOT NULL) AS measured
+    FROM model_calls m JOIN turns t ON t.id=m.turn_id JOIN conversations c ON c.id=t.conversation_id
+    WHERE c.workspace=? AND m.ended_at IS NOT NULL
+  )
+  SELECT provider,model,intent,count(*) AS calls,sum(measured) AS measured,
+    sum(input_tokens) FILTER (WHERE measured) AS input,
+    sum(cache_read_tokens) FILTER (WHERE measured) AS reads,
+    sum(cache_write_tokens) FILTER (WHERE measured) AS writes
+  FROM ended GROUP BY provider,model,intent ORDER BY provider,model,intent`).all(workspace)
+  return rows.map(row=>({
+    provider:String(row.provider),model:String(row.model),intent:String(row.intent),
+    calls:Number(row.calls),measured:Number(row.measured),
+    inputTokens:row.input,cacheReadTokens:row.reads,cacheWriteTokens:row.writes,
+    readShare:Number(row.input)>0 ? Number(row.reads)/Number(row.input) : null
+  }))
+}
