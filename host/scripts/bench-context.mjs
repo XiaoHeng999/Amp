@@ -40,9 +40,11 @@ function benchmark(rounds,plans) {
     db.prepare=(...args)=>{statements++;return prepare(...args)}
     const messages=read()
     db.prepare=prepare
+    assert.ok(statements<=(plans?2:1),'Unexpected per-message or per-task SQL preparation')
     assert.equal(messages.length,rounds*2+1)
     if(plans) assert.equal(messages.at(-1).content.match(/"steps":\[1,2,3\]/g)?.length,rounds)
     const payload=JSON.stringify(messages.map(({role,content})=>[role,content]))
+    if(plans) assert.ok(Buffer.byteLength(payload)<27983,'Expected smaller payload than the ungrouped fixture')
     const digest=createHash('sha256').update(payload).digest('hex').slice(0,16)
     for(let i=0;i<3;i++) read()
     const times=Array.from({length:21},()=>{
