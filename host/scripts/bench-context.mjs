@@ -41,7 +41,7 @@ function benchmark(rounds,plans) {
     const messages=read()
     db.prepare=prepare
     assert.equal(messages.length,rounds*2+1)
-    if(plans) assert.equal(messages.at(-1).content.match(/"delivered":null/g)?.length,rounds*3)
+    if(plans) assert.equal(messages.at(-1).content.match(/"steps":\[1,2,3\]/g)?.length,rounds)
     const payload=JSON.stringify(messages.map(({role,content})=>[role,content]))
     const digest=createHash('sha256').update(payload).digest('hex').slice(0,16)
     for(let i=0;i<3;i++) read()

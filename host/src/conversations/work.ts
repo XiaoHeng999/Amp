@@ -52,3 +52,24 @@ export function workFacts(db:DatabaseSync,workspace:string,sources:{turnId:strin
     delivered:r.target===null?null:{path:String(r.target),version:Number(r.version),digest:String(r.actual_id)}
   }))
 }
+
+// Only adjacent steps from the same launch can share a record. Replies have their
+// own provenance, and every delivered artifact must keep its own evidence.
+export function compactWorkFacts(facts:ReturnType<typeof workFacts>) {
+  type Fact=typeof facts[number]
+  const result:(Fact | (Omit<Fact,'step'> & {steps:number[]}))[]=[]
+  for (const fact of facts) {
+    const last=result.at(-1)
+    if (last && fact.messages.length===1 && last.messages.length===1 && fact.messages[0]===last.messages[0]
+      && fact.step>0 && last.delivered===null && fact.delivered===null
+      && fact.status===last.status && fact.approval===last.approval) {
+      if ('steps' in last) {
+        last.steps.push(fact.step)
+      } else {
+        const {step,...shared}=last
+        result[result.length-1]={steps:[step,fact.step],...shared}
+      }
+    } else result.push(fact)
+  }
+  return result
+}

@@ -1,4 +1,4 @@
-import { workFacts } from './work.js'
+import { compactWorkFacts, workFacts } from './work.js'
 import { parseSteps } from './plans.js'
 import type { DatabaseSync } from 'node:sqlite'
 import type { Message } from '@earendil-works/pi-ai'
@@ -57,7 +57,7 @@ export function chatHistory(db:DatabaseSync,workspace:string,turn:ActiveTurn,con
       })
       const content=version ? text+'\n所选历史成果（仅元数据，未读取文件内容）：'+version : text
       const state=index===rows.length-1 && facts.length
-        ? '\n已核实的任务状态（messages 为来源消息序号，从 1 开始，仅 delivered 非空表示交付）：'+JSON.stringify(facts)
+        ? '\n已核实的任务状态（messages 为来源消息序号，从 1 开始，仅 delivered 非空表示交付）：'+JSON.stringify(compactWorkFacts(facts))
         : ''
       return {role:'user',content:content+state,timestamp}
     }
