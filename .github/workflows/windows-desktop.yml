@@ -1,0 +1,39 @@
+name: Windows desktop acceptance
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  desktop:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            host/package-lock.json
+            desktop/package-lock.json
+      - run: npm --prefix host ci
+      - run: npm --prefix desktop ci
+      - run: npm --prefix desktop run dist:win
+      - name: Workspace registration and restart
+        run: node --test desktop/dist-electron/test/task-reconnect.test.js
+      - name: Exercise extracted Windows ZIP
+        shell: pwsh
+        run: |
+          $archive = Get-ChildItem desktop/release/*-win.zip | Select-Object -First 1
+          $appDir = Join-Path $env:RUNNER_TEMP 'Amp 解压目录'
+          Expand-Archive -LiteralPath $archive.FullName -DestinationPath $appDir
+          $env:AMP_TEST_EXECUTABLE = Join-Path $appDir 'Amp.exe'
+          $env:AMP_TEST_WORKSPACE_PARENT = $env:RUNNER_TEMP
+          npm --prefix desktop run smoke:desktop
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-desktop-reports
+          path: evals/reports/win32-*/
