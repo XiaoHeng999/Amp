@@ -26,3 +26,38 @@ export function deleteMemory(db: DatabaseSync, workspace: string, id: string): b
   const result = db.prepare('UPDATE memories SET deleted_at = ? WHERE id = ? AND workspace = ? AND deleted_at IS NULL').run(new Date().toISOString(), id, workspace)
   return Number(result.changes) === 1
 }
+
+// Bound optional recall only. Task goals, checkpoints and explicit answers are separate.
+const segmenter = new Intl.Segmenter('zh', { granularity: 'word' })
+const generic = new Set(['任务','项目','生成','文件','一个','使用','完成','请帮','the','and','for','with','file'])
+export function memoryLines(db:DatabaseSync,workspace:string,taskId:string,goal:string):string[] {
+  const terms=new Set<string>()
+  for (const {segment,isWordLike} of segmenter.segment(goal.toLowerCase())) {
+    if (isWordLike && segment.length>=2 && !generic.has(segment)) terms.add(segment)
+    if (terms.size===32) break
+  }
+  const candidates=db.prepare(`WITH ranked AS (
+    SELECT m.id,m.content,m.source_task_id,m.rowid AS seq,m.source_task_id=? AS own,
+      (SELECT count(*) FROM json_each(?) term
+        WHERE instr(lower(m.content),term.value)>0 OR instr(lower(t.goal),term.value)>0) AS score
+    FROM memories m JOIN tasks t ON t.id=m.source_task_id AND t.workspace=m.workspace
+    WHERE m.workspace=? AND m.deleted_at IS NULL AND length(CAST(m.content AS BLOB))<=4096
+  )
+  SELECT * FROM ranked WHERE own OR score>0 ORDER BY own DESC,score DESC,seq DESC`)
+    .iterate(taskId,JSON.stringify([...terms]),workspace)
+  const seen=new Set<string>()
+  const lines:string[]=[]
+  let remaining=4096
+  for (const row of candidates) {
+    const content=String(row.content)
+    if (seen.has(content)) continue
+    const line=`- ${String(row.id)}（来源 Task ${String(row.source_task_id)}）：${content}`
+    const bytes=Buffer.byteLength(line)+1
+    if (bytes>remaining) continue
+    remaining-=bytes
+    lines.push(line)
+    seen.add(content)
+    if (lines.length===8) break
+  }
+  return lines
+}
