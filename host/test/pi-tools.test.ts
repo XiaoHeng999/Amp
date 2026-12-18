@@ -52,3 +52,35 @@ await test('read tool refuses access after task cancellation', () => {
     assert.equal(getEvents(db, dir, task.taskId, 0)?.some(event => event.kind === 'tool.read'), false)
   } finally { db.close(); rmSync(dir, { recursive: true, force: true }) }
 })
+
+import { piQuestionTool } from '../src/pi-tools.js'
+import { replyToQuestion,waitForQuestion } from '../src/tasks/resume-service.js'
+await test('16.13 only reuse the immediate exact clarification, never another workspace or an approval',async t=>{
+  const dir=mkdtempSync(join(tmpdir(),'amp-repeat-'))
+  const db=openDatabase(dir)
+  t.after(()=>{db.close();rmSync(dir,{recursive:true,force:true})})
+  function answered(id:string,text:string) {
+    const task=createTask(db,dir,id,'起草说明')
+    const run=startRun(db,dir,task.taskId,'model')
+    const {questionId}=waitForQuestion(db,dir,run.runId,text)
+    const reply=replyToQuestion(db,dir,'answer-'+id,questionId,'季度总结')
+    return {...reply,questionId}
+  }
+  const r=answered('title','标题是什么？')
+  const tool=piQuestionTool(db,dir,r.runId)
+  await assert.rejects(async()=>piQuestionTool(db,'foreign',r.runId).execute('x',{question:'标题是什么？'}),/RUN_NOT_ACTIVE/)
+  const result=await tool.execute('title',{question:' 标题是什么? '})
+  assert.deepEqual(result.details,{questionId:r.questionId,reused:true})
+  assert.match(JSON.stringify(result.content),/季度总结/)
+  assert.ok(!result.terminate)
+  assert.equal(db.prepare("SELECT count(*) n FROM questions WHERE status='open'").get()?.n,0)
+  assert.equal(db.prepare('SELECT status FROM runs WHERE id=?').get(r.runId)?.status,'running')
+  assert.equal((await tool.execute('other',{question:'副标题是什么？'})).terminate,true)
+  const consent=answered('consent','是否确认覆盖？')
+  assert.equal((await piQuestionTool(db,dir,consent.runId).execute('again',{question:'是否确认覆盖？'})).terminate,true)
+  const changed=answered('changed','标题是什么？')
+  db.prepare('INSERT INTO work_guidance(request_id,task_id,body,applied_run) VALUES(?,?,?,?)')
+    .run('revise',changed.taskId,'标题待定',changed.runId)
+  assert.equal((await piQuestionTool(db,dir,changed.runId).execute('changed',{question:'标题是什么？'})).terminate,true)
+  assert.equal(db.prepare('SELECT count(*) n FROM actions').get()?.n,0)
+})

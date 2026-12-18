@@ -55,6 +55,7 @@ export function piReadTool(db: DatabaseSync, workspace: string, taskId: string, 
   }
 }
 
+import { answeredQuestion } from './tasks/answered-question.js'
 import { waitForQuestion } from './tasks/resume-service.js'
 export function piQuestionTool(db:DatabaseSync,workspace:string,runId:string):AgentTool {
   return {
@@ -63,6 +64,11 @@ export function piQuestionTool(db:DatabaseSync,workspace:string,runId:string):Ag
     execute(_id,params) {
       const question=argument(params,'question').trim()
       if (!question || question.length>1000) throw new Error('INVALID_QUESTION')
+      const prior=answeredQuestion(db,workspace,runId,question)
+      if (prior) return Promise.resolve({
+        content:[{type:'text' as const,text:'Already answered. Continue within existing permissions. '+JSON.stringify(prior.answer)}],
+        details:{questionId:prior.questionId,reused:true}
+      })
       const details=waitForQuestion(db,workspace,runId,question)
       return Promise.resolve({content:[{type:'text' as const,text:'Paused for clarification'}],details,terminate:true})
     },
