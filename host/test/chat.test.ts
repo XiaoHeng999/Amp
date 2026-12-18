@@ -322,7 +322,9 @@ await test('15.D03 atomic selected work checks dependencies, project sources and
   const active=startAnswer(db,follow.accepted.turnId)
   const before=chatHistory(db,w,active,config)
   assert.doesNotMatch(JSON.stringify(before.slice(0,-1)),/已核实的任务状态/)
-  assert.match(String(before.at(-1)?.content),/"approval":"pending","delivered":null/)
+  const pendingState=before.at(-1)?.content
+  assert.ok(typeof pendingState==='string')
+  assert.match(pendingState,/"approval":"pending","delivered":null/)
   approveAction(db,w,String(db.prepare('SELECT id FROM actions').get()?.id),'owner')
   assert.equal(workScope(db,second.id)?.blocked,false)
   const facts=workFacts(db,w,accepted.accepted.turnId)
@@ -405,7 +407,8 @@ await test('15.D04 model replies remain scoped, single-use and never fall into t
   const next=writeConversation(db,w,{...make('check'),intent:'chat'})
   assert.ok(next.kind==='accepted')
   const history=chatHistory(db,w,startAnswer(db,next.accepted.turnId),config)
-  const state=String(history.at(-1)?.content)
+  const state=history.at(-1)?.content
+  assert.ok(typeof state==='string')
   assert.equal(state.match(/"step":1/g)?.length,2)
   assert.match(state,/"messages":\[\d+,\d+\]/)
   assert.equal(state.includes(item.taskId),false)
