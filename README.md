@@ -6,12 +6,14 @@
 
 一个在本机执行任务、审阅文件变更、验证 Agent 工作成果的桌面工作台。
 
-[![Windows](https://img.shields.io/badge/Windows-Desktop-0078D4)](docs/test/2026-12-18-agent-08.md)
+[![CI](https://github.com/XiaoHeng999/Amp/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/XiaoHeng999/Amp/actions/workflows/ci.yml)
+[![Windows](https://github.com/XiaoHeng999/Amp/actions/workflows/windows-desktop.yml/badge.svg?branch=main)](https://github.com/XiaoHeng999/Amp/actions/workflows/windows-desktop.yml)
+[![Agent Eval](https://github.com/XiaoHeng999/Amp/actions/workflows/agent-eval.yml/badge.svg?branch=main)](https://github.com/XiaoHeng999/Amp/actions/workflows/agent-eval.yml)
 ![Node.js](https://img.shields.io/badge/Node.js-22.19%2B%20%2822.x%29-339933?logo=nodedotjs&logoColor=white)
 ![Desktop](https://img.shields.io/badge/Desktop-Electron-47848F?logo=electron&logoColor=white)
 ![Host](https://img.shields.io/badge/Host-TypeScript-3178C6?logo=typescript&logoColor=white)
 
-[桌面截图](#demo) · [核心能力](#what-amp-can-do) · [架构](#how-it-fits-together) · [快速开始](#quick-start) · [评测结果](#evaluation) · [Windows 联调](#windows-remote-development) · [开发检查](#development-checks)
+[桌面截图](#demo) · [核心能力](#what-amp-can-do) · [架构](#how-it-fits-together) · [快速开始](#quick-start) · [评测结果](#evaluation) · [Windows 联调](#windows-remote-development) · [自动化与发布](#automation) · [开发检查](#development-checks)
 
 </div>
 
@@ -240,6 +242,21 @@ Remove-Item Env:AMP_TEST_WINDOWS_CUA
 ```
 
 多文件模型验收需要已打包的本机应用和 DEEPSEEK_API_KEY，运行 `npm --prefix desktop run smoke:project:live` 会产生真实调用费用。测试使用临时合成数据，结束后清理。
+
+## Automation
+
+| GitHub Actions | 触发条件 | 检查与产物 |
+| --- | --- | --- |
+| [CI](https://github.com/XiaoHeng999/Amp/actions/workflows/ci.yml) | 每次推送或手动 | Linux 上的 Host 和 Desktop 类型、Lint、测试、构建及语法检查 |
+| [Windows Desktop](https://github.com/XiaoHeng999/Amp/actions/workflows/windows-desktop.yml) | 手动，或 `main` 的桌面端、Host、协议、脚本、基础 TS 配置、Windows 或发布工作流发生变化 | 构建 ZIP，从中文目录启动应用并验收，报告保存在 `windows-desktop-reports` |
+| [Agent Eval](https://github.com/XiaoHeng999/Amp/actions/workflows/agent-eval.yml) | 每周一北京时间 09:17 或手动 | 运行工程评测自检，重新判定归档答案，生成 `offline-agent-eval` 对照报告 |
+| [Release](https://github.com/XiaoHeng999/Amp/actions/workflows/release.yml) | 手动试打包，或推送正式版本标签 | 生成 Windows x64 安装程序、便携 ZIP 和 `SHA256SUMS`。只有正式标签才发布到 [Releases](https://github.com/XiaoHeng999/Amp/releases) |
+
+**离线评测**使用 [2026-12-18 归档](docs/test/2026-12-18-agent-05.md)，重新运行公开与隐藏测试，比较首稿与最多三次提交的完成率。报告中的 Token 来自归档请求，本次运行不调用模型、不需要密钥，不能据此推断当前模型的新成绩。
+
+**发布前试跑**可在 Release 页面选择 **Run workflow**，选择 `main`。验收通过后从运行页下载 `windows-distribution`。包未签名，请核对来源及 SHA-256。此操作不会创建标签或发布版本。
+
+**正式发布**需要维护者在确认 CI 通过的提交上推送 `v主版本.次版本.修订号` 格式的标签，例如 `v1.2.3`。工作流在隔离构建目录中将桌面版本设为标签版本，完成 Windows 验收并复核校验和后创建 GitHub Release。仓库源码中的版本号保持原样。
 
 ## Development Checks
 
