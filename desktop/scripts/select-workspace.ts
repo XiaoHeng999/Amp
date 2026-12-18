@@ -6,5 +6,7 @@ export async function selectWorkspace(app: ElectronApplication, page: Page, dire
     dialog.showOpenDialog = () => Promise.resolve({ canceled:false, filePaths:[folder] })
   },directory)
   await page.getByRole('button',{name:button}).click()
-  await page.getByText('工作区：'+directory,{exact:true}).waitFor()
+  // The path stays in the DOM when the responsive sidebar is collapsed.
+  await page.getByText('工作区：'+directory,{exact:true}).waitFor({state:'attached'})
+  await page.getByRole('button',{name:'打开对话',exact:true}).waitFor()
 }

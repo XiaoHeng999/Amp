@@ -31,6 +31,7 @@ try {
   const page=await app.firstWindow()
   page.setDefaultTimeout(8000)
   await page.getByText('Host 已连接').waitFor()
+  await app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows()[0].setContentSize(1366,768))
   await selectWorkspace(app,page,workspace)
   await page.getByTitle('并发审阅',{exact:true}).click()
   await page.locator('main h1').waitFor()
