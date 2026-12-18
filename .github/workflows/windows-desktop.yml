@@ -77,7 +77,8 @@ jobs:
             $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $file.FullName).Hash.ToLowerInvariant()
             "$hash  $($file.Name)"
           }
-          $lines | Set-Content -Encoding utf8NoBOM SHA256SUMS
+          # The release job verifies this file with GNU sha256sum on Linux.
+          (($lines -join "`n") + "`n") | Set-Content -Encoding utf8NoBOM -NoNewline SHA256SUMS
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: inputs.installer
         with:
