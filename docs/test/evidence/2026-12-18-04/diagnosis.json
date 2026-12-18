@@ -1,0 +1,29 @@
+[
+  {
+    "name": "packing-1",
+    "original": "98889161a42fe0bb0eb54abce5f06150aec795cfb08fd3cb8b220c5c7bb5c744",
+    "attempts": [],
+    "status": "failed",
+    "reason": "MODEL_ERROR",
+    "heldout": null
+  },
+  {
+    "name": "queue-1",
+    "original": "7c41158f4b5dc2705f7f31baaa3ff7dcfff6fcc1e57d8ca7f431370c3336fa47",
+    "attempts": [
+      {
+        "hash": "7b6d977bea006e0acd1d9a23d010c45eb2ebd6286ef68b49c493094fce4f473c",
+        "passed": false,
+        "diagnostic": "[{\"input\":[[\"a\",1],[\"c\",1],[\"b\",1]],\"expected\":[\"b\",\"c\",\"a\"],\"sourcePositionsInExpectedOrder\":[[2],[1],[0]],\"actual\":[\"a\",\"c\",\"b\"]},{\"input\":[[\"c\",3],[\"f\",0],[\"z\",-2],[\"c\",3],[\"z\",2],[\"a\",0],[\"c\",-2],[\"f\",3],[\"a\",1],[\"z\",2],[\"f\",-2],[\"a\",0]],\"expected\":[\"z\",\"a\",\"f\",\"c\"],\"sourcePositionsInExpectedOrder\":[[2,4,9],[5,8,11],[1,7,10],[0,3,6]],\"actual\":[\"z\",\"a\",\"c\",\"f\"]},{\"input\":[[\"a\",-2],[\"c\",-2],[\"a\",3],[\"z\",-1],[\"c\",2],[\"f\",-2],[\"a\",3],[\"f\",0],[\"f\",2],[\"a\",1],[\"a\",1],[\"a\",0]],\"expected\":[\"f\",\"c\",\"a\",\"z\"],\"sourcePositionsInExpectedOrder\":[[5,7,8],"
+      },
+      {
+        "hash": "4696760e3c64830e07246712c212d6df3d3e07b05d9b7fa633a21ccc1a4cad53",
+        "passed": true
+      }
+    ],
+    "status": "waiting",
+    "heldout": {
+      "passed": true
+    }
+  }
+]

@@ -1,3 +1,4 @@
+import { TrainingMetrics } from './TrainingMetrics'
 import { useEffect, useState } from 'react'
 import type { ArtifactDetail } from '../../shared/task-types'
 import type { Selection, View } from '../../shared/workspace-view'
@@ -50,13 +51,16 @@ export function Files({ session, workspace, view, open }: Resources) {
       <div className="row">{artifacts.map(a => <button key={a.id} aria-pressed={artifact && artifact.id === a.id || false}
         onClick={() => open({kind:'artifact', id:a.id})}>版本 {a.version} · {a.target}</button>)}
         {testReports.map(t => <button key={t.id} onClick={() => open({kind:'report', id:t.id})}>
-          变更集 {t.changeSetId} · 退出码 {t.exitCode ?? '未知'}</button>)}</div>
+          项目测试 · {t.exitCode === 0 ? '通过' : t.exitCode === null ? '未完成' : '失败'} · 变更集 {t.changeSetId}</button>)}</div>
     </section>}
     {artifact && <Artifact key={artifact.id} id={artifact.id} workspace={workspace} session={session} view={view} />}
     {report && <section className="stack card">
       <h2>项目测试 · {report.exitCode === null ? '结果未知' : report.exitCode === 0 ? '通过' : '失败'}</h2>
+      {report.failures.length > 0 && <pre aria-label="失败摘要">{report.failures.join('\n')}</pre>}
+      <TrainingMetrics stdout={report.stdout}/>
       <small>报告 ID：{report.id}</small>
-      <pre aria-label="失败摘要">{report.failures.join('\n')}</pre><pre>{report.diff}</pre>
+      <small>退出码 {report.exitCode ?? '未知'}</small>
+      <details key={report.id}><summary>查看代码变更</summary><pre>{report.diff}</pre></details>
       <details><summary>输出与错误日志</summary><pre>{report.stdout}</pre><pre>{report.stderr}</pre></details>
     </section>}
     {((selection.kind === 'report' && !report) || (selection.kind === 'artifact' && !artifact)) &&

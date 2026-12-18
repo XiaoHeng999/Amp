@@ -19,7 +19,7 @@ os.chdir(root)
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument(
     "suite",
-    choices=["all", "quick", "ui", "agent", "recovery", "stress", "live", "replay"],
+    choices=["all", "quick", "engineering", "ui", "agent", "recovery", "stress", "live", "replay"],
     nargs="?",
     default="all",
 )
@@ -154,6 +154,12 @@ def main():
         parser.error("Use Node 22.19+ (22.x)")
     if not run("host-build", ["npm", "--prefix", "host", "run", "build"]):
         return
+    if args.suite in ("all", "engineering"):
+        run("engineering-oracle", [sys.executable, "evals/engineering/oracle.py"])
+        run("engineering-comparison", [sys.executable, "evals/engineering/test_compare.py"])
+        run("engineering-sandbox", ["node","--test","evals/engineering/sandbox.test.mjs"],tap=True)
+        if args.suite == "engineering":
+            tests("host","pi-runner coding-change-sets")
     if args.suite in ("all", "quick"):
         for folder, commands in [
             ("host", ["typecheck", "lint", "syntax"]),

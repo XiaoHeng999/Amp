@@ -1,0 +1,3 @@
+{"rounds":5,"plans":false,"statements":1,"bytes":371,"digest":"c8b0822801279050","medianMs":0.309}
+{"rounds":200,"plans":false,"statements":1,"bytes":14605,"digest":"f5b0e6bb844a3af6","medianMs":1.953}
+{"rounds":50,"plans":true,"statements":2,"bytes":19439,"digest":"50e99b4fd282157b","medianMs":1.651}

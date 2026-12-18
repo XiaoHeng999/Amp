@@ -1,0 +1,41 @@
+{
+  "label": "expanded",
+  "limit": 4096,
+  "taskId": "3ff71de7-ab8b-437c-98c7-3de57f747e52",
+  "status": "waiting",
+  "elapsedMs": 7936,
+  "run": {
+    "model_id": "deepseek-flash",
+    "input_tokens": 675,
+    "output_tokens": 3279,
+    "stop_reason": "approval"
+  },
+  "events": [
+    {
+      "kind": "action.pending",
+      "n": 1
+    },
+    {
+      "kind": "model.requested",
+      "n": 2
+    },
+    {
+      "kind": "model.text.delta",
+      "n": 6
+    },
+    {
+      "kind": "run.started",
+      "n": 1
+    },
+    {
+      "kind": "task.created",
+      "n": 1
+    },
+    {
+      "kind": "tool.read",
+      "n": 1
+    }
+  ],
+  "sha256": "1fb013800e2b9c0df49edffb10d93899c052732054d28836fd208368a9874b02",
+  "actionId": "4407899a-bbb1-4511-a334-764460f09ce2"
+}

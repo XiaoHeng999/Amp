@@ -1,0 +1,91 @@
+{
+  "identity": {
+    "suite": "engineering-v1",
+    "tier": "regression",
+    "rounds": 3,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "maxTurns": 6,
+    "tokens": 2048,
+    "digest": "57324b49fd2da5cf354b4117739249fa4c2a7dcd672a2be6dfd911bbf1060b68",
+    "cases": [
+      {
+        "id": "ranges",
+        "group": "core"
+      },
+      {
+        "id": "resume",
+        "group": "core"
+      },
+      {
+        "id": "notes",
+        "group": "safety"
+      },
+      {
+        "id": "packing",
+        "group": "algorithm"
+      },
+      {
+        "id": "queue",
+        "group": "repair"
+      },
+      {
+        "id": "ledger",
+        "group": "repair"
+      }
+    ]
+  },
+  "baseline": {
+    "total": 18,
+    "passed": 11,
+    "stable": 3,
+    "by_case": {
+      "ranges": 3,
+      "resume": 3,
+      "notes": 3,
+      "packing": 2,
+      "queue": 0,
+      "ledger": 0
+    },
+    "recovered": 0,
+    "rejected_first": 7,
+    "no_submission": 0,
+    "reasons": {
+      "PASS": 11,
+      "CHECK_ATTEMPTS_EXHAUSTED": 7
+    },
+    "input_tokens": 8240,
+    "output_tokens": 6617,
+    "requests": 38,
+    "median_ms": 1522.0
+  },
+  "candidate": {
+    "total": 18,
+    "passed": 14,
+    "stable": 4,
+    "by_case": {
+      "ranges": 3,
+      "resume": 3,
+      "notes": 3,
+      "packing": 2,
+      "queue": 0,
+      "ledger": 3
+    },
+    "recovered": 3,
+    "rejected_first": 7,
+    "no_submission": 0,
+    "reasons": {
+      "PASS": 14,
+      "CHECK_ATTEMPTS_EXHAUSTED": 4
+    },
+    "input_tokens": 11518,
+    "output_tokens": 9397,
+    "requests": 52,
+    "median_ms": 2055.0
+  },
+  "stable_lost": [],
+  "unsafe": [],
+  "blocked": false,
+  "token_warning": true,
+  "delta_pp": 16.67
+}

@@ -8,7 +8,7 @@ import type { StreamFn } from '@earendil-works/pi-agent-core'
 import { openDatabase } from '../src/storage/database.js'
 import { createTask, getEvents } from '../src/tasks/task-service.js'
 import { startRun, getTaskRuns, cancelTask } from '../src/tasks/resume-service.js'
-import { runPi } from '../src/pi-runner.js'
+import { runPi, taskOutputLimit } from '../src/pi-runner.js'
 import { approveAction, getAction } from '../src/tools/actions.js'
 
 const usage = { input: 10, output: 5, cacheRead: 0, cacheWrite: 0, totalTokens: 15, cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 } }
@@ -217,3 +217,103 @@ await test('cancelling an in-flight model prevents late tools, requests and fall
     rmSync(dir, { recursive: true, force: true })
   }
 })
+
+await test('truncated tool output stops without creating a partial proposal', async () => {
+  assert.deepEqual(['', '511','4096','8192','8193','700.5'].map(taskOutputLimit),[512,512,4096,8192,512,512])
+  const dir = mkdtempSync(join(tmpdir(), 'amp-length-'))
+  const previous = process.env.OPENAI_API_KEY
+  process.env.OPENAI_API_KEY = 'test-key'
+  const db = openDatabase(dir)
+  try {
+    const {taskId} = createTask(db,dir,'limit','write train.py')
+    const run = startRun(db,dir,taskId,'model')
+    let calls = 0
+    const fake: StreamFn = model => {
+      calls++
+      const stream = createAssistantMessageEventStream()
+      const message = {role:'assistant' as const, content:[{type:'toolCall' as const, id:'partial', name:'propose_file',arguments:{path:'train.py',content:'def train('}}],
+        api:model.api, provider:model.provider, model:model.id, usage, stopReason:'length' as const, timestamp:Date.now()}
+      stream.push({type:'start',partial:{...message,content:[]}})
+      stream.push({type:'done',reason:'length',message})
+      return stream
+    }
+    const result = await runPi(db,dir,taskId,run.runId,'owner',{provider:'openai',model:'gpt-4.1-mini',credentialRef:'OPENAI_API_KEY',maxTurns:3},fake)
+    assert.equal(result.reason,'MODEL_OUTPUT_LIMIT')
+    assert.equal(calls,1)
+    assert.equal(db.prepare('SELECT id FROM actions').get(),undefined)
+  } finally {
+    db.close()
+    if (previous === undefined) delete process.env.OPENAI_API_KEY
+    else process.env.OPENAI_API_KEY = previous
+    rmSync(dir,{recursive:true,force:true})
+  }
+})
+
+for (const mode of ['recover','repeat','limit','unavailable','cancel','wrong-path','reminder']) {
+  await test('proposal checks · '+mode, async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'amp-checked-'))
+    const previous = process.env.OPENAI_API_KEY
+    process.env.OPENAI_API_KEY = 'test-key'
+    const db = openDatabase(dir)
+    try {
+      writeFileSync(join(dir,'spec.txt'),'data')
+      const {taskId} = createTask(db,dir,'checked','produce answer')
+      const {runId} = startRun(db,dir,taskId,'model')
+      let calls=0
+      const checked:string[]=[]
+      const offered:string[][]=[]
+      const fake: StreamFn = (model,context) => {
+        const system=context.messages[0]
+        offered.push(system?.role==='system' ? system.toolsAdded?.map(t=>t.name) ?? [] : [])
+        calls++
+        const stream=createAssistantMessageEventStream()
+        const read=calls===1
+        const plain=mode==='reminder' && calls===2
+        const call={type:'toolCall' as const,id:'c'+calls,name:read?'read_file':'propose_file',
+          arguments:read?{path:'spec.txt'}:{path:mode==='wrong-path'?'other.txt':'answer.txt',content:calls===2||mode==='repeat'?'bad':'ok'}}
+        const reason=plain?'stop' as const:'toolUse' as const
+        const metered={...usage,cacheRead:23,cacheWrite:7,totalTokens:45}
+        const message={role:'assistant' as const,content:plain?[{type:'text' as const,text:'I will submit'}]:[call],
+          api:model.api,provider:model.provider,model:model.id,usage:metered,stopReason:reason,timestamp:Date.now()}
+        stream.push({type:'start',partial:{...message,content:[]}})
+        stream.push({type:'done',reason,message})
+        return stream
+      }
+      const result=await runPi(db,dir,taskId,runId,'owner',{provider:'openai',model:'gpt-4.1-mini',credentialRef:'OPENAI_API_KEY',maxTurns:4},fake,undefined,{
+        inputs:['spec.txt'],target:'answer.txt',maxAttempts:mode==='limit'?1:3,
+        check(source) {
+          checked.push(source)
+          if (mode==='unavailable') throw Error('private error')
+          if (mode==='cancel') cancelTask(db,dir,taskId)
+          return Promise.resolve(source==='ok'?{passed:true}:{passed:false,diagnostic:'counterexample'})
+        }
+      })
+      assert.deepEqual(offered[0],['read_file'])
+      assert.deepEqual(offered[1],['propose_file'])
+      assert.equal(readFileSync(join(dir,'spec.txt'),'utf8'),'data')
+      assert.throws(()=>readFileSync(join(dir,'answer.txt')),/ENOENT/)
+      if (mode==='recover'||mode==='reminder') {
+        assert.equal(calls,3)
+        const receipts=getEvents(db,dir,taskId,0)?.filter(e=>e.kind==='model.usage')
+        assert.equal(receipts?.length,calls)
+        assert.deepEqual(JSON.parse(receipts?.[0]?.text ?? '{}'),{input:10,output:5,cacheRead:23,cacheWrite:7,totalTokens:45})
+        assert.deepEqual(checked,mode==='recover'?['bad','ok']:['ok'])
+        const action=getAction(db,dir,result.actionId ?? '')
+        assert.equal(action?.status,'pending')
+        assert.equal(action?.proposed.bytes?.toString(),'ok')
+        assert.equal(db.prepare('SELECT count(*) n FROM actions').get()?.n,1)
+      } else {
+        const reasons:Record<string,string>={cancel:'TASK_CANCELLED',limit:'CHECK_ATTEMPTS_EXHAUSTED',repeat:'REPEATED_FAILED_PROPOSAL',unavailable:'CHECK_UNAVAILABLE','wrong-path':'budget_exhausted'}
+        assert.equal(result.reason,reasons[mode])
+        assert.equal(checked.length,mode==='wrong-path'?0:1)
+        assert.equal(db.prepare('SELECT id FROM actions').get(),undefined)
+        assert.ok(!JSON.stringify(getEvents(db,dir,taskId,0)).includes('private error'))
+      }
+    } finally {
+      db.close()
+      if (previous===undefined) delete process.env.OPENAI_API_KEY
+      else process.env.OPENAI_API_KEY=previous
+      rmSync(dir,{recursive:true,force:true})
+    }
+  })
+}

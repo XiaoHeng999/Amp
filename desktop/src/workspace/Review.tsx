@@ -7,17 +7,22 @@ import type { Mode } from '../../shared/workspace-view'
 
 export const Timeline = memo(function Timeline({ events }: {events: TaskEvent[]}) {
   const [raw, show] = useState(false)
+  const [count, setCount] = useState(50)
   const rows: TaskEvent[] = []
-  for (const event of events) {
+  for (let i = events.length - 1; i >= 0; i--) {
+    const event = events[i]
+    if (!event) continue
     const last = rows.at(-1)
-    if (last && event.kind === 'model.text.delta' && last.kind === event.kind) last.text += event.text
+    if (last && event.kind === 'model.text.delta' && last.kind === event.kind) { last.text = event.text + last.text; last.seq = event.seq }
+    else if (rows.length === count) break
     else rows.push({...event})
   }
   const latest = events.at(-1)
   return <section className="card stack">
     <h2><Icon name="history" />执行记录</h2>
     {latest && <small>最新事件 #{latest.seq}：{eventTitle(latest)}</small>}
-    <ol className="feed">{rows.map(event => <li key={event.seq}>{eventTitle(event)}</li>)}</ol>
+    {rows.at(-1)?.seq !== events[0]?.seq && <button onClick={() => setCount(n => n + 50)}>加载更早记录</button>}
+    <ol className="feed">{rows.reverse().map(event => <li key={event.seq}>{eventTitle(event)}</li>)}</ol>
     <details onToggle={e => show(e.currentTarget.open)}><summary>原始事件 · {events.length}</summary>{raw && <pre>{events.map(e => '#' + e.seq + ' ' + e.kind + ' ' + e.text).join('\n')}</pre>}</details>
   </section>
 })

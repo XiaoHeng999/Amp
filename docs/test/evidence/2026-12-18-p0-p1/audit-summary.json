@@ -1,0 +1,92 @@
+{
+  "desktop-all": {
+    "vulnerabilities": {
+      "info": 0,
+      "low": 0,
+      "moderate": 13,
+      "high": 1,
+      "critical": 1,
+      "total": 15
+    },
+    "dependencies": {
+      "prod": 6,
+      "dev": 592,
+      "optional": 73,
+      "peer": 13,
+      "peerOptional": 0,
+      "total": 597
+    }
+  },
+  "desktop-prod": {
+    "vulnerabilities": {
+      "info": 0,
+      "low": 0,
+      "moderate": 0,
+      "high": 0,
+      "critical": 0,
+      "total": 0
+    },
+    "dependencies": {
+      "prod": 6,
+      "dev": 592,
+      "optional": 73,
+      "peer": 13,
+      "peerOptional": 0,
+      "total": 597
+    }
+  },
+  "host-all": {
+    "vulnerabilities": {
+      "info": 0,
+      "low": 0,
+      "moderate": 0,
+      "high": 0,
+      "critical": 0,
+      "total": 0
+    },
+    "dependencies": {
+      "prod": 88,
+      "dev": 94,
+      "optional": 0,
+      "peer": 0,
+      "peerOptional": 0,
+      "total": 181
+    }
+  },
+  "host-prod": {
+    "vulnerabilities": {
+      "info": 0,
+      "low": 0,
+      "moderate": 0,
+      "high": 0,
+      "critical": 0,
+      "total": 0
+    },
+    "dependencies": {
+      "prod": 88,
+      "dev": 94,
+      "optional": 0,
+      "peer": 0,
+      "peerOptional": 0,
+      "total": 181
+    }
+  },
+  "dry-audit": {
+    "vulnerabilities": {
+      "info": 0,
+      "low": 0,
+      "moderate": 13,
+      "high": 1,
+      "critical": 1,
+      "total": 15
+    },
+    "dependencies": {
+      "prod": 6,
+      "dev": 592,
+      "optional": 73,
+      "peer": 13,
+      "peerOptional": 0,
+      "total": 597
+    }
+  }
+}

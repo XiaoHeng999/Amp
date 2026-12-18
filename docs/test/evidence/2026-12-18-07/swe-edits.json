@@ -1,0 +1,129 @@
+{
+  "model": "deepseek-flash",
+  "guided": true,
+  "rows": [
+    {
+      "id": "pallets__flask-5014",
+      "entry": "src/flask/blueprints.py",
+      "passed": true,
+      "attempts": [
+        {
+          "hash": "d7ecb0d3faffe00df106e3cb13bb8aa0e328de2a2a72a50e2a52d0d1551aba33",
+          "passed": true
+        }
+      ],
+      "requests": 2,
+      "usage": [
+        {
+          "input": 339,
+          "output": 38,
+          "cacheRead": 128,
+          "cacheWrite": 0,
+          "totalTokens": 505
+        },
+        {
+          "input": 1217,
+          "output": 144,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 1361
+        }
+      ],
+      "elapsedMs": 3560
+    },
+    {
+      "id": "sympy__sympy-19637",
+      "entry": "sympy/core/sympify.py",
+      "passed": true,
+      "attempts": [
+        {
+          "hash": "63eca128575523debed1373da28052370f634e81e22d7cc528ecd465e83c124b",
+          "passed": true
+        }
+      ],
+      "requests": 2,
+      "usage": [
+        {
+          "input": 211,
+          "output": 38,
+          "cacheRead": 256,
+          "cacheWrite": 0,
+          "totalTokens": 505
+        },
+        {
+          "input": 1128,
+          "output": 130,
+          "cacheRead": 384,
+          "cacheWrite": 0,
+          "totalTokens": 1642
+        }
+      ],
+      "elapsedMs": 2983
+    },
+    {
+      "id": "sympy__sympy-23262",
+      "entry": "sympy/utilities/lambdify.py",
+      "passed": true,
+      "attempts": [
+        {
+          "hash": "b48ece8b8ab3b3c48089a0175273fa1336e57bade44c2d8c1726475874efc36a",
+          "passed": true
+        }
+      ],
+      "requests": 3,
+      "usage": [
+        {
+          "input": 211,
+          "output": 38,
+          "cacheRead": 256,
+          "cacheWrite": 0,
+          "totalTokens": 505
+        },
+        {
+          "input": 918,
+          "output": 38,
+          "cacheRead": 384,
+          "cacheWrite": 0,
+          "totalTokens": 1340
+        },
+        {
+          "input": 206,
+          "output": 145,
+          "cacheRead": 1152,
+          "cacheWrite": 0,
+          "totalTokens": 1503
+        }
+      ],
+      "elapsedMs": 3701
+    },
+    {
+      "id": "sympy__sympy-24562",
+      "entry": "sympy/core/numbers.py",
+      "passed": true,
+      "attempts": [
+        {
+          "hash": "ab794ac1d6de82210230bfb250d0b1b4ab279f207d52e529a1e686d48db1a2a5",
+          "passed": true
+        }
+      ],
+      "requests": 2,
+      "usage": [
+        {
+          "input": 211,
+          "output": 38,
+          "cacheRead": 256,
+          "cacheWrite": 0,
+          "totalTokens": 505
+        },
+        {
+          "input": 967,
+          "output": 256,
+          "cacheRead": 384,
+          "cacheWrite": 0,
+          "totalTokens": 1607
+        }
+      ],
+      "elapsedMs": 2098
+    }
+  ]
+}

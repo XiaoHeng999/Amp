@@ -72,6 +72,7 @@ try {
   await page.getByText('变更集 ' + report.changeSetId, { exact: false }).click()
   await page.getByText('报告 ID：' + report.id).waitFor()
   assert.equal(await page.getByLabel('失败摘要').innerText(), 'FAIL sample')
+  await page.getByText('查看代码变更').click()
   await page.locator('pre').filter({ hasText: '+new' }).waitFor()
   console.log('08.07', taskId, report.id)
   // Capture the OS handoff without launching an external editor.

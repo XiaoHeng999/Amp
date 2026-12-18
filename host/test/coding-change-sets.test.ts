@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { openDatabase } from '../src/storage/database.js'
 import { createTask } from '../src/tasks/task-service.js'
-import { startRun } from '../src/tasks/resume-service.js'
+import { startRun, recoverInterruptedRuns } from '../src/tasks/resume-service.js'
 import { approveCodingChangeSet, createCodingChangeSet, executeCodingChangeSet, getCodingChangeSet, listCodingTestReports, runCodingProjectTests } from '../src/domains/coding/coding-change-sets.js'
 
 await test('08.04 one change set retains original and proposed bytes for two files', () => {
@@ -84,4 +84,27 @@ await test('15.E05 bounded output, timeout and cancellation of a real child tree
   assert.equal((await running).error?.message,'CANCELLED')
   await delay(450)
   assert.equal(existsSync(join(dir,'late')),false)
+})
+
+await test('project timeout is bounded and interrupted tests are never replayed as questions', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'amp-timeout-'))
+  const db = openDatabase(dir)
+  try {
+    const {taskId}=createTask(db,dir,'timeout','train')
+    const {runId}=startRun(db,dir,taskId,'fixture')
+    const set=createCodingChangeSet(db,dir,runId,[{target:'train.py',proposed:Buffer.from('test')}])
+    approveCodingChangeSet(db,dir,set.id,'owner')
+    executeCodingChangeSet(db,dir,set.id)
+    const command={command:process.execPath,args:['-e','setTimeout(()=>{},5000)']}
+    await assert.rejects(runCodingProjectTests(db,dir,set.id,{...command,timeoutMs:600001}),/INVALID_TEST_TIMEOUT/)
+    const report=await runCodingProjectTests(db,dir,set.id,{...command,timeoutMs:300})
+    assert.equal(report.exitCode,null)
+    assert.deepEqual(report.failures,['TIMEOUT'])
+    const second=createTask(db,dir,'interrupted','other test')
+    startRun(db,dir,second.taskId,'fixture')
+    db.prepare("UPDATE steps SET checkpoint='testing' WHERE task_id=?").run(second.taskId)
+    recoverInterruptedRuns(db)
+    assert.equal(db.prepare('SELECT status FROM tasks WHERE id=?').get(second.taskId)?.status,'failed')
+    assert.equal(db.prepare('SELECT id FROM questions').get(),undefined)
+  } finally {db.close();rmSync(dir,{recursive:true,force:true})}
 })

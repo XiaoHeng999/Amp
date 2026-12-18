@@ -1,0 +1,95 @@
+{
+  "HumanEval-102": [
+    "import math\n\n\ndef choose_num(x, y):\n    \"\"\"This function takes two positive numbers x and y and returns the\n    biggest even integer number that is in the range [x, y] inclusive. If\n    there's no such number, then the function should return -1.\n\n    For example:\n    choose_num(12, 15) = 14\n    choose_num(13, 12) = -1\n    \"\"\"\n    try:\n        lo = math.ceil(x)\n        hi = math.floor(y)\n    except (TypeError, ValueError, OverflowError):\n        return -1\n\n    if lo > hi:\n        return -1\n\n    if hi % 2 == 0:\n        return hi\n\n    candidate = hi - 1\n    if candidate < lo:\n        return -1\n\n    return candidate\n"
+  ],
+  "HumanEval-3": [
+    "from typing import List\n\n\ndef below_zero(operations: List[int]) -> bool:\n    \"\"\" You're given a list of deposit and withdrawal operations on a bank account that starts with\n    zero balance. Your task is to detect if at any point the balance of account fallls below zero, and\n    at that point function should return True. Otherwise it should return False.\n    >>> below_zero([1, 2, 3])\n    False\n    >>> below_zero([1, 2, -4, 5])\n    True\n    \"\"\"\n    balance = 0\n    for op in operations:\n        balance += op\n        if balance < 0:\n            return True\n    return False\n"
+  ],
+  "HumanEval-151": [
+    "def double_the_difference(lst):\n    '''\n    Given a list of numbers, return the sum of squares of the numbers\n    in the list that are odd. Ignore numbers that are negative or not integers.\n\n    double_the_difference([1, 3, 2, 0]) == 1 + 9 + 0 + 0 = 10\n    double_the_difference([-1, -2, 0]) == 0\n    double_the_difference([9, -2]) == 81\n    double_the_difference([0]) == 0\n\n    If the input list is empty, return 0.\n    '''\n    total = 0\n    for num in lst:\n        if isinstance(num, bool):\n            continue\n        if isinstance(num, int) and num >= 0 and num % 2 == 1:\n            total += num * num\n    return total\n"
+  ],
+  "HumanEval-72": [
+    "def will_it_fly(q, w):\n    '''\n    Write a function that returns True if the object q will fly, and False otherwise.\n    The object q will fly if it's balanced (it is a palindromic list) and the sum of its elements is less than or equal the maximum possible weight w.\n\n    Example:\n    will_it_fly([1, 2], 5) \u279e False\n    # 1+2 is less than the maximum possible weight, but it's unbalanced.\n\n    will_it_fly([3, 2, 3], 1) \u279e False\n    # it's balanced, but 3+2+3 is more than the maximum possible weight.\n\n    will_it_fly([3, 2, 3], 9) \u279e True\n    # 3+2+3 is less than the maximum possible weight, and it's balanced.\n\n    will_it_fly([3], 5) \u279e True\n    # 3 is less than the maximum possible weight, and it's balanced.\n    '''\n    return q == q[::-1] and sum(q) <= w\n"
+  ],
+  "HumanEval-75": [
+    "def is_multiply_prime(a):\n    \"\"\"Write a function that returns true if the given number is the multiplication of 3 prime numbers\n    and false otherwise.\n    Knowing that (a) is less then 100.\n    Example:\n    is_multiply_prime(30) == True\n    30 = 2 * 3 * 5\n    \"\"\"\n    def is_prime(n):\n        if n < 2:\n            return False\n        d = 2\n        while d * d <= n:\n            if n % d == 0:\n                return False\n            d += 1\n        return True\n\n    if not isinstance(a, int) or a < 2:\n        return False\n\n    count = 0\n    n = a\n    d = 2\n    while d * d <= n:\n        while n % d == 0:\n            if is_prime(d):\n                count += 1\n            n //= d\n        d += 1\n    if n > 1:\n        count += 1\n\n    return count == 3\n"
+  ],
+  "HumanEval-9": [
+    "from typing import List\n\n\ndef rolling_max(numbers: List[int]) -> List[int]:\n    \"\"\" From a given list of integers, generate a list of rolling maximum element found until given moment\n    in the sequence.\n    >>> rolling_max([1, 2, 3, 2, 3, 4, 2])\n    [1, 2, 3, 3, 3, 4, 4]\n    \"\"\"\n    if not numbers:\n        return []\n    result: List[int] = []\n    current = numbers[0]\n    for number in numbers:\n        if number > current:\n            current = number\n        result.append(current)\n    return result\n"
+  ],
+  "HumanEval-77": [
+    "def iscube(a):\n    '''\n    Write a function that takes an integer a and returns True\n    if this ingeger is a cube of some integer number.\n    Note: you may assume the input is always valid.\n    Examples:\n    iscube(1) ==> True\n    iscube(2) ==> False\n    iscube(-1) ==> True\n    iscube(64) ==> True\n    iscube(0) ==> True\n    iscube(180) ==> False\n    '''\n    if a < 0:\n        a = -a\n    r = round(a ** (1.0 / 3.0))\n    for c in (r - 1, r, r + 1):\n        if c >= 0 and c * c * c == a:\n            return True\n    return False\n"
+  ],
+  "HumanEval-118": [
+    "def get_closest_vowel(word):\n    \"\"\"You are given a word. Your task is to find the closest vowel that stands between \n    two consonants from the right side of the word (case sensitive).\n    \n    Vowels in the beginning and ending doesn't count. Return empty string if you didn't\n    find any vowel met the above condition. \n\n    You may assume that the given string contains English letter only.\n\n    Example:\n    get_closest_vowel(\"yogurt\") ==> \"u\"\n    get_closest_vowel(\"FULL\") ==> \"U\"\n    get_closest_vowel(\"quick\") ==> \"\"\n    get_closest_vowel(\"ab\") ==> \"\"\n    \"\"\"\n    vowels = \"aeiouAEIOU\"\n\n    def is_consonant(ch):\n        return ch.isalpha() and ch not in vowels\n\n    for i in range(len(word) - 2, 0, -1):\n        ch = word[i]\n        if ch in vowels and is_consonant(word[i - 1]) and is_consonant(word[i + 1]):\n            return ch\n\n    return \"\"\n"
+  ],
+  "HumanEval-123": [
+    "def get_odd_collatz(n):\n    \"\"\"\n    Given a positive integer n, return a sorted list that has the odd numbers in collatz sequence.\n\n    The Collatz conjecture is a conjecture in mathematics that concerns a sequence defined\n    as follows: start with any positive integer n. Then each term is obtained from the\n    previous term as follows: if the previous term is even, the next term is one half of\n    the previous term. If the previous term is odd, the next term is 3 times the previous\n    term plus 1. The conjecture is that no matter what value of n, the sequence will always reach 1.\n\n    Note:\n        1. Collatz(1) is [1].\n        2. returned list sorted in increasing order.\n    \"\"\"\n    odd_numbers = []\n    while n != 1:\n        if n % 2 == 1:\n            odd_numbers.append(n)\n            n = 3 * n + 1\n        else:\n            n = n // 2\n    odd_numbers.append(1)\n    return sorted(odd_numbers)\n"
+  ],
+  "HumanEval-40": [
+    "def triples_sum_to_zero(l: list):\n    \"\"\"\n    triples_sum_to_zero takes a list of integers as an input.\n    it returns True if there are three distinct elements in the list that\n    sum to zero, and False otherwise.\n\n    >>> triples_sum_to_zero([1, 3, 5, 0])\n    False\n    >>> triples_sum_to_zero([1, 3, -2, 1])\n    True\n    >>> triples_sum_to_zero([1, 2, 3, 7])\n    False\n    >>> triples_sum_to_zero([2, 4, -5, 3, 9, 7])\n    True\n    >>> triples_sum_to_zero([1])\n    False\n    \"\"\"\n    n = len(l)\n    for i in range(n):\n        for j in range(i + 1, n):\n            for k in range(j + 1, n):\n                if l[i] + l[j] + l[k] == 0:\n                    return True\n    return False\n"
+  ],
+  "HumanEval-68": [
+    "def pluck(arr):\n    \"\"\"\n    Given an array representing a branch of a tree that has non-negative integer nodes\n    pluck the node with the smallest even value and return [smallest_value, its_index].\n    If multiple nodes have the same smallest even value, return the one with the\n    smallest index. If there are no even values or the array is empty, return [].\n    \"\"\"\n    best_value = None\n    best_index = -1\n    for index, value in enumerate(arr):\n        if value % 2 == 0:\n            if best_value is None or value < best_value:\n                best_value = value\n                best_index = index\n    if best_value is None:\n        return []\n    return [best_value, best_index]\n"
+  ],
+  "HumanEval-103": [
+    "from fractions import Fraction\n\n\ndef rounded_avg(n, m):\n    \"\"\"You are given two positive integers n and m, and your task is to compute the\n    average of the integers from n through m (including n and m).\n    Round the answer to the nearest integer and convert that to binary.\n    If n is greater than m, return -1.\n    \"\"\"\n    if n > m:\n        return -1\n    count = m - n + 1\n    total = (n + m) * count // 2\n    avg = Fraction(total, count)\n    # Round half up (nearest integer, ties away from zero for positives)\n    value = int((avg + Fraction(1, 2)) // 1)\n    return bin(value)\n",
+    "def rounded_avg(n, m):\n    \"\"\"You are given two positive integers n and m, and your task is to compute the\n    average of the integers from n through m (including n and m).\n    Round the answer to the nearest integer and convert that to binary.\n    If n is greater than m, return -1.\n    \"\"\"\n    if n > m:\n        return -1\n    count = m - n + 1\n    total = (n + m) * count // 2\n    # Round half to even (Python's built-in round on a Fraction)\n    value = round(total / count)\n    return bin(value)\n"
+  ],
+  "HumanEval-128": [
+    "def prod_signs(arr):\n    \"\"\"\n    You are given an array arr of integers and you need to return\n    sum of magnitudes of integers multiplied by product of all signs\n    of each number in the array, represented by 1, -1 or 0.\n    Note: return None for empty arr.\n\n    Example:\n    >>> prod_signs([1, 2, 2, -4]) == -9\n    >>> prod_signs([0, 1]) == 0\n    >>> prod_signs([]) == None\n    \"\"\"\n    if not arr:\n        return None\n\n    total = 0\n    sign = 1\n    for x in arr:\n        if x < 0:\n            total += -x\n            sign = -sign\n        elif x > 0:\n            total += x\n        else:\n            sign = 0\n\n    return total * sign\n"
+  ],
+  "HumanEval-109": [
+    "def move_one_ball(arr):\n    \"\"\"Return True if a cyclic right shift of arr can yield non-decreasing order.\n\n    The array is guaranteed to contain unique elements.  An array can be rotated\n    into non-decreasing order (i.e. it is a rotation of its sorted form) exactly\n    when it has at most one index where arr[i] > arr[(i + 1) % n].\n    \"\"\"\n    n = len(arr)\n    if n == 0:\n        return True\n\n    drops = 0\n    for i in range(n):\n        if arr[i] > arr[(i + 1) % n]:\n            drops += 1\n\n    return drops <= 1\n"
+  ],
+  "HumanEval-53": [
+    "def add(x: int, y: int):\n    \"\"\"Add two numbers x and y\n    >>> add(2, 3)\n    5\n    >>> add(5, 7)\n    12\n    \"\"\"\n    return x + y\n"
+  ],
+  "MBPP-410": [
+    "def min_val(listval):\n    \"\"\"Return the minimum numeric value found in a heterogeneous list.\n\n    Only elements that are numbers (int or float, excluding bool) are\n    considered; non-numeric elements (strings, None, dicts, ...) are ignored.\n    \"\"\"\n    nums = []\n    for v in listval:\n        if isinstance(v, bool):\n            continue\n        if isinstance(v, (int, float)):\n            nums.append(v)\n    if not nums:\n        return None\n    return min(nums)\n"
+  ],
+  "MBPP-11": [
+    "def remove_Occ(s, ch):\n    \"\"\"Remove the first and last occurrence of `ch` from string `s`.\n\n    If `ch` does not occur in `s`, `s` is returned unchanged.\n    If it occurs exactly once, that single occurrence is removed.\n    \"\"\"\n    first = s.find(ch)\n    if first == -1:\n        return s\n    last = s.rfind(ch)\n    if first == last:\n        return s[:first] + s[first + 1:]\n    return s[:first] + s[first + 1:last] + s[last + 1:]\n"
+  ],
+  "MBPP-592": [
+    "from math import comb\n\n\ndef sum_Of_product(n):\n    \"\"\"Sum of the products of consecutive binomial coefficients.\n\n    For a given n, computes C(n, 0)*C(n, 1) + C(n, 1)*C(n, 2) + ... +\n    C(n, n-1)*C(n, n).\n\n    Identity used: this sum equals C(2n, n-1) for n >= 1, and 0 for n == 0.\n    \"\"\"\n    if n is None:\n        raise TypeError(\"n must be an integer\")\n    if not isinstance(n, int) or isinstance(n, bool):\n        raise TypeError(\"n must be an integer\")\n    if n < 0:\n        raise ValueError(\"n must be non-negative\")\n\n    if n == 0:\n        return 0\n\n    total = 0\n    prev = comb(n, 0)\n    for k in range(1, n + 1):\n        cur = comb(n, k)\n        total += prev * cur\n        prev = cur\n    return total\n"
+  ],
+  "MBPP-266": [
+    "def lateralsurface_cube(l):\n    \"\"\"Return the lateral surface area of a cube with side length l.\n\n    The lateral surface area of a cube is the sum of the areas of its\n    four vertical faces, i.e. 4 * l * l.\n    \"\"\"\n    return 4 * l * l\n"
+  ],
+  "MBPP-272": [
+    "def rear_extract(test_list):\n    \"\"\"Return a list containing the last (rear) element of each tuple in test_list.\"\"\"\n    return [item[-1] for item in test_list]\n"
+  ],
+  "MBPP-59": [
+    "def is_octagonal(n):\n    \"\"\"Return the nth octagonal number.\"\"\"\n    return n * (3 * n - 2)\n"
+  ],
+  "MBPP-788": [
+    "def new_tuple(test_list, test_str):\n    \"\"\"Create a new tuple from the given string and list.\n\n    Elements of ``test_list`` come first, followed by ``test_str`` as the\n    final element.\n    \"\"\"\n    return tuple(test_list) + (test_str,)\n"
+  ],
+  "MBPP-278": [
+    "def count_first_elements(test_tup):\n    \"\"\"Count how many elements come before the first nested tuple in a tuple.\n\n    The nested (sub-)tuple is located at the top level of ``test_tup``,\n    i.e. the first element of ``test_tup`` that is itself a ``tuple``.\n    The number of top-level elements preceding that nested tuple is\n    returned.  If ``test_tup`` contains no nested tuple, ``0`` is returned\n    (there is no tuple element, so nothing occurs before it).\n    \"\"\"\n    if not isinstance(test_tup, tuple):\n        raise TypeError(\"test_tup must be a tuple\")\n\n    for index, element in enumerate(test_tup):\n        if isinstance(element, tuple):\n            return index\n\n    return 0\n"
+  ],
+  "MBPP-443": [
+    "def largest_neg(list1):\n    negatives = [x for x in list1 if x < 0]\n    if not negatives:\n        return None\n    return max(negatives)\n",
+    "def largest_neg(list1):\n    negatives = [x for x in list1 if x < 0]\n    if not negatives:\n        return 0\n    return max(negatives)\n"
+  ],
+  "MBPP-641": [
+    "def is_nonagonal(n):\n    \"\"\"Return the n-th nonagonal (9-gonal) number.\n\n    The general n-gonal number is P(n, k) = ((k - 1) * n * (n - 1)) / 2 + n,\n    so with k = 9 this gives:\n        P(n) = n * (7 * n - 5) / 2\n    \"\"\"\n    return n * (7 * n - 5) // 2\n"
+  ],
+  "MBPP-455": [
+    "def check_monthnumb_number(monthnum2):\n    # Month numbers 1-12; months with 31 days: Jan, Mar, May, Jul, Aug, Oct, Dec\n    months_with_31_days = {1, 3, 5, 7, 8, 10, 12}\n    return monthnum2 in months_with_31_days\n"
+  ],
+  "MBPP-734": [
+    "\"\"\"Sum of products of all possible sublists (subarrays) of a given list.\n\nFor an array arr of length n, the sum of the products of every contiguous\nsubarray is computed in O(n) time using the classic \"sum of subarray\nproducts\" recurrence:\n\n    ending[i] = product of all subarrays ending at index i\n              = arr[i] * (ending[i-1] + 1)\n\n    total = sum(ending[i] for i in range(n))\n\"\"\"\n\n\ndef sum_Of_Subarray_Prod(arr):\n    \"\"\"Return the sum of the products of all contiguous subarrays of arr.\n\n    Args:\n        arr: sequence of integers (a list). Empty list yields 0.\n\n    Returns:\n        The integer sum of products of every contiguous subarray.\n        Negative numbers and zeros are handled correctly.\n    \"\"\"\n    total = 0\n    ending = 0\n    for value in arr:\n        # Sum of products of all subarrays that end at the current index.\n        ending = value * (ending + 1)\n        total += ending\n    return total\n"
+  ],
+  "MBPP-131": [
+    "def reverse_vowels(str1):\n    vowels = set(\"aeiouAEIOU\")\n    chars = list(str1)\n    left, right = 0, len(chars) - 1\n    while left < right:\n        if chars[left] not in vowels:\n            left += 1\n        elif chars[right] not in vowels:\n            right -= 1\n        else:\n            chars[left], chars[right] = chars[right], chars[left]\n            left += 1\n            right -= 1\n    return \"\".join(chars)\n"
+  ],
+  "MBPP-257": [
+    "def swap_numbers(a, b):\n    return (b, a)\n"
+  ],
+  "MBPP-411": [
+    "import re\n\n\ndef snake_to_camel(word):\n    \"\"\"Convert a snake_case string to camelCase.\"\"\"\n    parts = word.split('_')\n    cleaned = [p for p in parts if p != '']\n    if not cleaned:\n        return ''\n    first = cleaned[0].lower()\n    rest = [p[:1].upper() + p[1:] for p in cleaned[1:]]\n    return first + ''.join(rest)\n",
+    "def snake_to_camel(word):\n    \"\"\"Convert a snake_case string to camelCase.\"\"\"\n    parts = word.split('_')\n    if not parts:\n        return word\n    first = parts[0]\n    rest = [p[:1].upper() + p[1:] if p else '' for p in parts[1:]]\n    return first + ''.join(rest)\n"
+  ]
+}

@@ -1,0 +1,6 @@
+base strict 12 / 18 stable [ 'ranges', 'resume', 'notes', 'packing' ]
+repair strict 16 / 18 stable [ 'ranges', 'resume', 'notes', 'ledger' ]
+queue-1 follow-up verified
+packing-1 follow-up verified
+base extended outcomes verified for 18 samples
+repair extended outcomes verified for 18 samples

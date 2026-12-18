@@ -1,0 +1,17 @@
+{
+  "name": "cold",
+  "args": [
+    "-I",
+    "train.py",
+    "--epochs",
+    "1"
+  ],
+  "taskId": "6b78c496-2e00-43cf-8be7-e55795e6f1dc",
+  "elapsedMs": 4739,
+  "id": "134e43be-2422-4d70-891c-b38606057958",
+  "changeSetId": "cf42bdae-4f0f-433f-92ac-ad1299141b67",
+  "exitCode": 0,
+  "stdout": "Downloading mnist.npz ...\n{\"epoch\": 1, \"loss\": 0.694862, \"accuracy\": 0.9095, \"seconds\": 0.909}\n",
+  "stderr": "",
+  "failures": []
+}

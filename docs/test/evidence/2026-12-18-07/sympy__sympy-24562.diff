@@ -1,0 +1,11 @@
+--- a/sympy/core/numbers.py
++++ b/sympy/core/numbers.py
+@@ -1640,6 +1640,8 @@
+             q = int(q)
+ 
+         # p and q are now ints
++
++        # p and q are now ints
+         if q == 0:
+             if p == 0:
+                 if _errdict["divide"]:

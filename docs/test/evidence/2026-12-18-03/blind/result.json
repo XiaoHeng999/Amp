@@ -1,0 +1,1 @@
+{"first":[{"epoch":1,"loss":0.692068,"accuracy":0.9435,"seconds":2.117},{"holdout_samples":46000,"holdout_loss":0.201271,"holdout_accuracy":0.952261}],"resume":"WeightsUnpickler error: Unsupported global: GLOBAL numpy._core.multiarray._reconstruct"}

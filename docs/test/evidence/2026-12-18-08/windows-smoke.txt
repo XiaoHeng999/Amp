@@ -1,0 +1,114 @@
+
+> amp-desktop@0.1.0 pack:win
+> npm run build && npm run stage:host && electron-builder --win --x64 --dir -c.electronDist=node_modules/electron/dist
+
+
+> amp-desktop@0.1.0 build
+> npm run typecheck && vite build && tsc -p tsconfig.electron.json
+
+
+> amp-desktop@0.1.0 typecheck
+> tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.electron.json && tsc -p tsconfig.tools.json
+
+[36mvite v8.4.4 [32mbuilding client environment for production...[36m[39m
+transforming...
+✓ 502 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                      0.39 kB │ gzip:   0.26 kB
+dist/assets/index-BFp0fZwK.css      20.96 kB │ gzip:   5.51 kB
+dist/assets/Highlight-CNp-h_uf.js  162.33 kB │ gzip:  48.22 kB
+dist/assets/index-C_el8BIo.js      395.31 kB │ gzip: 127.16 kB
+
+[32m✓ built in 169ms[39m
+
+> amp-desktop@0.1.0 stage:host
+> npm --prefix ../host run build && tsc -p tsconfig.electron.json && node dist-electron/scripts/stage-host.js
+
+
+> amp-host@0.1.0 build
+> tsc -p tsconfig.json
+
+npm warn deprecated node-domexception@1.0.0: Use your platform's native DOMException instead
+
+added 87 packages, and audited 88 packages in 26s
+
+5 packages are looking for funding
+  run `npm fund` for details
+
+found 0 vulnerabilities
+  • electron-builder  version=26.18.0 os=10.0.26100
+  • loaded configuration  file=package.json ("build" field)
+  • description is missed in the package.json  appPackageFile=D:\AMP\desktop\package.json
+  • author is missed in the package.json  appPackageFile=D:\AMP\desktop\package.json
+  • skipped dependencies rebuild  reason=npmRebuild is set to false
+  • packaging       platform=win32 arch=x64 electron=45.7.0 appOutDir=release\win-unpacked
+  • using custom unpacked Electron distribution  electronDist=node_modules\electron\dist
+  • copying unpacked Electron  source=D:\AMP\desktop\node_modules\electron\dist destination=D:\AMP\desktop\release\win-unpacked
+  • searching for node modules  pm=npm searchDir=D:\AMP\desktop
+  • duplicate dependency references  dependencies=["react@18.3.1","loose-envify@1.4.0","loose-envify@1.4.0"]
+  • updating asar integrity executable resource  executablePath=release\win-unpacked\Amp.exe
+  • executable resource editing and code signing skipped — signAndEditExecutable is false. To skip only code signing while keeping icon and metadata applied, use signExecutable: false instead.  exe=release\win-unpacked\Amp.exe
+
+> amp-desktop@0.1.0 smoke:desktop
+> set "AMP_TEST_WORKSPACE_PARENT=D:\AMP" && tsc -p tsconfig.electron.json && node scripts/smoke-desktop.mjs
+
+D:\AMP\evals\reports\win32-1797574451696
+package
+Package acceptance passed: D:\AMP\evals\reports\win32-1797574451696\package.json
+task
+(node:14924) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+Task smoke passed: D:\AMP\evals\reports\win32-1797574451696\task.json
+workbench
+(node:8036) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+Workbench acceptance passed: D:\AMP\evals\reports\win32-1797574451696\workbench.json
+fault
+(node:33204) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+Workbench acceptance passed: D:\AMP\evals\reports\win32-1797574451696\fault.json
+workbench-cases
+Workbench cases passed: D:\AMP\evals\reports\win32-1797574451696\workbench-cases.json
+layout
+theme
+chat-ui
+(node:31188) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+light {
+  text: 16.438192973486537,
+  button: 7.75604999912475,
+  focus: 6.960381866694517,
+  overflow: 0
+}
+dark {
+  text: 15.030237563095373,
+  button: 9.720636779859596,
+  focus: 10.031674580580285,
+  overflow: 0
+}
+PASS history paging, search, archives, draft selection, text import, Markdown and clipboard
+workspace-ui
+(node:2604) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS 20 scoped reads, two simultaneous approvals, one write and no replay on reload
+task-navigation
+PASS blank validation and cancellation
+PASS search, task isolation, A-B-A-B draft recovery D:\AMP\项目 A 空格-qqwuSO D:\AMP\项目 A 空格-3T0I0W
+interactions
+{"errors":[],"sizes":[{"width":1366,"overflow":0,"barOverflow":0,"mainOverflow":0,"clipped":[]},{"width":900,"overflow":0,"barOverflow":0,"mainOverflow":0,"clipped":[]},{"width":640,"overflow":0,"barOverflow":0,"mainOverflow":0,"clipped":[]},{"width":420,"overflow":0,"barOverflow":0,"mainOverflow":0,"clipped":[]},{"width":360,"overflow":0,"barOverflow":0,"mainOverflow":0,"clipped":[]}],"passed":true,"doubleClickCount":1,"beforeStart":"待开始","immediateStartCount":1,"rawError":false,"draftSurvived":true,"offlineHint":true}
+training
+(node:22728) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+{
+  passed: true,
+  elapsedMs: 46,
+  sizes: [
+    { width: 1366, overflow: 0, tableRight: 997 },
+    { width: 700, overflow: 0, tableRight: 647 }
+  ],
+  events: 1004,
+  initialRows: 50,
+  expandedRows: 100
+}
+

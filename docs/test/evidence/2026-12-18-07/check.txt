@@ -1,0 +1,14 @@
+1..209
+# tests 209
+# suites 0
+# pass 207
+# fail 0
+# cancelled 0
+# skipped 2
+# todo 0
+# duration_ms 4304.02652
+
+> amp-host@0.1.0 syntax
+> node ../scripts/check-syntax.mjs dist eslint.config.mjs ../scripts/check-syntax.mjs
+
+Syntax checked 143 JavaScript files

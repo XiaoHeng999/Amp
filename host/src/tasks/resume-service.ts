@@ -165,14 +165,14 @@ export function failRun(db: DatabaseSync, workspace: string, runId: string, reas
 }
 
 export function recoverInterruptedRuns(db: DatabaseSync): void {
-  const rows = db.prepare(`SELECT r.id, r.reason, t.workspace, t.goal,t.id AS task_id FROM runs r
+  const rows = db.prepare(`SELECT r.id, r.reason, s.checkpoint, t.workspace, t.goal,t.id AS task_id FROM runs r
     JOIN steps s ON s.id = r.step_id JOIN tasks t ON t.id = s.task_id
     WHERE r.status = 'running' AND t.status = 'running' ORDER BY r.rowid`).all()
   for (const row of rows) {
     const runId = String(row.id)
     const workspace = String(row.workspace)
     if (typeof row.reason === 'string' && row.reason.startsWith('approval:')) continue
-    if (db.prepare('SELECT 1 FROM plan_work WHERE task_id=?').get(String(row.task_id))) {
+    if (row.checkpoint === 'testing' || db.prepare('SELECT 1 FROM plan_work WHERE task_id=?').get(String(row.task_id))) {
       failRun(db,workspace,runId,'INTERRUPTED_RESULT_UNKNOWN')
       continue
     }

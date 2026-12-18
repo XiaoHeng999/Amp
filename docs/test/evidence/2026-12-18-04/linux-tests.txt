@@ -1,0 +1,9 @@
+ok 134 - 05.10 real Pi reads a sample and proposes exact bytes for approval # SKIP Set AMP_REAL_MODEL_PROVIDER, AMP_REAL_MODEL_ID, and its provider API key
+ok 203 - Windows bound edit, screenshot, cancellation, lost focus and protected input # SKIP
+# tests 203
+# pass 201
+# fail 0
+# cancelled 0
+# skipped 2
+# duration_ms 4368.860488
+Syntax checked 141 JavaScript files

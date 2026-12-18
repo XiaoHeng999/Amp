@@ -1,0 +1,54 @@
+Synced 253 files, changed 2
+
+> amp-desktop@0.1.0 pack:win
+> npm --prefix ../host run build && node ../scripts/boundary08.mjs
+
+
+> amp-host@0.1.0 build
+> tsc -p tsconfig.json
+
+{
+  "clean": [
+    "API v2"
+  ],
+  "noisy": [
+    "API v2"
+  ],
+  "questions": [
+    {
+      "question": "标题是什么？",
+      "reused": true
+    },
+    {
+      "question": "确认删除旧版本吗？",
+      "reused": false
+    },
+    {
+      "question": "是否可以移除旧版本？",
+      "reused": false
+    },
+    {
+      "question": "是否可以清空草稿？",
+      "reused": false
+    }
+  ],
+  "actions": 0
+}
+(node:19592) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> amp-desktop@0.1.0 smoke:desktop
+> set "AMP_TEST_WINDOWS_CUA=1" && node --test --test-reporter=spec ../host/dist/test/windows-cua.test.js
+
+(node:21688) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ Windows bound edit, screenshot, cancellation, lost focus and protected input (5494.2995ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5575.6328
+

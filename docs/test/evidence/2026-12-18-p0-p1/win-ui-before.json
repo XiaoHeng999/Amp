@@ -1,0 +1,46 @@
+{
+  "errors": [],
+  "sizes": [
+    {
+      "width": 1366,
+      "overflow": 0,
+      "barOverflow": 0,
+      "mainOverflow": 0,
+      "clipped": []
+    },
+    {
+      "width": 900,
+      "overflow": 0,
+      "barOverflow": 0,
+      "mainOverflow": 0,
+      "clipped": []
+    },
+    {
+      "width": 640,
+      "overflow": 0,
+      "barOverflow": 0,
+      "mainOverflow": 0,
+      "clipped": []
+    },
+    {
+      "width": 420,
+      "overflow": 0,
+      "barOverflow": 0,
+      "mainOverflow": 0,
+      "clipped": []
+    },
+    {
+      "width": 360,
+      "overflow": 0,
+      "barOverflow": 0,
+      "mainOverflow": 0,
+      "clipped": []
+    }
+  ],
+  "passed": true,
+  "doubleClickCount": 1,
+  "beforeStart": "待开始",
+  "rawError": true,
+  "draftSurvived": true,
+  "offlineHint": true
+}

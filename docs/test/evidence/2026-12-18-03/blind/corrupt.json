@@ -1,0 +1,17 @@
+{
+  "name": "corrupt",
+  "args": [
+    "-I",
+    "train.py",
+    "--epochs",
+    "3"
+  ],
+  "taskId": "95a87ea7-de45-42ad-9a2c-6aa806154e3b",
+  "elapsedMs": 5224,
+  "id": "87444f30-725b-40d8-968d-8e2417f362c8",
+  "changeSetId": "33e5139d-22d2-4c1f-89aa-31c6f0dbd344",
+  "exitCode": 0,
+  "stdout": "Existing mnist.npz failed SHA256 check, re-downloading.\nDownloading mnist.npz ...\n{\"epoch\": 1, \"loss\": 0.692958, \"accuracy\": 0.891, \"seconds\": 0.596}\n{\"epoch\": 2, \"loss\": 0.132836, \"accuracy\": 0.947, \"seconds\": 0.205}\n{\"epoch\": 3, \"loss\": 0.07534, \"accuracy\": 0.964, \"seconds\": 0.213}\n{\"holdout_samples\": 46000, \"holdout_loss\": 0.114375, \"holdout_accuracy\": 0.966478}\n",
+  "stderr": "",
+  "failures": []
+}

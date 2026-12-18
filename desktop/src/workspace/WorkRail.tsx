@@ -13,6 +13,7 @@ export function WorkRail({items,workspace,refresh,available,reply,collapsed}:{
   collapsed:boolean;reply:Reply;items:WorkItem[];workspace:string;refresh:()=>void;available:boolean
 }) {
   const [chosen,choose]=useState('')
+  const guides=useRef(new Map<string,string>()).current
   const [attention,filter]=useState(false)
   const pending=items.filter(i=>i.blocked || i.status==='waiting' || i.status==='failed')
   const visible=attention && pending.length?pending:items
@@ -31,18 +32,23 @@ export function WorkRail({items,workspace,refresh,available,reply,collapsed}:{
         {item.blocked && item.status==='ready'?<small>等待前置</small>:<Badge status={item.status}/>}
       </button>)}
     </div>
-    <Run reply={reply} key={current.taskId} item={current} workspace={workspace} refresh={refresh} available={available}/>
+    <Run guides={guides} reply={reply} key={current.taskId} item={current} workspace={workspace} refresh={refresh} available={available}/>
   </aside>
 }
 
 type Reply=(questionId:string,answer:string)=>Promise<boolean>
-function Run({item,workspace,refresh,available,reply}:{reply:Reply;item:WorkItem;workspace:string;refresh:()=>void;available:boolean}) {
+function Run({item,workspace,refresh,available,reply,guides}:{guides:Map<string,string>;reply:Reply;item:WorkItem;workspace:string;refresh:()=>void;available:boolean}) {
   const links=useLinks()
   const [revision,revise]=useState('')
   const [version,show]=useState('')
   const drafts=useRef<Drafts>(new Map()).current
   const taskId=item.taskId
-  const [guide,setGuide]=useState('')
+  const [guide,showGuide]=useState(()=>guides.get(taskId) ?? '')
+  function setGuide(text:string) {
+    if (text) guides.set(taskId,text)
+    else guides.delete(taskId)
+    showGuide(text)
+  }
   const [saving,save]=useState(false)
   const [notice,warn]=useState('')
   const receipt=useRef<{text:string;id:string}|null>(null)
@@ -52,7 +58,8 @@ function Run({item,workspace,refresh,available,reply}:{reply:Reply;item:WorkItem
       if(receipt.current?.text!==guide) receipt.current={text:guide,id:crypto.randomUUID()}
       await window.amp.conversation(workspace,{version:1,command:'work.guide',requestId:receipt.current.id,taskId,text:guide})
       receipt.current=null
-      setGuide('');refresh()
+      if (guides.get(taskId)===guide) setGuide('')
+      refresh()
     } catch {warn('未确认采纳，已保留输入。请核对当前执行状态。')}
     finally {save(false)}
   }

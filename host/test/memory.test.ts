@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { openDatabase } from '../src/storage/database.js'
 import { createTask } from '../src/tasks/task-service.js'
-import { saveMemory, getMemory, listMemories, deleteMemory } from '../src/tasks/memory.js'
+import { saveMemory, getMemory, listMemories, deleteMemory, memoryLines } from '../src/tasks/memory.js'
 import { startRun } from '../src/tasks/resume-service.js'
 import { buildModelContext } from '../src/tasks/model-context.js'
 
@@ -78,4 +78,20 @@ await test('16.12 recall prioritizes the current task, matches Chinese and Engli
   assert.doesNotMatch(bounded,/大大/)
   assert.ok(Buffer.byteLength(bounded.split('工作区记忆：')[1] ?? '')<=4096)
   assert.equal(listMemories(db,root).length,19)
+})
+
+await test('16.14 API recall matches whole identifiers in content and source goals',t=>{
+  const root=mkdtempSync(join(tmpdir(),'amp-identifier-'))
+  const db=openDatabase(root)
+  t.after(()=>{db.close();rmSync(root,{recursive:true,force:true})})
+  const current=createTask(db,root,'current','API')
+  const source=createTask(db,root,'source','偏好')
+  const related=createTask(db,root,'related','配置Api接口')
+  const unrelated=createTask(db,root,'unrelated','Rapid transit')
+  saveMemory(db,root,source.taskId,'API v2')
+  saveMemory(db,root,related.taskId,'接口说明')
+  saveMemory(db,root,unrelated.taskId,'线路图')
+  for(let i=0;i<8;i++) saveMemory(db,root,source.taskId,'rapid transit '+i)
+  const lines=memoryLines(db,root,current.taskId,'api')
+  assert.deepEqual(lines.map(line=>line.split('：').at(-1)),['接口说明','API v2'])
 })

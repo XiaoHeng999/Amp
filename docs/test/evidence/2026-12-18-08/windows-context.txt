@@ -1,0 +1,38 @@
+Synced 253 files, changed 2
+
+> amp-desktop@0.1.0 pack:win
+> node ../host/scripts/bench-context.mjs
+
+{"rounds":5,"plans":false,"statements":1,"bytes":371,"digest":"c8b0822801279050","medianMs":0.647}
+{"rounds":200,"plans":false,"statements":1,"bytes":14605,"digest":"f5b0e6bb844a3af6","medianMs":2.668}
+{"rounds":50,"plans":true,"statements":2,"bytes":19439,"digest":"50e99b4fd282157b","medianMs":2.293}
+(node:15220) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> amp-desktop@0.1.0 smoke:desktop
+> node ../scripts/results08.mjs
+
+ok 23 - 08.23 two scene versions produce their own render results
+ok 24 - 08.22 controlled material edit survives reopening a Blender copy
+ok 129 - 16.14 API recall matches whole identifiers in content and source goals
+ok 158 - 16.13 only reuse the immediate exact clarification, never another workspace or an approval
+win32-1797574451696 {
+  "platform": "win32",
+  "executablePath": "D:\\AMP\\desktop\\release\\win-unpacked\\Amp.exe",
+  "passed": [
+    "package",
+    "task",
+    "workbench",
+    "fault",
+    "workbench-cases",
+    "layout",
+    "theme",
+    "chat-ui",
+    "workspace-ui",
+    "task-navigation",
+    "interactions",
+    "training"
+  ],
+  "complete": true
+}
+

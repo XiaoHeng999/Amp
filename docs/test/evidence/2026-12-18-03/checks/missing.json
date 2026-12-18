@@ -1,0 +1,20 @@
+{
+  "name": "missing",
+  "args": [
+    "-I",
+    "train.py",
+    "--epochs",
+    "3",
+    "--resume"
+  ],
+  "taskId": "aa620130-1125-4fcc-b347-a5277dce0f65",
+  "elapsedMs": 2272,
+  "id": "950c0a8a-7563-452f-a29d-e5c8ee89123f",
+  "changeSetId": "0797e8a1-c1ea-4d6a-9515-12169ec7f9ee",
+  "exitCode": 1,
+  "stdout": "",
+  "stderr": "--resume given but missing/checkpoint.pt does not exist.\n",
+  "failures": [
+    "--resume given but missing/checkpoint.pt does not exist."
+  ]
+}

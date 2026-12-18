@@ -1,0 +1,6 @@
+#!/bin/bash
+set -eu
+d=$1
+testfile=$(awk '/^\+\+\+ b\// {print substr($2,3);exit}' "$d/tests.patch")
+shift
+timeout 100 bwrap --unshare-all --die-with-parent --clearenv --ro-bind /usr /usr --symlink usr/lib /lib --symlink usr/lib64 /lib64 --symlink usr/bin /bin --dev /dev --proc /proc --tmpfs /tmp --ro-bind "$PWD/venv" /env --ro-bind "$PWD/$d/src0" /repo --chdir /repo --setenv PYTHONPATH /repo/src:/repo --setenv HOME /tmp --setenv PATH /env/bin:/usr/bin --setenv PYTHONDONTWRITEBYTECODE 1 --setenv PYTEST_DISABLE_PLUGIN_AUTOLOAD 1 /env/bin/python -m pytest -p no:cacheprovider -c /dev/null -v --tb=short "$testfile" "$@"

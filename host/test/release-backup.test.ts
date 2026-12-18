@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
@@ -38,8 +39,8 @@ await test('release CLI backs up and restores separate directories', () => {
     const { taskId } = createTask(db, source, 'request', 'cli task')
     db.close()
     const cli = new URL('../src/release-cli.js', import.meta.url)
-    execFileSync(process.execPath, [cli.pathname, 'backup', source, join(dir, 'backup')])
-    execFileSync(process.execPath, [cli.pathname, 'restore', join(dir, 'backup'), join(dir, 'restored')])
+    execFileSync(process.execPath, [fileURLToPath(cli), 'backup', source, join(dir, 'backup')])
+    execFileSync(process.execPath, [fileURLToPath(cli), 'restore', join(dir, 'backup'), join(dir, 'restored')])
     const restored = openDatabase(join(dir, 'restored'))
     assert.equal(restored.prepare('SELECT goal FROM tasks WHERE id = ?').get(taskId)?.goal, 'cli task')
     restored.close()

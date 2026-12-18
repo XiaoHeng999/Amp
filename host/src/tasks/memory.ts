@@ -36,15 +36,21 @@ export function memoryLines(db:DatabaseSync,workspace:string,taskId:string,goal:
     if (isWordLike && segment.length>=2 && !generic.has(segment)) terms.add(segment)
     if (terms.size===32) break
   }
+  // Only ASCII identifiers become GLOB patterns. Chinese text may border them directly.
+  const patterns=[...terms].map(term=>/^[a-z0-9_]+$/.test(term)
+    ? '*[^a-z0-9_]'+term+'[^a-z0-9_]*' : term)
   const candidates=db.prepare(`WITH ranked AS (
     SELECT m.id,m.content,m.source_task_id,m.rowid AS seq,m.source_task_id=? AS own,
       (SELECT count(*) FROM json_each(?) term
-        WHERE instr(lower(m.content),term.value)>0 OR instr(lower(t.goal),term.value)>0) AS score
+        WHERE CASE WHEN substr(term.value,1,1)='*'
+          THEN (' ' || lower(m.content) || ' ' || lower(t.goal) || ' ') GLOB term.value
+          ELSE instr(lower(m.content),term.value)>0 OR instr(lower(t.goal),term.value)>0
+        END) AS score
     FROM memories m JOIN tasks t ON t.id=m.source_task_id AND t.workspace=m.workspace
     WHERE m.workspace=? AND m.deleted_at IS NULL AND length(CAST(m.content AS BLOB))<=4096
   )
   SELECT * FROM ranked WHERE own OR score>0 ORDER BY own DESC,score DESC,seq DESC`)
-    .iterate(taskId,JSON.stringify([...terms]),workspace)
+    .iterate(taskId,JSON.stringify(patterns),workspace)
   const seen=new Set<string>()
   const lines:string[]=[]
   let remaining=4096

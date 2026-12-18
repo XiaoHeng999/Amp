@@ -1,0 +1,32 @@
+{
+  "HumanEval-163": [
+    "def generate_integers(a, b):\n    \"\"\"\n    Given two positive integers a and b, return the even digits between a\n    and b, in ascending order.\n\n    For example:\n    generate_integers(2, 8) => [2, 4, 6, 8]\n    generate_integers(8, 2) => [2, 4, 6, 8]\n    generate_integers(10, 14) => []\n    \"\"\"\n    lo, hi = min(a, b), max(a, b)\n    return [d for d in range(lo, hi + 1) if d % 2 == 0 and 0 <= d <= 9]\n"
+  ],
+  "HumanEval-28": [
+    "from typing import List\n\n\ndef concatenate(strings: List[str]) -> str:\n    \"\"\" Concatenate list of strings into a single string\n    >>> concatenate([])\n    ''\n    >>> concatenate(['a', 'b', 'c'])\n    'abc'\n    \"\"\"\n    return ''.join(strings)\n"
+  ],
+  "HumanEval-6": [
+    "from typing import List\n\n\ndef parse_nested_parens(paren_string: str) -> List[int]:\n    \"\"\"Input to this function is a string represented multiple groups for nested parentheses separated by spaces.\n    For each of the group, output the deepest level of nesting of parentheses.\n    E.g. (()()) has maximum two levels of nesting while ((())) has three.\n\n    >>> parse_nested_parens('(()()) ((())) () ((())()())')\n    [2, 3, 1, 3]\n    \"\"\"\n    result = []\n    current = 0\n    deepest = 0\n    for ch in paren_string:\n        if ch == \"(\":\n            current += 1\n            if current > deepest:\n                deepest = current\n        elif ch == \")\":\n            current -= 1\n        elif ch == \" \":\n            result.append(deepest)\n            current = 0\n            deepest = 0\n    if paren_string and paren_string[-1] != \" \":\n        result.append(deepest)\n    return result\n"
+  ],
+  "HumanEval-70": [
+    "def strange_sort_list(lst):\n    '''\n    Given list of integers, return list in strange order.\n    Strange sorting, is when you start with the minimum value,\n    then maximum of the remaining integers, then minimum and so on.\n\n    Examples:\n    strange_sort_list([1, 2, 3, 4]) == [1, 4, 2, 3]\n    strange_sort_list([5, 5, 5, 5]) == [5, 5, 5, 5]\n    strange_sort_list([]) == []\n    '''\n    a = sorted(lst)\n    res = []\n    left, right = 0, len(a) - 1\n    while left <= right:\n        res.append(a[left])\n        left += 1\n        if left <= right:\n            res.append(a[right])\n            right -= 1\n    return res\n"
+  ],
+  "HumanEval-62": [
+    "def derivative(xs: list):\n    \"\"\" xs represent coefficients of a polynomial.\n    xs[0] + xs[1] * x + xs[2] * x^2 + ....\n     Return derivative of this polynomial in the same form.\n    >>> derivative([3, 1, 2, 4, 5])\n    [1, 4, 12, 20]\n    >>> derivative([1, 2, 3])\n    [2, 6]\n    \"\"\"\n    return [i * xs[i] for i in range(1, len(xs))]\n"
+  ],
+  "MBPP-625": [
+    "def swap_List(newList):\n    if len(newList) < 2:\n        return list(newList)\n    result = list(newList)\n    result[0], result[-1] = result[-1], result[0]\n    return result\n"
+  ],
+  "MBPP-103": [
+    "def eulerian_num(n, m):\n    \"\"\"Return the Eulerian number <n, m>.\n\n    The Eulerian number counts the number of permutations of the numbers\n    1 to n having exactly m ascents.\n    \"\"\"\n    if n < 0 or m < 0 or m >= max(n, 1):\n        return 0\n\n    # A(n, m) = (n - m) * A(n - 1, m - 1) + (m + 1) * A(n - 1, m)\n    # Row 0: A(0, 0) = 1\n    row = [1]\n    for i in range(1, n + 1):\n        new_row = [0] * (i + 1)\n        for j in range(i):\n            value = 0\n            if j - 1 >= 0:\n                value += (i - j) * row[j - 1]\n            if j < len(row):\n                value += (j + 1) * row[j]\n            new_row[j] = value\n        row = new_row\n    return row[m]\n"
+  ],
+  "MBPP-18": [
+    "def remove_dirty_chars(string, second_string):\n    dirty = set(second_string)\n    return \"\".join(ch for ch in string if ch not in dirty)\n"
+  ],
+  "MBPP-757": [
+    "from collections import Counter\n\n\ndef count_reverse_pairs(test_list):\n    \"\"\"Count pairs (i < j) of strings where test_list[i] == test_list[j][::-1].\n\n    If a string is its own reverse (e.g. \"aba\"), the pair is counted only for\n    distinct indices, i.e. C(count, 2).\n    \"\"\"\n    counts = Counter(test_list)\n    pairs = 0\n    counted = set()\n\n    for word, count in counts.items():\n        if word in counted:\n            continue\n        rev = word[::-1]\n        if rev == word:\n            pairs += count * (count - 1) // 2\n        else:\n            pairs += count * counts.get(rev, 0)\n        counted.add(word)\n        counted.add(rev)\n\n    return pairs\n"
+  ],
+  "MBPP-267": [
+    "def square_Sum(n):\n    \"\"\"Return the sum of the squares of the first n odd natural numbers.\n\n    The first n odd natural numbers are 1, 3, 5, ..., 2n - 1, so the result is\n    the sum of (2k - 1)^2 for k = 1..n.\n\n    For n <= 0 there are no terms and the sum is 0.\n    \"\"\"\n    if n <= 0:\n        return 0\n    total = 0\n    for k in range(1, n + 1):\n        odd = 2 * k - 1\n        total += odd * odd\n    return total\n"
+  ]
+}

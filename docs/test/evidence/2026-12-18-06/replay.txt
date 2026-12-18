@@ -1,0 +1,4 @@
+Controls passed 10
+Replayed 10 first submissions
+Additional probe { passed: false, diagnostic: 'PYTHON_FAILURE' } 2004 ms
+Additional probe { passed: true, matched: 1 } 24 ms

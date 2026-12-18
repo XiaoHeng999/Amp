@@ -1,3 +1,4 @@
+import type { ProposalPolicy } from './proposal-check.js'
 import { workScope } from '../conversations/plans.js'
 import { projectPath } from '../conversations/project.js'
 import type { TaskSnapshot } from './task-service.js'
@@ -10,7 +11,7 @@ import type { ModelConfig } from '../config.js'
 import { selectModel } from './model-routing.js'
 
 export async function executeStart(db: DatabaseSync, workspace: string, task: TaskSnapshot, input: object,
-  actor: string | null, allowed: boolean, modelConfig: ModelConfig | undefined, modelCandidates: ModelConfig[]): Promise<object> {
+  actor: string | null, allowed: boolean, modelConfig: ModelConfig | undefined, modelCandidates: ModelConfig[], policy?: ProposalPolicy): Promise<object> {
   const scope=workScope(db,task.id)
   if (scope) {
     if (!allowed || !modelConfig || scope.blocked || task.status!=='ready') throw new Error('TASK_NOT_READY')
@@ -19,6 +20,7 @@ export async function executeStart(db: DatabaseSync, workspace: string, task: Ta
   const run = startRun(db, workspace, task.id, 'user_start')
   try {
     const fixture = /^fixture:write:([^:]+):([A-Za-z0-9+/]*={0,2})$/.exec(task.goal)
+    if (policy && (fixture || (!modelConfig && !modelCandidates.length))) throw new Error('CHECK_REQUIRES_MODEL')
     if (fixture) {
       if (!allowed) throw new Error('WORKSPACE_NOT_ALLOWED')
       const target = fixture[1]
@@ -37,7 +39,7 @@ export async function executeStart(db: DatabaseSync, workspace: string, task: Ta
       const selection = selectModel([...(modelConfig ? [modelConfig] : []), ...modelCandidates], requirements)
       if (!selection.model) throw new Error(selection.reason)
       const fallback = [modelConfig, ...modelCandidates].find(candidate => candidate && candidate !== selection.model && selectModel([candidate], requirements).model)
-      return { ...run, ...await runPi(db, workspace, run.taskId, run.runId, actor, selection.model, undefined, fallback) }
+      return { ...run, ...await runPi(db, workspace, run.taskId, run.runId, actor, selection.model, undefined, fallback, policy) }
     }
     const waiting = waitForQuestion(db, workspace, run.runId, fixedQuestion(task.goal))
     return { ...run, questionId: waiting.questionId }

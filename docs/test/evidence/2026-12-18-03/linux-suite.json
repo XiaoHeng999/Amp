@@ -1,0 +1,19 @@
+{
+  "platform": "linux",
+  "executablePath": "desktop/release/linux-unpacked/amp-desktop",
+  "passed": [
+    "package",
+    "task",
+    "workbench",
+    "fault",
+    "workbench-cases",
+    "layout",
+    "theme",
+    "chat-ui",
+    "workspace-ui",
+    "task-navigation",
+    "interactions",
+    "training"
+  ],
+  "complete": true
+}

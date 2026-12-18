@@ -1,0 +1,18 @@
+{
+  "name": "recovered",
+  "args": [
+    "-I",
+    "train.py",
+    "--epochs",
+    "10",
+    "--resume"
+  ],
+  "taskId": "5e57ad14-5632-4af7-9a02-d3c8831bdcf1",
+  "elapsedMs": 10983,
+  "id": "74429095-c986-4415-ac70-8fbb5c747733",
+  "changeSetId": "924dea2d-7281-4866-bd17-c4a84289869c",
+  "exitCode": 0,
+  "stdout": "Resumed from checkpoint at epoch 8\n{\"epoch\": 9, \"loss\": 0.013316, \"accuracy\": 0.9785, \"seconds\": 4.788}\n{\"epoch\": 10, \"loss\": 0.007569, \"accuracy\": 0.9745, \"seconds\": 4.146}\n",
+  "stderr": "",
+  "failures": []
+}

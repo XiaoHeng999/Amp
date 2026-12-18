@@ -16,8 +16,14 @@ export function runProcess(file:string,args:string[],options:Options):Promise<Re
     function stop(reason:string) {
       if (cleanup || !child.pid) return
       error=new Error(reason)
+      // Backpressure keeps a noisy writer from exiting before Windows taskkill can find its tree.
+      child.stdout.pause()
+      child.stderr.pause()
       cleanup=terminateTree(child.pid).then(ok=>{
-        if(!ok) {
+        if(ok) {
+          child.stdout.resume()
+          child.stderr.resume()
+        } else {
           child.kill('SIGKILL')
           child.stdout.destroy()
           child.stderr.destroy()

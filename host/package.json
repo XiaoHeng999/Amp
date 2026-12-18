@@ -14,7 +14,8 @@
     "lint": "eslint . --max-warnings=0",
     "typecheck": "tsc --noEmit",
     "syntax": "node ../scripts/check-syntax.mjs dist eslint.config.mjs ../scripts/check-syntax.mjs",
-    "check": "npm run typecheck && npm run lint && npm run test && npm run syntax"
+    "check": "npm run typecheck && npm run lint && npm run test && npm run syntax",
+    "window:input": "npm run build && node scripts/window-input.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.7.4",

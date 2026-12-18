@@ -1,4 +1,4 @@
-import { closeSync, constants, fsyncSync, lstatSync, openSync, readFileSync, realpathSync, writeSync } from 'node:fs'
+import { closeSync, constants, fstatSync, fsyncSync, ftruncateSync, lstatSync, openSync, readFileSync, realpathSync, writeSync } from 'node:fs'
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 
 export function isWithinRoot(root: string, path: string): boolean {
@@ -34,11 +34,19 @@ export function readWorkspaceFile(workspace: string, target: string): Buffer {
 
 export function writeWorkspaceFile(workspace: string, target: string, bytes: Buffer, wasMissing: boolean): void {
   const path = resolveWorkspaceTarget(workspace, target)
+  // Verify an existing file before truncation. Windows rejects O_TRUNC without O_CREAT.
+  const before = wasMissing ? undefined : lstatSync(path, { bigint: true })
+  if (before && !before.isFile()) throw new Error('INVALID_TARGET')
   const flags = wasMissing
     ? constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | constants.O_NOFOLLOW
-    : constants.O_WRONLY | constants.O_TRUNC | constants.O_NOFOLLOW
+    : constants.O_WRONLY | constants.O_NOFOLLOW
   const fd = openSync(path, flags, 0o600)
   try {
+    if (before) {
+      const opened = fstatSync(fd, { bigint: true })
+      if (!opened.isFile() || before.dev !== opened.dev || before.ino !== opened.ino) throw new Error('INVALID_TARGET')
+      ftruncateSync(fd, 0)
+    }
     let offset = 0
     while (offset < bytes.length) offset += writeSync(fd, bytes, offset, bytes.length - offset)
     fsyncSync(fd)

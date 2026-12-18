@@ -1,0 +1,33 @@
+{
+  "dir": "win32-1797565714558",
+  "suite": {
+    "platform": "win32",
+    "executablePath": "D:\\AMP\\desktop\\release\\win-unpacked\\Amp.exe",
+    "passed": [
+      "package",
+      "task",
+      "workbench",
+      "fault",
+      "workbench-cases",
+      "layout",
+      "theme",
+      "chat-ui",
+      "workspace-ui",
+      "task-navigation",
+      "interactions"
+    ],
+    "complete": true
+  },
+  "layout": {
+    "passed": true,
+    "zoom": [
+      1.25,
+      1.5
+    ],
+    "race": true
+  },
+  "samples": 6,
+  "minContrast": 6.455462932991011,
+  "minFocus": 6.960381866694517,
+  "evidence": 24
+}

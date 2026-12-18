@@ -1,0 +1,17 @@
+{
+  "name": "cpu",
+  "args": [
+    "-I",
+    "train.py",
+    "--epochs",
+    "3"
+  ],
+  "taskId": "4a18f4fd-beae-4cb4-9f4f-ae43cfb5bf32",
+  "elapsedMs": 15206,
+  "id": "4e894578-01cd-45a2-af8e-cc29333d07c5",
+  "changeSetId": "7e2fabfb-9ecc-45be-8563-81f90c81c2e7",
+  "exitCode": 0,
+  "stdout": "{\"epoch\": 1, \"loss\": 0.693729, \"accuracy\": 0.939, \"seconds\": 4.822}\n{\"epoch\": 2, \"loss\": 0.128158, \"accuracy\": 0.953, \"seconds\": 4.205}\n{\"epoch\": 3, \"loss\": 0.078158, \"accuracy\": 0.9705, \"seconds\": 4.161}\n",
+  "stderr": "",
+  "failures": []
+}

@@ -1,0 +1,28 @@
+{ available: true, version: '5.3.0' }
+{
+  name: 'Cube',
+  approval: false,
+  status: 'MATERIAL_ACTION_NOT_APPROVED',
+  unchanged: true
+}
+{
+  name: 'AbsentObject',
+  approval: true,
+  status: 'accepted',
+  unchanged: true
+}
+(node:31136) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ 08.20 Blender probe reports version or missing environment (34.1581ms)
+✔ 08.23 two scene versions produce their own render results (6219.6994ms)
+✖ 08.22 controlled material edit survives reopening a Blender copy (1916.9642ms)
+✔ 08.21 modifying a versioned scene copy preserves the source digest (8.4737ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 3
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 8258.8216
+

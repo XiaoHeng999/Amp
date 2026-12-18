@@ -14,7 +14,15 @@ const blank={goal:'',target:'',after:0}
 export function WorkPlan({turn,answer,disabled,submit,items,current}:{current:boolean;items:WorkItem[];turn:Turn;answer:string;disabled:boolean;submit:(fields:Pick<Submit,'steps'|'sources'|'launch'>,description:string)=>void}) {
   const [selected,choose]=useState<number[]>([])
   const assigned=items.filter(i=>i.planId===turn.id).map(i=>i.position)
-  const missing=turn.plan?.steps.some((s,i)=>selected.includes(i+1) && s.after && !selected.includes(s.after) && !assigned.includes(s.after))
+  const required=new Set(selected)
+  // Dependencies always point to an earlier step. Walk backwards to include the entire chain.
+  const steps=turn.plan?.steps ?? []
+  for (let i=steps.length-1;i>=0;i--) {
+    const after=steps[i]?.after
+    if (required.has(i+1) && after && !assigned.includes(after)) required.add(after)
+  }
+  const ordered=[...required].sort((a,b)=>a-b)
+  const missing=ordered.filter(position=>!selected.includes(position))
   const [edit,setEdit]=useState(false)
   const [rows,setRows]=useState(()=>{
     const items=turn.plan?.steps ?? suggestedSteps(answer)
@@ -39,11 +47,15 @@ export function WorkPlan({turn,answer,disabled,submit,items,current}:{current:bo
       <ol>{turn.plan.steps.map((s,i)=><li key={i}><label><input type="checkbox" aria-label={'选择步骤 '+(i+1)}
         disabled={assigned.includes(i+1)} checked={selected.includes(i+1)}
         onChange={e=>choose(e.target.checked?[...selected,i+1]:selected.filter(n=>n!==i+1))}/>{s.goal}</label> → {s.target}{s.after?' · 依赖 '+s.after:''}</li>)}</ol>
-      {missing && <small role="alert">请同时选择依赖的前置步骤。</small>}
+      {missing.length>0 && <div className="row">
+        <small role="alert">还需选择前置步骤 {missing.join('、')}。</small>
+        <button disabled={disabled} onClick={()=>choose(ordered)}>补选前置步骤</button>
+      </div>}
+      {selected.length>0 && <small>已选 {selected.length} 项。创建后仍需启动任务，每个文件单独审批。</small>}
       <div className="row">
         <button onClick={()=>setEdit(true)}>编辑新版本</button>
-        <button className="primary" disabled={disabled || !selected.length || missing || selected.some(i=>assigned.includes(i))}
-          onClick={()=>submit({launch:{planId:turn.id,positions:selected}},'创建执行任务 · 计划 V'+turn.plan?.version+' · 步骤 '+selected.join('、'))}>
+        <button className="primary" disabled={disabled || !selected.length || missing.length>0 || selected.some(i=>assigned.includes(i))}
+          onClick={()=>submit({launch:{planId:turn.id,positions:ordered}},'创建执行任务 · 计划 V'+turn.plan?.version+' · 步骤 '+ordered.join('、'))}>
           确认创建所选任务
         </button>
       </div>

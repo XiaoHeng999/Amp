@@ -1,0 +1,17 @@
+{
+  "name": "full",
+  "args": [
+    "-I",
+    "train.py",
+    "--epochs",
+    "3"
+  ],
+  "taskId": "05c4bfa9-4ffb-45aa-9359-e6a3a39d3cbc",
+  "elapsedMs": 4409,
+  "id": "4a5739e3-0131-415e-b6ef-9bae291daf33",
+  "changeSetId": "efaede7e-e68d-407f-8f1c-9e3bc74a8e62",
+  "exitCode": 0,
+  "stdout": "{\"epoch\": 1, \"loss\": 0.694862, \"accuracy\": 0.9095, \"seconds\": 0.855}\n{\"epoch\": 2, \"loss\": 0.128792, \"accuracy\": 0.938, \"seconds\": 0.489}\n{\"epoch\": 3, \"loss\": 0.081878, \"accuracy\": 0.942, \"seconds\": 0.486}\n",
+  "stderr": "",
+  "failures": []
+}

@@ -1,0 +1,10 @@
+train.py: OK
+{"epoch": 1, "loss": 0.725722, "accuracy": 0.7175, "seconds": 0.605}
+Resumed from checkpoint at epoch 1
+{"epoch": 2, "loss": 0.140252, "accuracy": 0.951, "seconds": 0.65}
+{"epoch": 3, "loss": 0.079727, "accuracy": 0.9585, "seconds": 0.285}
+train.py: OK
+{"epoch": 1, "loss": 0.725722, "accuracy": 0.7175, "seconds": 0.615}
+{"epoch": 2, "loss": 0.140252, "accuracy": 0.951, "seconds": 0.225}
+{"epoch": 3, "loss": 0.079727, "accuracy": 0.9585, "seconds": 0.222}
+max_abs_delta_resume_vs_full 0.0

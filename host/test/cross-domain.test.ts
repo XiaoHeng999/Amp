@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
-import { chromium } from 'playwright-core'
+import { launchTestBrowser } from './browser-fixture.js'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -14,15 +14,16 @@ import { approveCodingChangeSet, createCodingChangeSet, executeCodingChangeSet, 
 import { DomainCatalog, enableTaskPackages } from '../src/domains/domain-packages.js'
 import { ToolCatalog } from '../src/tools/catalog.js'
 
-await test('08.30 final Coding file traces to a Browser page in the same composed Task', async () => {
+await test('08.30 final Coding file traces to a Browser page in the same composed Task', async t => {
   const dir = mkdtempSync(join(tmpdir(), 'amp-cross-domain-'))
   const db = openDatabase(dir)
   const server = createServer((_request, response) => { response.end('<html><body><main>Requirement: use blue</main></body></html>') })
   await new Promise<void>(resolve => { server.listen(0, '127.0.0.1', resolve) })
   const address = server.address()
   if (!address || typeof address === 'string') throw new Error('Missing address')
-  const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', headless: true, args: ['--no-sandbox'] })
+  let browser
   try {
+    browser = await launchTestBrowser(t, server)
     const { taskId } = createTask(db, dir, 'cross-domain', 'read then code')
     const tools = new ToolCatalog()
     const domains = new DomainCatalog(tools)
@@ -40,5 +41,5 @@ await test('08.30 final Coding file traces to a Browser page in the same compose
     approveCodingChangeSet(db, dir, set.id, 'alice')
     executeCodingChangeSet(db, dir, set.id)
     assert.deepEqual(traceCodingFileSource(db, dir, set.id, 'result.txt'), source)
-  } finally { await browser.close(); await new Promise<void>(resolve => { server.close(() => resolve()) }); db.close(); rmSync(dir, { recursive: true, force: true }) }
+  } finally { await browser?.close(); db.close(); rmSync(dir, { recursive: true, force: true }) }
 })

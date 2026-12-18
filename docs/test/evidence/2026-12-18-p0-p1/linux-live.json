@@ -1,0 +1,65 @@
+{
+  "live": {
+    "exit": 0,
+    "checks": [],
+    "sha256": "00006319b9d8cf98e5becf89b3d8fd37e2459426d59a79e30d26b54f751aade5"
+  },
+  "workspace-live": {
+    "exit": 0,
+    "checks": [
+      "PASS DeepSeek read-only analysis, review, editable plan, scoped execution and reviewed write"
+    ],
+    "sha256": "6141a94e38424024120ad05106a03dac00fe435162eab8335e354fb1beddb353"
+  },
+  "queue-live": {
+    "exit": 0,
+    "checks": [
+      "PASS live queue, reorder, withdraw, edit, cancellation, explicit continuation",
+      "PASS verified dependency, single steering receipt and fresh approval required",
+      "PASS concurrent reply, killed Host retains pending question and approval and separates unknown from unstarted"
+    ],
+    "sha256": "ccc9540a21daa48709cf289b29e76dd6fd968ed35cd76460bc9ead55b9044e5f"
+  },
+  "restore-live": {
+    "exit": 0,
+    "checks": [
+      "PASS DeepSeek deliveries 2",
+      "PASS cancel, explicit deletion and rollback",
+      "PASS redo, manual edit protected, no extra calls"
+    ],
+    "sha256": "40bfd0b4013d1d98d8461aca87acc7e35092bb5b949b2e2b717d4a71bbf10aac"
+  },
+  "branch-live": {
+    "exit": 0,
+    "checks": [
+      "PASS branch edit, independent answers, candidate switching, rewind and zero writes",
+      "PASS confirmed failure followed by one explicit paid retry",
+      "PASS streaming interruption, preserved partial and one new continuation"
+    ],
+    "sha256": "6b08b3c9853e6cf40a04555983fa4c89afba6d3bdbe20e3545b7fae41a8aed93"
+  },
+  "conversation-live": {
+    "exit": 0,
+    "checks": [
+      "PASS duplicate receipt, serial chat, stream and isolation",
+      "PASS cross-project isolation",
+      "PASS IME, stop and next draft",
+      "PASS restart, partial preservation, no automatic retry, four answers and one interruption"
+    ],
+    "sha256": "7b15cb55383bb9e6b2c6f1810054ac4de7fc96ee004f19d6be79d412ae22d95a"
+  },
+  "reference-live": {
+    "exit": 0,
+    "checks": [
+      "PASS two approved reports, no charge before selection, one DeepSeek answer"
+    ],
+    "sha256": "cfe2420efaae23402b85dfde51d3f70590c4a0f497266cbef9a0da9c139fdcf9"
+  },
+  "work-reply-live": {
+    "exit": 0,
+    "checks": [
+      "PASS scoped model question, continuation, two approvals, permanent rejection, draft and partial completion"
+    ],
+    "sha256": "126c9653ccfc930a1713c2592c4284b35c30f985b831644a4e993d97bd07ac31"
+  }
+}

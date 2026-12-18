@@ -78,6 +78,11 @@ await test('16.13 only reuse the immediate exact clarification, never another wo
   assert.equal((await tool.execute('other',{question:'副标题是什么？'})).terminate,true)
   const consent=answered('consent','是否确认覆盖？')
   assert.equal((await piQuestionTool(db,dir,consent.runId).execute('again',{question:'是否确认覆盖？'})).terminate,true)
+  for(const [i,question] of ['是否可以移除旧版本？','是否可以清空草稿？','Should I remove the draft?','Clear the workspace?'].entries()){
+    const reply=answered('action-'+i,question)
+    const repeat=await piQuestionTool(db,dir,reply.runId).execute('repeat',{question})
+    assert.equal(repeat.terminate,true,question)
+  }
   const changed=answered('changed','标题是什么？')
   db.prepare('INSERT INTO work_guidance(request_id,task_id,body,applied_run) VALUES(?,?,?,?)')
     .run('revise',changed.taskId,'标题待定',changed.runId)

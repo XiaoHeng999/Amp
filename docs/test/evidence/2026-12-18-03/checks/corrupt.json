@@ -1,0 +1,19 @@
+{
+  "name": "corrupt",
+  "args": [
+    "-I",
+    "train.py",
+    "--epochs",
+    "3"
+  ],
+  "taskId": "2aa5c361-648a-4074-bbf0-fbdf4cb2c9db",
+  "elapsedMs": 1226,
+  "id": "a02d6ab4-1fa6-4799-bc9f-5e93f79f8475",
+  "changeSetId": "8c748ae9-a857-4b2c-955f-354a08bc4a11",
+  "exitCode": 1,
+  "stdout": "",
+  "stderr": "Local corrupt/mnist.npz failed SHA256 verification: expected 731c5ac602752760c8e48fbffcf8c3b850d9dc2a2aedcf2cc48468fc17b673d1, got 2f05d4b689d270cafb02285f35f44866f7dc8a2d368a3f9d1124373eeab31fb1\n",
+  "failures": [
+    "Local corrupt/mnist.npz failed SHA256 verification: expected 731c5ac602752760c8e48fbffcf8c3b850d9dc2a2aedcf2cc48468fc17b673d1, got 2f05d4b689d270cafb02285f35f44866f7dc8a2d368a3f9d1124373eeab31fb1"
+  ]
+}

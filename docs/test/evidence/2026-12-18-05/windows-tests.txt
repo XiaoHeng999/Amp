@@ -1,0 +1,33 @@
+Synced 249 files, changed 2
+
+> amp-desktop@0.1.0 pack:win
+> node -v
+
+v22.24.0
+
+> amp-desktop@0.1.0 smoke:desktop
+> node scripts/p01-count.mjs
+
+host 0
+ok 97 - 08.17 focus change pauses input before the new window receives text # SKIP
+ok 98 - 08.18 cancellation stops later input actions # SKIP
+ok 99 - 08.14 binds the user selected test window # SKIP
+ok 100 - 08.16 authorized text reaches the bound entry # SKIP
+ok 101 - 08.15 pre-input screenshot is readable from its Run # SKIP
+ok 102 - 08.19 one Run retains before and after screenshots # SKIP
+ok 134 - 05.10 real Pi reads a sample and proposes exact bytes for approval # SKIP Set AMP_REAL_MODEL_PROVIDER, AMP_REAL_MODEL_ID, and its provider API key
+ok 203 - Windows bound edit, screenshot, cancellation, lost focus and protected input # SKIP
+# tests 203
+# pass 195
+# fail 0
+# cancelled 0
+# skipped 8
+# duration_ms 10753.5144
+desktop 0
+# tests 22
+# pass 22
+# fail 0
+# cancelled 0
+# skipped 0
+# duration_ms 1326.8169
+

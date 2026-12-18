@@ -1,0 +1,19 @@
+{
+  "name": "interrupted",
+  "args": [
+    "-I",
+    "train.py",
+    "--epochs",
+    "10"
+  ],
+  "taskId": "e571cf87-474f-44fb-89bc-fe369ed3310e",
+  "elapsedMs": 36351,
+  "id": "0583be73-2a8e-474e-8b59-c242cb94eb4d",
+  "changeSetId": "313ce8f3-6051-4cfc-8e51-509da044fa1c",
+  "exitCode": null,
+  "stdout": "{\"epoch\": 1, \"loss\": 0.693729, \"accuracy\": 0.939, \"seconds\": 4.614}\n{\"epoch\": 2, \"loss\": 0.128158, \"accuracy\": 0.953, \"seconds\": 4.214}\n{\"epoch\": 3, \"loss\": 0.078158, \"accuracy\": 0.9705, \"seconds\": 4.208}\n{\"epoch\": 4, \"loss\": 0.056435, \"accuracy\": 0.895, \"seconds\": 4.219}\n{\"epoch\": 5, \"loss\": 0.041478, \"accuracy\": 0.972, \"seconds\": 4.417}\n{\"epoch\": 6, \"loss\": 0.028642, \"accuracy\": 0.9555, \"seconds\": 4.33}\n{\"epoch\": 7, \"loss\": 0.024847, \"accuracy\": 0.961, \"seconds\": 4.302}\n{\"epoch\": 8, \"loss\": 0.016687, \"accuracy\": 0.976, \"seconds\": 4.302}\n",
+  "stderr": "CANCELLED",
+  "failures": [
+    "CANCELLED"
+  ]
+}

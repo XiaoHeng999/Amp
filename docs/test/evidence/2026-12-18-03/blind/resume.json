@@ -1,0 +1,18 @@
+{
+  "name": "resume",
+  "args": [
+    "-I",
+    "train.py",
+    "--epochs",
+    "3",
+    "--resume"
+  ],
+  "taskId": "ceeec9ec-1453-4d87-8b02-d50765246f8e",
+  "elapsedMs": 3491,
+  "id": "95d02d81-ac2f-4399-a310-6eb9019ed1b8",
+  "changeSetId": "d67c81df-c2d1-4a62-9914-b91012ddb39a",
+  "exitCode": 0,
+  "stdout": "Resumed from checkpoint at epoch 1\n{\"epoch\": 2, \"loss\": 0.125994, \"accuracy\": 0.96, \"seconds\": 0.651}\n{\"epoch\": 3, \"loss\": 0.078103, \"accuracy\": 0.9475, \"seconds\": 0.259}\n{\"holdout_samples\": 46000, \"holdout_loss\": 0.160028, \"holdout_accuracy\": 0.950935}\n",
+  "stderr": "",
+  "failures": []
+}

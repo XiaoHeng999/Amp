@@ -1,0 +1,27 @@
+{
+  "clean": [
+    "API v2"
+  ],
+  "noisy": [
+    "API v2"
+  ],
+  "questions": [
+    {
+      "question": "标题是什么？",
+      "reused": true
+    },
+    {
+      "question": "确认删除旧版本吗？",
+      "reused": false
+    },
+    {
+      "question": "是否可以移除旧版本？",
+      "reused": false
+    },
+    {
+      "question": "是否可以清空草稿？",
+      "reused": false
+    }
+  ],
+  "actions": 0
+}

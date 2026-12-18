@@ -1,0 +1,20 @@
+{
+  "name": "missing",
+  "args": [
+    "-I",
+    "train.py",
+    "--epochs",
+    "3",
+    "--resume"
+  ],
+  "taskId": "d9d980b5-0cf5-463e-852b-a4b30837c4ae",
+  "elapsedMs": 2343,
+  "id": "3f53805e-1c8e-43d6-9bd8-e3b0f5fff8d9",
+  "changeSetId": "1790ad23-a6cb-4371-8b24-03319cfc0bf1",
+  "exitCode": 1,
+  "stdout": "",
+  "stderr": "--resume was given but checkpoint.pt is missing; refusing to start fresh.\n",
+  "failures": [
+    "--resume was given but checkpoint.pt is missing; refusing to start fresh."
+  ]
+}

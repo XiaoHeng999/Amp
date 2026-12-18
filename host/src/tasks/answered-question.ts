@@ -8,6 +8,8 @@ function comparable(question:string) {
 }
 
 export function answeredQuestion(db:DatabaseSync,workspace:string,runId:string,question:string) {
+  // A repeated request for permission must pause even if the wording omits "confirm".
+  if (/是否可以|可否|能否|移除|清空|清除|擦除|丢弃|重置|\b(remove|clear|erase|discard|reset|should i|shall i)\b/i.test(question)) return null
   if (/同意|允许|确认|授权|批准|审批|许可|删除|覆盖|执行|提交|发送|支付|发布|approve|allow|confirm|permit|authori[sz]|consent|delete|overwrite|proceed|send|publish|execute|may i|can i/i.test(question)) return null
   const row=db.prepare(`SELECT q.id,q.text,q.answer,t.id AS task_id
     FROM runs r JOIN steps s ON s.id=r.step_id JOIN tasks t ON t.id=s.task_id

@@ -1,0 +1,39 @@
+{
+  "label": "baseline",
+  "taskId": "a10e3415-037b-4eef-be23-eaa9914094c4",
+  "status": "failed",
+  "reason": "budget_exhausted",
+  "elapsedMs": 4888,
+  "run": {
+    "model_id": "deepseek-flash",
+    "input_tokens": 1392,
+    "output_tokens": 699,
+    "stop_reason": "budget_exhausted"
+  },
+  "events": [
+    {
+      "kind": "model.requested",
+      "n": 5
+    },
+    {
+      "kind": "model.text.delta",
+      "n": 413
+    },
+    {
+      "kind": "run.failed",
+      "n": 1
+    },
+    {
+      "kind": "run.started",
+      "n": 1
+    },
+    {
+      "kind": "task.created",
+      "n": 1
+    },
+    {
+      "kind": "tool.read",
+      "n": 1
+    }
+  ]
+}

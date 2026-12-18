@@ -1,0 +1,100 @@
+{
+  "baseline": {
+    "info": 0,
+    "low": 0,
+    "moderate": 13,
+    "high": 1,
+    "critical": 1,
+    "total": 15
+  },
+  "after": {
+    "info": 0,
+    "low": 0,
+    "moderate": 11,
+    "high": 0,
+    "critical": 0,
+    "total": 11
+  },
+  "production": {
+    "info": 0,
+    "low": 0,
+    "moderate": 0,
+    "high": 0,
+    "critical": 0,
+    "total": 0
+  },
+  "packages": {
+    "@electron/asar": {
+      "versions": [
+        "3.4.1"
+      ],
+      "urls": []
+    },
+    "@electron/universal": {
+      "versions": [
+        "2.0.3"
+      ],
+      "urls": []
+    },
+    "app-builder-lib": {
+      "versions": [
+        "26.18.0"
+      ],
+      "urls": []
+    },
+    "dmg-builder": {
+      "versions": [
+        "26.18.0"
+      ],
+      "urls": []
+    },
+    "electron-builder": {
+      "versions": [
+        "26.18.0"
+      ],
+      "urls": []
+    },
+    "electron-builder-squirrel-windows": {
+      "versions": [
+        "26.18.0"
+      ],
+      "urls": []
+    },
+    "electron-winstaller": {
+      "versions": [
+        "5.4.0"
+      ],
+      "urls": []
+    },
+    "glob": {
+      "versions": [
+        "7.2.3"
+      ],
+      "urls": [
+        "https://github.com/advisories/GHSA-c6wh-w8c3-cv3g"
+      ]
+    },
+    "minimatch": {
+      "versions": [
+        "9.0.9",
+        "10.2.6"
+      ],
+      "urls": [
+        "https://github.com/advisories/GHSA-g3hv-75wg-m249",
+        "https://github.com/advisories/GHSA-c859-jr93-m5j4"
+      ]
+    },
+    "rimraf": {
+      "versions": [
+        "2.6.3"
+      ],
+      "urls": []
+    },
+    "temp": {
+      "versions": [
+        "0.9.4"
+      ],
+      "urls": []
+    }
+  }
+}

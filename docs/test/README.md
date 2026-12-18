@@ -1,4 +1,10 @@
-# Amp 无头 Ubuntu 测试手册
+# Amp 测试与评测手册
+
+[Windows 实机回归](2026-12-18-agent-08.md) · [编程与上下文复评](2026-12-18-agent-07.md) · [公开编程题](2026-12-18-agent-06.md) · [ResNet 训练与恢复](2026-12-18-agent-03.md)
+
+[任务完成度与 Token 评测](2026-12-18-agent-05.md) · [工程评测手册](../../evals/engineering/README.md) · [自动修复实验](2026-12-18-agent-04.md)
+
+运行 `python3 evals/run.py engineering` 可离线检查评测工具和 Host。真实模型实验需显式启动，报告按任务计分，重试不会增加样本量。
 
 [DeepSeek 30 题真实测评](11-deepseek-30-baseline.md) · [首轮真实模型结果](10-deepseek-baseline.md) · [真实模型测评与优化路线图](09-deepseek-evaluation.md)
 

@@ -1,0 +1,27 @@
+ok 1 - 15.A02 sandbox preload rejects malformed messages and isolates unknown blocks
+ok 2 - 15.E09 duplicate deltas are harmless and gaps or expired cursors request a snapshot
+ok 3 - 06.03 timeline sorts out of order events by sequence
+ok 4 - 06.04 reconnect merges duplicate events once
+ok 5 - installed Host resolves from resources independently of working directory
+ok 6 - development Host resolves relative to compiled main entry
+ok 7 - Desktop owns distinct Host children
+ok 8 - delayed startup stays pending, then health confirms the child PID
+ok 9 - startup failure rejects promptly
+ok 10 - shutdown reaps only its owned child and is repeatable
+ok 11 - unresponsive child is forcefully reaped after grace period
+ok 12 - startup timeout does not leave readiness pending
+ok 13 - foreign startup PID and non-loopback URL are rejected
+ok 14 - Host resource stage preserves runtime manifest and entry, excludes tests
+ok 15 - 08.03 late completion of an old job keeps the selected version
+ok 16 - 02.15 recent task ID survives store recreation
+ok 17 - 02.13 Desktop client sends create command and reads Host task ID
+ok 18 - 02.14 Desktop client reads event sequence and text
+ok 19 - 02.16 recent task and last event survive Host restart
+ok 20 - 06.01 task creation binds each selected directory
+ok 21 - 14 desktop grants support long Unicode paths and expire on Host restart
+ok 22 - mode changes preserve the reviewed object until explicitly replaced
+# tests 22
+# pass 22
+# fail 0
+# cancelled 0
+# skipped 0

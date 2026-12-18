@@ -1,0 +1,2 @@
+{ passed: false, diagnostic: 'PYTHON_FAILURE' } 2010 ms
+{ passed: true, matched: 1 } 23 ms

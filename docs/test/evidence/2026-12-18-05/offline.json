@@ -1,0 +1,57 @@
+{
+  "commit": "6214440fb5f8a7468322ec1acbe6347c7ec3dd4e",
+  "node": "v22.24.0",
+  "options": {
+    "suite": "engineering",
+    "rounds": 100,
+    "tasks": 1000,
+    "seed": 42,
+    "seconds": 0,
+    "tape": ""
+  },
+  "dirty": true,
+  "lockHashes": {
+    "desktop": "114142b5e3a96273a4946396d8920ce11748dc30eaa0491187465f0c890ea959",
+    "host": "1d7756c1135e2c92d5ecd632aee03c4ede9209a3802c7590d1b4116fb1b895e0"
+  },
+  "steps": [
+    {
+      "name": "host-build",
+      "seconds": 2.366,
+      "exit": 0,
+      "status": "PASS"
+    },
+    {
+      "name": "engineering-oracle",
+      "seconds": 0.414,
+      "exit": 0,
+      "status": "PASS"
+    },
+    {
+      "name": "engineering-comparison",
+      "seconds": 0.064,
+      "exit": 0,
+      "status": "PASS"
+    },
+    {
+      "name": "engineering-sandbox",
+      "seconds": 2.266,
+      "exit": 0,
+      "pass": 3,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "status": "PASS"
+    },
+    {
+      "name": "host",
+      "seconds": 1.315,
+      "exit": 0,
+      "pass": 19,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "status": "PASS"
+    }
+  ]
+}

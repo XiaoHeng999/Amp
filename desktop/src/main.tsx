@@ -30,7 +30,22 @@ function App(): React.JSX.Element {
   const sessionKey = JSON.stringify([workspace, taskId])
   const { command, busy, changing, cancelling, failure, progress, verify } = useCommands(workspace, taskId, session)
   React.useEffect(() => { preference(sessionKey,view.mode) }, [sessionKey,view.mode])
+  const startOnce = React.useRef<{workspace:string; id:string} | null>(null)
+  React.useEffect(() => {
+    const pending = startOnce.current
+    if (!pending) return
+    if (pending.workspace !== workspace || pending.id !== taskId || status.state !== 'ready' || needsAccess) {
+      startOnce.current = null
+      return
+    }
+    if (!selectedTask) return
+    startOnce.current = null
+    if (selectedTask.status === 'ready') {
+      void command('task.start', {taskId}).catch(() => setMessage('任务已创建，请核对启动状态。'))
+    }
+  }, [workspace, taskId, selectedTask, status.state, needsAccess, command])
   const select = (id: string, root = workspace) => {
+    startOnce.current = null
     setMessage('')
     dispatch({mode:preferredMode(root,id)})
     dispatch({clear: true})
@@ -45,16 +60,24 @@ function App(): React.JSX.Element {
       storage.setItem('amp.workspace', value)
       setWorkspace(value)
       select('',value)
-    }).catch((error: unknown) => setMessage(String(error)))
+    }).catch((error: unknown) => {
+      const detail = String(error)
+      if (/ENOENT|ENOTDIR/.test(detail)) setMessage('找不到工作区，请确认磁盘已连接，再重新选择文件夹。')
+      else if (/EPERM|EACCES/.test(detail)) setMessage('没有访问权限，请检查文件夹权限或选择其他工作区。')
+      else setMessage('打开工作区失败，请检查 Host 连接后重新选择文件夹。')
+    })
   }
   const active = React.useRef(session.generation)
   active.current = session.generation
-  const create = async (goal: string) => {
+  const create = async (goal: string, startNow: boolean) => {
     setCreating(old => new Set(old).add(workspace))
     setMessage('')
     try {
       const result = await window.amp.createTask(workspace, goal, crypto.randomUUID())
-      if (active.current === session.generation) select(result.taskId)
+      if (active.current === session.generation) {
+        select(result.taskId)
+        if (startNow) startOnce.current = {workspace, id:result.taskId}
+      }
       return true
     } catch (error) { if (active.current === session.generation) setMessage(String(error)); return false }
     finally { setCreating(old => { const next = new Set(old); next.delete(workspace); return next }) }
@@ -63,7 +86,7 @@ function App(): React.JSX.Element {
     dispatch({open})
     requestAnimationFrame(() => document.querySelector<HTMLElement>('main')?.focus())
   }
-  const timeline = <Timeline events={events} />
+  const timeline = <Timeline key={'timeline:' + sessionKey} events={events} />
   return <Shell workspace={workspace} scope={sessionKey + JSON.stringify(view.selection)} mode={view.mode} change={mode => dispatch({mode})} connection={
     <p data-connection={status.state} className="host" role="status">{status.state === 'starting' ? '正在连接 Host…' : status.state === 'ready' ? 'Host 已连接' : `Host 连接失败：${status.message}`}</p>
   } navigation={<Navigator key={workspace} workspace={workspace} choose={choose} tasks={tasks} active={taskId} select={select} />} inspector={<>
@@ -105,9 +128,9 @@ function App(): React.JSX.Element {
           command(choice, { actionId: action.actionId }).catch(console.error)
         }} /> : action.status === 'pending' && <button onClick={() => dispatch({clear:true})}>返回待审批提案</button>)}
     {view.selection.kind !== 'task' && action?.status !== 'pending' && <button onClick={() => dispatch({clear:true})}>返回当前任务</button>}
-    {taskId && <Checkpoints available={!!session.artifacts.length} key={sessionKey} workspace={workspace} taskId={taskId} refresh={session.refresh}/>}
+    {taskId && <Checkpoints available={!!session.artifacts.length} key={'checkpoints:' + sessionKey} workspace={workspace} taskId={taskId} refresh={session.refresh}/>}
     <Files session={session} view={view} workspace={workspace} open={inspect} />
-    <Studio key={sessionKey} session={session} view={view} workspace={workspace} open={inspect} />
+    <Studio key={'studio:' + sessionKey} session={session} view={view} workspace={workspace} open={inspect} />
     {taskId && (view.mode === 'assistant' ? timeline : view.mode === 'workbench' ?
       <details key={'events:' + sessionKey}><summary>执行记录 · {events.length}</summary>{timeline}</details> : null)}
     {message && <p role="alert">{message}</p>}

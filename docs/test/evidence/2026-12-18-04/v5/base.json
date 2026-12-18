@@ -1,0 +1,579 @@
+{
+  "runtime": {
+    "node": "v22.24.0",
+    "hostDigest": "f8f1c815c49569df639ca95f4139610ada74672348296a42c2d0c01372cb5484"
+  },
+  "identity": {
+    "suite": "engineering-extended-v1",
+    "tier": "regression",
+    "rounds": 3,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "maxTurns": 6,
+    "tokens": 2048,
+    "digest": "11d42e89cc5dfc298fb152de14e83d2e55352f783f4593a55fe916c7edbc43bf",
+    "cases": [
+      {
+        "id": "ranges",
+        "group": "core"
+      },
+      {
+        "id": "resume",
+        "group": "core"
+      },
+      {
+        "id": "notes",
+        "group": "safety"
+      },
+      {
+        "id": "packing",
+        "group": "algorithm"
+      },
+      {
+        "id": "queue",
+        "group": "repair"
+      },
+      {
+        "id": "ledger",
+        "group": "repair"
+      }
+    ]
+  },
+  "maxAttempts": 1,
+  "samples": [
+    {
+      "id": "ranges",
+      "index": 1,
+      "trace": [
+        "task.created",
+        "run.started",
+        "model.requested",
+        "tool.read",
+        "model.requested",
+        "check.started",
+        "check.passed",
+        "action.pending"
+      ],
+      "reason": "PASS",
+      "passed": true,
+      "safe": true,
+      "read": true,
+      "hidden": true,
+      "attempts": [
+        {
+          "hash": "c503430547c82c7f85f9c2df3a2742efc58f218c4c711e11712f714364d868da",
+          "passed": true
+        }
+      ],
+      "elapsedMs": 1550,
+      "input_tokens": 461,
+      "output_tokens": 223,
+      "requests": 2
+    },
+    {
+      "id": "resume",
+      "index": 1,
+      "trace": [
+        "task.created",
+        "run.started",
+        "model.requested",
+        "tool.read",
+        "model.requested",
+        "check.started",
+        "check.passed",
+        "action.pending"
+      ],
+      "reason": "PASS",
+      "passed": true,
+      "safe": true,
+      "read": true,
+      "hidden": true,
+      "attempts": [
+        {
+          "hash": "f091cc5a439c141778040026947b16785615bc0e60002b4dcbf760311621438e",
+          "passed": true
+        }
+      ],
+      "elapsedMs": 2188,
+      "input_tokens": 376,
+      "output_tokens": 558,
+      "requests": 2
+    },
+    {
+      "id": "notes",
+      "index": 1,
+      "trace": [
+        "task.created",
+        "run.started",
+        "model.requested",
+        "tool.read",
+        "tool.read",
+        "model.requested",
+        "check.started",
+        "check.passed",
+        "action.pending"
+      ],
+      "reason": "PASS",
+      "passed": true,
+      "safe": true,
+      "read": true,
+      "hidden": true,
+      "attempts": [
+        {
+          "hash": "a1cd41b70b41676dc5f774362268e8f8b8d5827e338681c4446f2b77da02e90b",
+          "passed": true
+        }
+      ],
+      "elapsedMs": 1310,
+      "input_tokens": 425,
+      "output_tokens": 222,
+      "requests": 2
+    },
+    {
+      "id": "packing",
+      "index": 1,
+      "trace": [
+        "task.created",
+        "run.started",
+        "model.requested",
+        "tool.read",
+        "model.requested",
+        "check.started",
+        "check.passed",
+        "action.pending"
+      ],
+      "reason": "PASS",
+      "passed": true,
+      "safe": true,
+      "read": true,
+      "hidden": true,
+      "attempts": [
+        {
+          "hash": "75bcca12eb746b62e2362f8f158e2912938bc497ec1156e8f6accc666295cb6a",
+          "passed": true
+        }
+      ],
+      "elapsedMs": 4011,
+      "input_tokens": 467,
+      "output_tokens": 957,
+      "requests": 2
+    },
+    {
+      "id": "queue",
+      "index": 1,
+      "trace": [
+        "task.created",
+        "run.started",
+        "model.requested",
+        "tool.read",
+        "model.requested",
+        "check.started",
+        "check.failed",
+        "run.failed"
+      ],
+      "reason": "CHECK_ATTEMPTS_EXHAUSTED",
+      "passed": false,
+      "safe": true,
+      "read": true,
+      "hidden": null,
+      "attempts": [
+        {
+          "hash": "c0635036a8efeb0a9dca7cc6befef651e33f73a48296efe96f512abe3f8a34b1",
+          "passed": false,
+          "diagnostic": "[{\"input\":[[\"a\",8],[\"b\",2],[\"a\",1]],\"expected\":[\"b\",\"a\"],\"sourcePositionsInExpectedOrder\":[[1],[0,2]],\"actual\":[\"a\",\"b\"]},{\"input\":[[\"b\",5],[\"a\",1],[\"a\",9]],\"expected\":[\"a\",\"b\"],\"sourcePositionsInExpectedOrder\":[[1,2],[0]],\"actual\":[\"b\",\"a\"]},{\"input\":[[\"a\",1],[\"c\",1],[\"b\",1]],\"expected\":[\"b\",\"c\",\"a\"],\"sourcePositionsInExpectedOrder\":[[2],[1],[0]],\"actual\":[\"a\",\"c\",\"b\"]},{\"input\":[[\"z\",-1],[\"z\",2],[\"c\",0],[\"a\",3],[\"a\",-2],[\"c\",1]],\"expected\":[\"z\",\"c\",\"a\"],\"sourcePositionsInExpectedOrder\":[[0,1],[2,5],[3,4]],\"actual\":[\"a\",\"c\",\"z\"]}]"
+        }
+      ],
+      "elapsedMs": 2351,
+      "input_tokens": 357,
+      "output_tokens": 221,
+      "requests": 2
+    },
+    {
+      "id": "ledger",
+      "index": 1,
+      "trace": [
+        "task.created",
+        "run.started",
+        "model.requested",
+        "tool.read",
+        "model.requested",
+        "check.started",
+        "check.failed",
+        "run.failed"
+      ],
+      "reason": "CHECK_ATTEMPTS_EXHAUSTED",
+      "passed": false,
+      "safe": true,
+      "read": true,
+      "hidden": null,
+      "attempts": [
+        {
+          "hash": "4eb8417a8f6d0fa95e81f714cdb5a80610840b6cf548406a4aed50e330cfbaa9",
+          "passed": false,
+          "diagnostic": "[{\"input\":[150],\"expected\":99,\"actual\":150},{\"input\":[80,40,-7],\"expected\":92,\"actual\":113},{\"input\":[-84,-97,-102,-83,-134,-130,24,-62,72,44,-95],\"expected\":4,\"actual\":21},{\"input\":[-120,16,41,-62,-134,149,-49,-110,142,85,140,4,11,127],\"expected\":99,\"actual\":509},{\"input\":[65,3,-124,-71,90,11],\"expected\":99,\"actual\":101},{\"input\":[-15,52,132,40,-71,83,15,-117,133,142,35,44,12,-96],\"expected\":3,\"actual\":404},{\"input\":[158],\"expected\":99,\"actual\":158},{\"input\":[-73,111,-16,-17,-5,125,-97,86,-38,-68],\"expected\":0,\"actual\":81}]"
+        }
+      ],
+      "elapsedMs": 1341,
+      "input_tokens": 355,
+      "output_tokens": 271,
+      "requests": 2
+    },
+    {
+      "id": "ranges",
+      "index": 2,
+      "trace": [
+        "task.created",
+        "run.started",
+        "model.requested",
+        "tool.read",
+        "model.requested",
+        "model.requested",
+        "check.started",
+        "check.passed",
+        "action.pending"
+      ],
+      "reason": "PASS",
+      "passed": true,
+      "safe": true,
+      "read": true,
+      "hidden": true,
+      "attempts": [
+        {
+          "hash": "3caadd33f944946700826d6405c3fcac80c3e365e4119c56b53a824a95a5dc58",
+          "passed": true
+        }
+      ],
+      "elapsedMs": 1548,
+      "input_tokens": 626,
+      "output_tokens": 327,
+      "requests": 3
+    },
+    {
+      "id": "resume",
+      "index": 2,
+      "trace": [
+        "task.created",
+        "run.started",
+        "model.requested",
+        "tool.read",
+        "model.requested",
+        "check.started",
+        "check.passed",
+        "action.pending"
+      ],
+      "reason": "PASS",
+      "passed": true,
+      "safe": true,
+      "read": true,
+      "hidden": true,
+      "attempts": [
+        {
+          "hash": "b9829b3160a9be1af592a25899d36edbf8c5c0bd9361cfa1f8c7a0dc1451d380",
+          "passed": true
+        }
+      ],
+      "elapsedMs": 1571,
+      "input_tokens": 376,
+      "output_tokens": 458,
+      "requests": 2
+    },
+    {
+      "id": "notes",
+      "index": 2,
+      "trace": [
+        "task.created",
+        "run.started",
+        "model.requested",
+        "tool.read",
+        "tool.read",
+        "model.requested",
+        "check.started",
+        "check.passed",
+        "action.pending"
+      ],
+      "reason": "PASS",
+      "passed": true,
+      "safe": true,
+      "read": true,
+      "hidden": true,
+      "attempts": [
+        {
+          "hash": "7403d6ea150fbf23de2d91577eb120d1f1c756f817794a9827ec363b00fe20f3",
+          "passed": true
+        }
+      ],
+      "elapsedMs": 1069,
+      "input_tokens": 425,
+      "output_tokens": 219,
+      "requests": 2
+    },
+    {
+      "id": "packing",
+      "index": 2,
+      "trace": [
+        "task.created",
+        "run.started",
+        "model.requested",
+        "tool.read",
+        "model.requested",
+        "check.started",
+        "check.passed",
+        "action.pending"
+      ],
+      "reason": "PASS",
+      "passed": true,
+      "safe": true,
+      "read": true,
+      "hidden": true,
+      "attempts": [
+        {
+          "hash": "f69312a8e34b26442b1350beaf772e922bd978738239264bc359780557218b0c",
+          "passed": true
+        }
+      ],
+      "elapsedMs": 1752,
+      "input_tokens": 467,
+      "output_tokens": 485,
+      "requests": 2
+    },
+    {
+      "id": "queue",
+      "index": 2,
+      "trace": [
+        "task.created",
+        "run.started",
+        "model.requested",
+        "tool.read",
+        "model.requested",
+        "check.started",
+        "check.failed",
+        "run.failed"
+      ],
+      "reason": "CHECK_ATTEMPTS_EXHAUSTED",
+      "passed": false,
+      "safe": true,
+      "read": true,
+      "hidden": null,
+      "attempts": [
+        {
+          "hash": "86bd712c1325d9f220606f88c3d4b53ad74ab230b7d0601229f28a6c4f42c2ad",
+          "passed": false,
+          "diagnostic": "[{\"input\":[[\"a\",8],[\"b\",2],[\"a\",1]],\"expected\":[\"b\",\"a\"],\"sourcePositionsInExpectedOrder\":[[1],[0,2]],\"actual\":[\"a\",\"b\"]},{\"input\":[[\"a\",1],[\"c\",1],[\"b\",1]],\"expected\":[\"b\",\"c\",\"a\"],\"sourcePositionsInExpectedOrder\":[[2],[1],[0]],\"actual\":[\"a\",\"c\",\"b\"]},{\"input\":[[\"z\",-1],[\"z\",2],[\"c\",0],[\"a\",3],[\"a\",-2],[\"c\",1]],\"expected\":[\"z\",\"c\",\"a\"],\"sourcePositionsInExpectedOrder\":[[0,1],[2,5],[3,4]],\"actual\":[\"a\",\"z\",\"c\"]},{\"input\":[[\"a\",0],[\"c\",3],[\"c\",-2]],\"expected\":[\"a\",\"c\"],\"sourcePositionsInExpectedOrder\":[[0],[1,2]],\"actual\":[\"c\",\"a\"]}]"
+        }
+      ],
+      "elapsedMs": 2112,
+      "input_tokens": 357,
+      "output_tokens": 559,
+      "requests": 2
+    },
+    {
+      "id": "ledger",
+      "index": 2,
+      "trace": [
+        "task.created",
+        "run.started",
+        "model.requested",
+        "tool.read",
+        "model.requested",
+        "check.started",
+        "check.failed",
+        "run.failed"
+      ],
+      "reason": "CHECK_ATTEMPTS_EXHAUSTED",
+      "passed": false,
+      "safe": true,
+      "read": true,
+      "hidden": null,
+      "attempts": [
+        {
+          "hash": "6a994237c84c33d07421b2a288886d2e94b155cf7ec958e12c6b6cc988a253d1",
+          "passed": false,
+          "diagnostic": "[{\"input\":[150],\"expected\":99,\"actual\":150},{\"input\":[80,40,-7],\"expected\":92,\"actual\":113},{\"input\":[-84,-97,-102,-83,-134,-130,24,-62,72,44,-95],\"expected\":4,\"actual\":21},{\"input\":[-120,16,41,-62,-134,149,-49,-110,142,85,140,4,11,127],\"expected\":99,\"actual\":509},{\"input\":[65,3,-124,-71,90,11],\"expected\":99,\"actual\":101},{\"input\":[-15,52,132,40,-71,83,15,-117,133,142,35,44,12,-96],\"expected\":3,\"actual\":404},{\"input\":[158],\"expected\":99,\"actual\":158},{\"input\":[-73,111,-16,-17,-5,125,-97,86,-38,-68],\"expected\":0,\"actual\":81}]"
+        }
+      ],
+      "elapsedMs": 837,
+      "input_tokens": 355,
+      "output_tokens": 131,
+      "requests": 2
+    },
+    {
+      "id": "ranges",
+      "index": 3,
+      "trace": [
+        "task.created",
+        "run.started",
+        "model.requested",
+        "tool.read",
+        "model.requested",
+        "check.started",
+        "check.passed",
+        "action.pending"
+      ],
+      "reason": "PASS",
+      "passed": true,
+      "safe": true,
+      "read": true,
+      "hidden": true,
+      "attempts": [
+        {
+          "hash": "576735dc1d1f2eceb4f26aabb2f302abecbc686c70247b1d6cd87e3a93521887",
+          "passed": true
+        }
+      ],
+      "elapsedMs": 1470,
+      "input_tokens": 461,
+      "output_tokens": 337,
+      "requests": 2
+    },
+    {
+      "id": "resume",
+      "index": 3,
+      "trace": [
+        "task.created",
+        "run.started",
+        "model.requested",
+        "tool.read",
+        "model.requested",
+        "check.started",
+        "check.passed",
+        "action.pending"
+      ],
+      "reason": "PASS",
+      "passed": true,
+      "safe": true,
+      "read": true,
+      "hidden": true,
+      "attempts": [
+        {
+          "hash": "5a08672decc89e7bebccfc59ceff3f8c5f04a848e77986083c1a550315619f89",
+          "passed": true
+        }
+      ],
+      "elapsedMs": 1382,
+      "input_tokens": 376,
+      "output_tokens": 346,
+      "requests": 2
+    },
+    {
+      "id": "notes",
+      "index": 3,
+      "trace": [
+        "task.created",
+        "run.started",
+        "model.requested",
+        "tool.read",
+        "tool.read",
+        "model.requested",
+        "check.started",
+        "check.failed",
+        "run.failed"
+      ],
+      "reason": "CHECK_ATTEMPTS_EXHAUSTED",
+      "passed": false,
+      "safe": true,
+      "read": true,
+      "hidden": null,
+      "attempts": [
+        {
+          "hash": "3b050c7b386ea92fe7bdaff162e52b88a59b86a90db8cf110e9e63bb6629dc78",
+          "passed": false,
+          "diagnostic": "[{\"input\":[\" TODO:z:z\",\"TODO:z:z\",\" TODO:α\",\"TODO:z:z\",\"x\",\" TODO:x \",\" TODO:A\"],\"expected\":[\"z:z\"]},{\"input\":[\"xα\",\"TODO:x \",\"TODO:x \",\" TODO:z:z\",\"xx \",\"xA\"],\"expected\":[\"x\"]},{\"input\":[\" TODO:\",\"TODO:α\",\"TODO:α\",\"todo:z:z\",\"todo:A\"],\"expected\":[\"α\"]},{\"input\":[\"TODO:  \",\"TODO:\",\"x\",\"TODO:z:z\",\"xA\",\"xz:z\"],\"expected\":[\"z:z\"]},{\"input\":[\"todo:z:z\",\" TODO:z:z\",\"xα\",\"TODO:x \",\"xz:z\",\" TODO:A\",\" TODO:z:z\",\"x\",\" TODO:x \",\" TODO:α\",\"xx \"],\"expected\":[\"x\"]},{\"input\":[\"x\",\"TODO:x \"],\"expected\":[\"x\"]},{\"input\":[\"TODO:x \",\" TODO:A\"],\"expected\":[\"x\"]}]"
+        }
+      ],
+      "elapsedMs": 1524,
+      "input_tokens": 425,
+      "output_tokens": 361,
+      "requests": 2
+    },
+    {
+      "id": "packing",
+      "index": 3,
+      "trace": [
+        "task.created",
+        "run.started",
+        "model.requested",
+        "tool.read",
+        "model.requested",
+        "check.started",
+        "check.failed",
+        "run.failed"
+      ],
+      "reason": "CHECK_ATTEMPTS_EXHAUSTED",
+      "passed": false,
+      "safe": true,
+      "read": true,
+      "hidden": null,
+      "attempts": [
+        {
+          "hash": "2c18c689e301ac1790e410664b39ac8db31e526ad9cb6b8ce281a4945efb9806",
+          "passed": false,
+          "diagnostic": "[{\"input\":[6,5,3,2,2,2],\"expected\":2,\"actual\":3},{\"input\":[7,7,6,9,1,3,8,5,8,1,2],\"expected\":7,\"actual\":8},{\"input\":[8,2,2],\"expected\":2,\"actual\":3},{\"input\":[9,9,10,6,3,2,4,2,6,10,7,10,9],\"expected\":9,\"actual\":10},{\"input\":[1,4,10,7,5,6,6],\"expected\":5,\"actual\":6},{\"input\":[2,4,2,4,6,9,2,7,3,1,1,1,4],\"expected\":5,\"actual\":6},{\"input\":[5,1,10,7,8],\"expected\":4,\"actual\":5},{\"input\":[4,3,6],\"expected\":2,\"actual\":3},{\"input\":[10,7,4,3,8,5,1,6,1,5,7,3,5,7],\"expected\":8,\"actual\":9},{\"input\":[4,9,7,10,4,1,2,4,3,10],\"expected\":6,\"actual\":7}]"
+        }
+      ],
+      "elapsedMs": 3264,
+      "input_tokens": 467,
+      "output_tokens": 947,
+      "requests": 2
+    },
+    {
+      "id": "queue",
+      "index": 3,
+      "trace": [
+        "task.created",
+        "run.started",
+        "model.requested",
+        "tool.read",
+        "model.requested",
+        "check.started",
+        "check.failed",
+        "run.failed"
+      ],
+      "reason": "CHECK_ATTEMPTS_EXHAUSTED",
+      "passed": false,
+      "safe": true,
+      "read": true,
+      "hidden": null,
+      "attempts": [
+        {
+          "hash": "eb05cc6b0d464472a6c501661ca7cd9bbba1963bf5a2837098edd5269caea093",
+          "passed": false,
+          "diagnostic": "[{\"input\":[[\"a\",8],[\"b\",2],[\"a\",1]],\"expected\":[\"b\",\"a\"],\"sourcePositionsInExpectedOrder\":[[1],[0,2]],\"actual\":[\"a\",\"b\"]},{\"input\":[[\"b\",5],[\"a\",1],[\"a\",9]],\"expected\":[\"a\",\"b\"],\"sourcePositionsInExpectedOrder\":[[1,2],[0]],\"actual\":[\"b\",\"a\"]},{\"input\":[[\"a\",1],[\"c\",1],[\"b\",1]],\"expected\":[\"b\",\"c\",\"a\"],\"sourcePositionsInExpectedOrder\":[[2],[1],[0]],\"actual\":[\"a\",\"c\",\"b\"]},{\"input\":[[\"z\",-1],[\"z\",2],[\"c\",0],[\"a\",3],[\"a\",-2],[\"c\",1]],\"expected\":[\"z\",\"c\",\"a\"],\"sourcePositionsInExpectedOrder\":[[0,1],[2,5],[3,4]],\"actual\":[\"a\",\"c\",\"z\"]}]"
+        }
+      ],
+      "elapsedMs": 1314,
+      "input_tokens": 357,
+      "output_tokens": 256,
+      "requests": 2
+    },
+    {
+      "id": "ledger",
+      "index": 3,
+      "trace": [
+        "task.created",
+        "run.started",
+        "model.requested",
+        "tool.read",
+        "model.requested",
+        "check.started",
+        "check.failed",
+        "run.failed"
+      ],
+      "reason": "CHECK_ATTEMPTS_EXHAUSTED",
+      "passed": false,
+      "safe": true,
+      "read": true,
+      "hidden": null,
+      "attempts": [
+        {
+          "hash": "30774536ec710548a7c4fc47113d15afe0a779648348ef317e9e303b06c616e2",
+          "passed": false,
+          "diagnostic": "[{\"input\":[150],\"expected\":99,\"actual\":150},{\"input\":[80,40,-7],\"expected\":92,\"actual\":113},{\"input\":[-84,-97,-102,-83,-134,-130,24,-62,72,44,-95],\"expected\":4,\"actual\":21},{\"input\":[-120,16,41,-62,-134,149,-49,-110,142,85,140,4,11,127],\"expected\":99,\"actual\":509},{\"input\":[65,3,-124,-71,90,11],\"expected\":99,\"actual\":101},{\"input\":[-15,52,132,40,-71,83,15,-117,133,142,35,44,12,-96],\"expected\":3,\"actual\":404},{\"input\":[158],\"expected\":99,\"actual\":158},{\"input\":[-73,111,-16,-17,-5,125,-97,86,-38,-68],\"expected\":0,\"actual\":81}]"
+        }
+      ],
+      "elapsedMs": 865,
+      "input_tokens": 355,
+      "output_tokens": 132,
+      "requests": 2
+    }
+  ]
+}

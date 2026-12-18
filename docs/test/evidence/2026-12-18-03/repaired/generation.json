@@ -1,0 +1,41 @@
+{
+  "label": "repaired",
+  "limit": 4096,
+  "taskId": "1ffe436b-b6ed-4e95-8a39-f0c34942a402",
+  "status": "waiting",
+  "elapsedMs": 10533,
+  "run": {
+    "model_id": "deepseek-flash",
+    "input_tokens": 4054,
+    "output_tokens": 3776,
+    "stop_reason": "approval"
+  },
+  "events": [
+    {
+      "kind": "action.pending",
+      "n": 1
+    },
+    {
+      "kind": "model.requested",
+      "n": 2
+    },
+    {
+      "kind": "model.text.delta",
+      "n": 432
+    },
+    {
+      "kind": "run.started",
+      "n": 1
+    },
+    {
+      "kind": "task.created",
+      "n": 1
+    },
+    {
+      "kind": "tool.read",
+      "n": 2
+    }
+  ],
+  "sha256": "e446e4230520a31fd8fb0c161ac3422753d2a6153137276491466cd64bb08b80",
+  "actionId": "ebf8340d-6fc9-4e50-979c-943f0aaa9ed8"
+}

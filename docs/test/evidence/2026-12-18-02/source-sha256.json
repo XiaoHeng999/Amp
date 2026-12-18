@@ -1,0 +1,13 @@
+{
+  "desktop/package-lock.json": "114142b5e3a96273a4946396d8920ce11748dc30eaa0491187465f0c890ea959",
+  "host/src/domains/cua/windows.ts": "bb4d61f708a5a6feb6b0f750c33a21923ad6d080855d9d5844b5654c0aa85e38",
+  "host/src/domains/cua/cua-workflow.ts": "87a8ce4d4534a670e74335e16a0af08aafd2dd1cc5c30b3e1f4fea0a99eb5267",
+  "host/scripts/window-input.mjs": "4eaf220119673c95d8f7168fccbae9a9549bfbacc4cdfe6127fb24e9ca1b09d4",
+  "host/test/windows-cua.test.ts": "62da8b37c85e44b25cf4dc59fcd4467756cccfdaae4b11dd4c0d96394f1a4e0c",
+  "desktop/src/workspace/WorkRail.tsx": "3236726084e85e704c51dafdb2e6a1eed127ebad2ce1d790d416a38848a1c21a",
+  "desktop/src/workspace/WorkPlan.tsx": "3e24f9a905564238962b961613d4f336e7d3f03d392ff7e9ae3151e19a888183",
+  "desktop/scripts/smoke-project-live.mjs": "78bd86139c36abfe1643afc703f2da9325f2d4e2439ab235a8dcd38d93cd60ae",
+  "desktop/src/main.tsx": "9fcc7448f9ec796e45c6e0ab3877e99de153e25bda76e349e368be1f7dc598d9",
+  "desktop/src/workspace/Composer.tsx": "581d2762c911d3f7315decdbfe883bb07dfe9d5d9fc155c8e566a43a1f4774bd",
+  "desktop/scripts/smoke-interactions.mjs": "dbee9af61d96d1248e72e3ef712c4ccbf205dc4e3b92f1a94d1a169b063db38c"
+}

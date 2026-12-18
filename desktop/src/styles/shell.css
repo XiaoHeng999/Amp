@@ -102,3 +102,9 @@ body {overflow:hidden}
   .bar .settings .icon {display:none}
   .bar .settings>div {position:fixed;top:56px;right:6px;max-width:calc(100vw - 12px)}
 }
+
+.metrics {background:var(--soft);padding:12px;border-radius:var(--radius);overflow:auto}
+.metrics table {width:100%;font-variant-numeric:tabular-nums;border-collapse:collapse;margin-top:8px}
+.metrics th,.metrics td {text-align:right;padding:6px;border-bottom:1px solid var(--line)}
+.metrics tr>*:first-child {text-align:left}
+.metrics tbody tr:last-child {font-weight:650;color:var(--accent)}

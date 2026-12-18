@@ -1,0 +1,17 @@
+{
+  "name": "cold",
+  "args": [
+    "-I",
+    "train.py",
+    "--epochs",
+    "1"
+  ],
+  "taskId": "2ebeb9f8-1227-4237-a924-9ff48f1ba73a",
+  "elapsedMs": 4468,
+  "id": "b2b99cb4-133a-40ef-944d-35d8dc99623e",
+  "changeSetId": "66db77cf-8900-4fd6-a6ee-89926c43ed56",
+  "exitCode": 0,
+  "stdout": "{\"epoch\": 1, \"loss\": 0.722627, \"accuracy\": 0.7935, \"seconds\": 0.639}\n",
+  "stderr": "",
+  "failures": []
+}

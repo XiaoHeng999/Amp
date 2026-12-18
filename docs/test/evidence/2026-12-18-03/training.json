@@ -1,0 +1,19 @@
+{
+  "passed": true,
+  "elapsedMs": 34,
+  "sizes": [
+    {
+      "width": 1366,
+      "overflow": 0,
+      "tableRight": 997
+    },
+    {
+      "width": 700,
+      "overflow": 0,
+      "tableRight": 647
+    }
+  ],
+  "events": 1004,
+  "initialRows": 50,
+  "expandedRows": 100
+}

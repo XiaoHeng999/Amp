@@ -1,0 +1,17 @@
+{
+  "model": "deepseek-flash",
+  "status": "PASS",
+  "stage": "done",
+  "taskId": "79de81be-3110-4aaf-8238-41ff0fc7fef3",
+  "calls": 2,
+  "run": {
+    "model_provider": "deepseek",
+    "model_id": "deepseek-flash",
+    "input_tokens": 340,
+    "output_tokens": 100
+  },
+  "approved": true,
+  "cancelTaskId": "8e960ff8-1d71-4deb-b6f0-1798dfa65266",
+  "themeDuringRun": true,
+  "cancelCalls": 1
+}

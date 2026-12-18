@@ -1,0 +1,150 @@
+{
+  "@electron/asar": {
+    "severity": "moderate",
+    "versions": [
+      "3.4.1"
+    ],
+    "advisories": []
+  },
+  "@electron/universal": {
+    "severity": "moderate",
+    "versions": [
+      "2.0.3"
+    ],
+    "advisories": []
+  },
+  "app-builder-lib": {
+    "severity": "moderate",
+    "versions": [
+      "26.18.0"
+    ],
+    "advisories": []
+  },
+  "dmg-builder": {
+    "severity": "moderate",
+    "versions": [
+      "26.18.0"
+    ],
+    "advisories": []
+  },
+  "electron-builder": {
+    "severity": "moderate",
+    "versions": [
+      "26.18.0"
+    ],
+    "advisories": []
+  },
+  "electron-builder-squirrel-windows": {
+    "severity": "moderate",
+    "versions": [
+      "26.18.0"
+    ],
+    "advisories": []
+  },
+  "electron-winstaller": {
+    "severity": "moderate",
+    "versions": [
+      "5.4.0"
+    ],
+    "advisories": []
+  },
+  "esbuild": {
+    "severity": "moderate",
+    "versions": [
+      "0.21.5"
+    ],
+    "advisories": [
+      "https://github.com/advisories/GHSA-67mh-4wv8-2f99"
+    ]
+  },
+  "glob": {
+    "severity": "moderate",
+    "versions": [
+      "7.2.3"
+    ],
+    "advisories": [
+      "https://github.com/advisories/GHSA-c6wh-w8c3-cv3g"
+    ]
+  },
+  "minimatch": {
+    "severity": "moderate",
+    "versions": [
+      "9.0.9",
+      "10.2.6"
+    ],
+    "advisories": [
+      "https://github.com/advisories/GHSA-g3hv-75wg-m249",
+      "https://github.com/advisories/GHSA-c859-jr93-m5j4"
+    ]
+  },
+  "rimraf": {
+    "severity": "moderate",
+    "versions": [
+      "2.6.3"
+    ],
+    "advisories": []
+  },
+  "semver": {
+    "severity": "moderate",
+    "versions": [
+      "7.7.4"
+    ],
+    "advisories": [
+      "https://github.com/advisories/GHSA-rfgr-cjwv-66j6"
+    ]
+  },
+  "tar": {
+    "severity": "high",
+    "versions": [
+      "7.5.24"
+    ],
+    "advisories": [
+      "https://github.com/advisories/GHSA-25mm-r35j-6hgm",
+      "https://github.com/advisories/GHSA-mhqm-9wj8-w7r4",
+      "https://github.com/advisories/GHSA-jmj2-9c5q-vw73",
+      "https://github.com/advisories/GHSA-hqgx-p3r3-2cfg",
+      "https://github.com/advisories/GHSA-gvrf-jx37-rjv5",
+      "https://github.com/advisories/GHSA-6wwr-g865-f46r",
+      "https://github.com/advisories/GHSA-4pf9-5fpx-xmr6",
+      "https://github.com/advisories/GHSA-3wwj-8j6r-q339",
+      "https://github.com/advisories/GHSA-98v3-7xjr-fg83",
+      "https://github.com/advisories/GHSA-wpwg-r92p-fjjh",
+      "https://github.com/advisories/GHSA-rgjp-p5j7-w36x",
+      "https://github.com/advisories/GHSA-qv2w-fc3h-pm27",
+      "https://github.com/advisories/GHSA-p96f-8xj2-g85p",
+      "https://github.com/advisories/GHSA-mpg7-vg3p-wc3m",
+      "https://github.com/advisories/GHSA-ffhw-4r4q-5cwv",
+      "https://github.com/advisories/GHSA-7c32-79xj-j3jp",
+      "https://github.com/advisories/GHSA-72fp-85cc-g945",
+      "https://github.com/advisories/GHSA-xm6h-2993-3ch9",
+      "https://github.com/advisories/GHSA-9hmx-4f52-v64x",
+      "https://github.com/advisories/GHSA-9239-v992-p74f",
+      "https://github.com/advisories/GHSA-5qxq-cgm8-6j7r",
+      "https://github.com/advisories/GHSA-343g-5v7x-x325"
+    ]
+  },
+  "temp": {
+    "severity": "moderate",
+    "versions": [
+      "0.9.4"
+    ],
+    "advisories": []
+  },
+  "vite": {
+    "severity": "critical",
+    "versions": [
+      "5.4.21"
+    ],
+    "advisories": [
+      "https://github.com/advisories/GHSA-4w7w-66w2-5vf9",
+      "https://github.com/advisories/GHSA-v6wh-96g9-6wx3",
+      "https://github.com/advisories/GHSA-698v-4r3x-3vcv",
+      "https://github.com/advisories/GHSA-r825-w8mm-5pxw",
+      "https://github.com/advisories/GHSA-587h-7wmj-h5pm",
+      "https://github.com/advisories/GHSA-9jrq-w75r-8gcw",
+      "https://github.com/advisories/GHSA-rq7h-c2jc-7f22",
+      "https://github.com/advisories/GHSA-fx2h-pf6j-xcff",
+      "https://github.com/advisories/GHSA-p4f5-76q4-ffq7"
+    ]
+  }
+}

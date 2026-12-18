@@ -1,3 +1,4 @@
+import { appendTaskEvent } from '../../storage/task-events.js'
 import { randomUUID } from 'node:crypto'
 import { runProcess } from '../process.js'
 import { registerActiveModel } from '../../tasks/active-models.js'
@@ -87,10 +88,12 @@ export function executeCodingChangeSet(db: DatabaseSync, workspace: string, id: 
 export interface CodingTestRun { id: string; changeSetId: string; exitCode: number | null; stdout: string; stderr: string; failures: string[] }
 export interface CodingTestReport extends CodingTestRun { taskId: string; diff: string }
 
-export async function runCodingProjectTests(db: DatabaseSync, workspace: string, changeSetId: string, config: { command: string; args: string[]; signal?: AbortSignal }): Promise<CodingTestRun> {
+export async function runCodingProjectTests(db: DatabaseSync, workspace: string, changeSetId: string, config: { command: string; args: string[]; signal?: AbortSignal; timeoutMs?: number; env?: NodeJS.ProcessEnv }): Promise<CodingTestRun> {
   const set = getCodingChangeSet(db, workspace, changeSetId)
   if (!set) throw new Error('CHANGE_SET_NOT_FOUND')
   if (set.status !== 'completed' || set.files.some(file => file.status !== 'completed' || captureOriginal(db, workspace, file.target).id !== file.actual?.id)) throw new Error('PROJECT_VERSION_MISMATCH')
+  const timeout = config.timeoutMs ?? 30000
+  if (!Number.isSafeInteger(timeout) || timeout < 100 || timeout > 600000) throw new Error('INVALID_TEST_TIMEOUT')
   if (!config.command || config.args.some(arg => typeof arg !== 'string')) throw new Error('INVALID_TEST_CONFIG')
   const claim=db.prepare(`UPDATE steps SET checkpoint='testing' WHERE id=(SELECT step_id FROM runs WHERE id=? AND status='running')
     AND status='running' AND coalesce(checkpoint,'')<>'testing'`).run(set.runId)
@@ -98,13 +101,18 @@ export async function runCodingProjectTests(db: DatabaseSync, workspace: string,
   const controller=new AbortController()
   const unregister=registerActiveModel(db,set.taskId,()=>controller.abort())
   const signal=config.signal?AbortSignal.any([config.signal,controller.signal]):controller.signal
-  const result=await runProcess(config.command,config.args,{cwd:workspace,timeout:30000,env:{...process.env,CI:'1'},signal})
+  appendTaskEvent(db,set.taskId,'tests.started',`正在运行项目测试，限时 ${timeout / 1000} 秒`)
+  const result=await runProcess(config.command,config.args,{cwd:workspace,timeout,env:{...(config.env ?? process.env),CI:'1'},signal})
     .catch((error:unknown)=>({status:null,stdout:'',stderr:'',error:error instanceof Error?error:new Error('TEST_FAILED')}))
     .finally(unregister)
   if(!db.prepare("SELECT 1 FROM runs WHERE id=? AND status='running'").get(set.runId)) throw new Error('RUN_NOT_ACTIVE')
   const stdout=result.stdout
   const stderr=[result.stderr,result.error?.message].filter(Boolean).join('\n')
   const failures = `${stdout}\n${stderr}`.split(/\r?\n/).map(line => line.trim()).filter(line => /^FAIL\b|^not ok\b/i.test(line))
+  if (result.status !== 0 && !failures.length) {
+    const lastLine = (stderr.trim() || stdout.trim()).split(/\r?\n/).at(-1)
+    failures.push(lastLine?.slice(0, 500) || '未收到测试诊断信息')
+  }
   const run: CodingTestRun = { id: randomUUID(), changeSetId, exitCode: result.status, stdout, stderr, failures }
   db.prepare('INSERT INTO coding_test_runs (id, change_set_id, command, args_json, exit_code, stdout, stderr, failures_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)').run(run.id, changeSetId, config.command, JSON.stringify(config.args), run.exitCode, stdout, stderr, JSON.stringify(failures), new Date().toISOString())
   const passed = run.exitCode === 0
@@ -113,6 +121,8 @@ export async function runCodingProjectTests(db: DatabaseSync, workspace: string,
   db.prepare('UPDATE steps SET status = ?, checkpoint = ? WHERE id = ?').run(passed ? 'completed' : 'failed', passed ? 'tests_passed' : 'test_needs_fix', String(step.step_id))
   db.prepare('UPDATE runs SET status = ?, ended_at = ?, result = ? WHERE id = ?').run(passed ? 'completed' : 'failed', new Date().toISOString(), `coding_test_report:${run.id}`, set.runId)
   db.prepare('UPDATE tasks SET status = ?, version = version + 1 WHERE id = ?').run(passed ? 'completed' : 'failed', set.taskId)
+  appendTaskEvent(db,set.taskId,passed ? 'tests.passed' : 'tests.failed',
+    passed ? '项目测试通过' : '项目测试未通过，请查看失败摘要')
   return run
 }
 

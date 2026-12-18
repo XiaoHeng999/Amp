@@ -1,0 +1,5 @@
+PASS dependency selection and draft isolation
+PASS approved once sales.txt
+PASS approved once profit.txt
+PASS approved once summary.json
+PASS 2 sources, 3 deliveries, verified totals {"reads":5,"calls":6}

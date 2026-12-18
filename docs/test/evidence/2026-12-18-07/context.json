@@ -1,0 +1,186 @@
+{
+  "model": "deepseek-flash",
+  "batch": "mxskz6fm",
+  "cases": [
+    [
+      "已交付成果的路径是什么？",
+      "note.md"
+    ],
+    [
+      "来源消息7中，哪一步等待审批？只给阿拉伯数字。",
+      "6"
+    ],
+    [
+      "来源消息3中，状态为ready的步骤编号有哪些？用英文逗号分隔。",
+      "1,2,4,5,6,7,8"
+    ]
+  ],
+  "summary": [
+    {
+      "variant": "full",
+      "calls": 6,
+      "passed": 6,
+      "input": 9670,
+      "cacheRead": 4224,
+      "readShare": 0.43681489141675284,
+      "output": 32,
+      "sdkUsd": 0.001697544
+    },
+    {
+      "variant": "grouped",
+      "calls": 6,
+      "passed": 6,
+      "input": 4630,
+      "cacheRead": 1791,
+      "readShare": 0.38682505399568035,
+      "output": 32,
+      "sdkUsd": 0.0009008460000000001
+    }
+  ],
+  "results": [
+    {
+      "variant": "full",
+      "rows": [
+        {
+          "variant": "full",
+          "index": 0,
+          "pass": true,
+          "input": 1605,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "output": 2,
+          "sdkUsd": 0.0004839
+        },
+        {
+          "variant": "full",
+          "index": 1,
+          "pass": true,
+          "input": 1613,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "output": 1,
+          "sdkUsd": 0.0004851
+        },
+        {
+          "variant": "full",
+          "index": 2,
+          "pass": true,
+          "input": 1617,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "output": 13,
+          "sdkUsd": 0.0005007
+        }
+      ],
+      "delta": null
+    },
+    {
+      "variant": "grouped",
+      "rows": [
+        {
+          "variant": "grouped",
+          "index": 0,
+          "pass": true,
+          "input": 765,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "output": 2,
+          "sdkUsd": 0.0002319
+        },
+        {
+          "variant": "grouped",
+          "index": 1,
+          "pass": true,
+          "input": 773,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "output": 1,
+          "sdkUsd": 0.0002331
+        },
+        {
+          "variant": "grouped",
+          "index": 2,
+          "pass": true,
+          "input": 777,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "output": 13,
+          "sdkUsd": 0.00024870000000000003
+        }
+      ],
+      "delta": null
+    },
+    {
+      "variant": "grouped",
+      "rows": [
+        {
+          "variant": "grouped",
+          "index": 0,
+          "pass": true,
+          "input": 765,
+          "cacheRead": 512,
+          "cacheWrite": 0,
+          "output": 2,
+          "sdkUsd": 0.000081372
+        },
+        {
+          "variant": "grouped",
+          "index": 1,
+          "pass": true,
+          "input": 773,
+          "cacheRead": 639,
+          "cacheWrite": 0,
+          "output": 1,
+          "sdkUsd": 0.000045234
+        },
+        {
+          "variant": "grouped",
+          "index": 2,
+          "pass": true,
+          "input": 777,
+          "cacheRead": 640,
+          "cacheWrite": 0,
+          "output": 13,
+          "sdkUsd": 0.00006053999999999999
+        }
+      ],
+      "delta": null
+    },
+    {
+      "variant": "full",
+      "rows": [
+        {
+          "variant": "full",
+          "index": 0,
+          "pass": true,
+          "input": 1605,
+          "cacheRead": 1408,
+          "cacheWrite": 0,
+          "output": 2,
+          "sdkUsd": 0.000069948
+        },
+        {
+          "variant": "full",
+          "index": 1,
+          "pass": true,
+          "input": 1613,
+          "cacheRead": 1408,
+          "cacheWrite": 0,
+          "output": 1,
+          "sdkUsd": 0.00007114799999999999
+        },
+        {
+          "variant": "full",
+          "index": 2,
+          "pass": true,
+          "input": 1617,
+          "cacheRead": 1408,
+          "cacheWrite": 0,
+          "output": 13,
+          "sdkUsd": 0.00008674799999999999
+        }
+      ],
+      "delta": null
+    }
+  ]
+}

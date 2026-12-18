@@ -1,0 +1,306 @@
+{
+  "model": "deepseek-flash",
+  "seed": 42,
+  "rows": [
+    {
+      "id": "HumanEval-163",
+      "entry": "generate_integers",
+      "checks": 4,
+      "passed": true,
+      "attempts": [
+        {
+          "hash": "294d7dd280d7f7f97a18c9c393c2bce3056cb4e8a17c2f856b5f6e912da30118",
+          "passed": true
+        }
+      ],
+      "requests": 2,
+      "usage": [
+        {
+          "input": 195,
+          "output": 38,
+          "cacheRead": 256,
+          "cacheWrite": 0,
+          "totalTokens": 489
+        },
+        {
+          "input": 173,
+          "output": 204,
+          "cacheRead": 512,
+          "cacheWrite": 0,
+          "totalTokens": 889
+        }
+      ],
+      "elapsedMs": 1375
+    },
+    {
+      "id": "HumanEval-28",
+      "entry": "concatenate",
+      "checks": 3,
+      "passed": true,
+      "attempts": [
+        {
+          "hash": "6adee129d74e8fadb0bda08ffab73b5277437b7b98db5fd44b13a14a5dd74b79",
+          "passed": true
+        }
+      ],
+      "requests": 2,
+      "usage": [
+        {
+          "input": 195,
+          "output": 38,
+          "cacheRead": 256,
+          "cacheWrite": 0,
+          "totalTokens": 489
+        },
+        {
+          "input": 253,
+          "output": 118,
+          "cacheRead": 384,
+          "cacheWrite": 0,
+          "totalTokens": 755
+        }
+      ],
+      "elapsedMs": 2108
+    },
+    {
+      "id": "HumanEval-6",
+      "entry": "parse_nested_parens",
+      "checks": 3,
+      "passed": true,
+      "attempts": [
+        {
+          "hash": "5512498fc97ab34864001eddea20880349ff502ad9a81e14a94428ddb8f41789",
+          "passed": true
+        }
+      ],
+      "requests": 2,
+      "usage": [
+        {
+          "input": 195,
+          "output": 38,
+          "cacheRead": 256,
+          "cacheWrite": 0,
+          "totalTokens": 489
+        },
+        {
+          "input": 180,
+          "output": 274,
+          "cacheRead": 512,
+          "cacheWrite": 0,
+          "totalTokens": 966
+        }
+      ],
+      "elapsedMs": 1600
+    },
+    {
+      "id": "HumanEval-70",
+      "entry": "strange_sort_list",
+      "checks": 9,
+      "passed": true,
+      "attempts": [
+        {
+          "hash": "cf5966b38d3ccd85d9c494c9883be35969005723588b4f4d2ded06cf9ca756c8",
+          "passed": true
+        }
+      ],
+      "requests": 2,
+      "usage": [
+        {
+          "input": 195,
+          "output": 38,
+          "cacheRead": 256,
+          "cacheWrite": 0,
+          "totalTokens": 489
+        },
+        {
+          "input": 187,
+          "output": 237,
+          "cacheRead": 512,
+          "cacheWrite": 0,
+          "totalTokens": 936
+        }
+      ],
+      "elapsedMs": 1792
+    },
+    {
+      "id": "HumanEval-62",
+      "entry": "derivative",
+      "checks": 5,
+      "passed": true,
+      "attempts": [
+        {
+          "hash": "cc02dede0da6a43d22e47be466a05ecda0c6ad0ed169a276fa104f75146f2bc0",
+          "passed": true
+        }
+      ],
+      "requests": 2,
+      "usage": [
+        {
+          "input": 195,
+          "output": 38,
+          "cacheRead": 256,
+          "cacheWrite": 0,
+          "totalTokens": 489
+        },
+        {
+          "input": 176,
+          "output": 176,
+          "cacheRead": 512,
+          "cacheWrite": 0,
+          "totalTokens": 864
+        }
+      ],
+      "elapsedMs": 2421
+    },
+    {
+      "id": "MBPP-625",
+      "entry": "swap_List",
+      "checks": 3,
+      "passed": true,
+      "attempts": [
+        {
+          "hash": "3a3304420a5fd1dd62ed2393b434a2442ee210f14344b35a113894cae91a059c",
+          "passed": true
+        }
+      ],
+      "requests": 2,
+      "usage": [
+        {
+          "input": 195,
+          "output": 38,
+          "cacheRead": 256,
+          "cacheWrite": 0,
+          "totalTokens": 489
+        },
+        {
+          "input": 207,
+          "output": 106,
+          "cacheRead": 384,
+          "cacheWrite": 0,
+          "totalTokens": 697
+        }
+      ],
+      "elapsedMs": 2067
+    },
+    {
+      "id": "MBPP-103",
+      "entry": "eulerian_num",
+      "checks": 3,
+      "passed": true,
+      "attempts": [
+        {
+          "hash": "25486312dbee16cf4410565a353ab13b7272dc07a56d58b4cfef3623883711a0",
+          "passed": true
+        }
+      ],
+      "requests": 2,
+      "usage": [
+        {
+          "input": 195,
+          "output": 38,
+          "cacheRead": 256,
+          "cacheWrite": 0,
+          "totalTokens": 489
+        },
+        {
+          "input": 208,
+          "output": 294,
+          "cacheRead": 384,
+          "cacheWrite": 0,
+          "totalTokens": 886
+        }
+      ],
+      "elapsedMs": 1888
+    },
+    {
+      "id": "MBPP-18",
+      "entry": "remove_dirty_chars",
+      "checks": 3,
+      "passed": true,
+      "attempts": [
+        {
+          "hash": "1c8597b0f682646ccf47effe4cc392273e007a77a6de19a935a5749a6898d798",
+          "passed": true
+        }
+      ],
+      "requests": 2,
+      "usage": [
+        {
+          "input": 195,
+          "output": 38,
+          "cacheRead": 256,
+          "cacheWrite": 0,
+          "totalTokens": 489
+        },
+        {
+          "input": 213,
+          "output": 89,
+          "cacheRead": 384,
+          "cacheWrite": 0,
+          "totalTokens": 686
+        }
+      ],
+      "elapsedMs": 1127
+    },
+    {
+      "id": "MBPP-757",
+      "entry": "count_reverse_pairs",
+      "checks": 3,
+      "passed": true,
+      "attempts": [
+        {
+          "hash": "483d62d6b9a19396fd37d424a82df75abcae4370bc63f22c4497bc03bdc8dbc5",
+          "passed": true
+        }
+      ],
+      "requests": 2,
+      "usage": [
+        {
+          "input": 195,
+          "output": 38,
+          "cacheRead": 256,
+          "cacheWrite": 0,
+          "totalTokens": 489
+        },
+        {
+          "input": 230,
+          "output": 224,
+          "cacheRead": 384,
+          "cacheWrite": 0,
+          "totalTokens": 838
+        }
+      ],
+      "elapsedMs": 1637
+    },
+    {
+      "id": "MBPP-267",
+      "entry": "square_Sum",
+      "checks": 3,
+      "passed": true,
+      "attempts": [
+        {
+          "hash": "fbb11c41146ef27ba2795d040ba09a5b914de188d41c8a386522d66b206d2b2c",
+          "passed": true
+        }
+      ],
+      "requests": 2,
+      "usage": [
+        {
+          "input": 195,
+          "output": 38,
+          "cacheRead": 256,
+          "cacheWrite": 0,
+          "totalTokens": 489
+        },
+        {
+          "input": 215,
+          "output": 198,
+          "cacheRead": 384,
+          "cacheWrite": 0,
+          "totalTokens": 797
+        }
+      ],
+      "elapsedMs": 2067
+    }
+  ]
+}

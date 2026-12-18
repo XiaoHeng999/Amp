@@ -136,6 +136,7 @@ async function createWindow(): Promise<void> {
   })
 
   const publish = (value: HostStatus): void => {
+    if (!app.isPackaged) console.log('Amp Host:', value.state)
     status = value
     if (!window.isDestroyed()) window.webContents.send('amp:host-status', value)
   }
@@ -154,7 +155,9 @@ async function createWindow(): Promise<void> {
   if (app.isPackaged) {
     await window.loadFile(path.join(__dirname, '..', '..', 'dist', 'index.html'))
   } else {
-    await window.loadURL('http://127.0.0.1:5173')
+    const port = Number(process.env.AMP_DEV_PORT ?? 5173)
+    await window.loadURL(`http://127.0.0.1:${port}`)
+    console.log('Amp window loaded')
   }
 }
 

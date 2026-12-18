@@ -1,0 +1,4 @@
+D:\AMP dev=True
+[1] Amp Host: ready
+[1] Amp window loaded
+[0] 14:15:04 - Found 0 errors. Watching for file changes.

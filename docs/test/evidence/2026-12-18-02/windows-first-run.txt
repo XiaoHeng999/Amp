@@ -1,0 +1,12 @@
+✖ Windows bound edit, screenshot, cancellation, lost focus and protected input (1970.6364ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2042.6793
+✖ failing tests:
+✖ Windows bound edit, screenshot, cancellation, lost focus and protected input (1970.6364ms)
+  Error: WINDOW_NOT_FOUND

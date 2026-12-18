@@ -1,0 +1,19 @@
+{
+  "name": "corrupt",
+  "args": [
+    "-I",
+    "train.py",
+    "--epochs",
+    "3"
+  ],
+  "taskId": "0edc3d77-2877-4b2c-b552-f8a2d356d44a",
+  "elapsedMs": 1133,
+  "id": "dab3e2d8-e69e-4945-b4b8-f493406da08c",
+  "changeSetId": "cc249c01-1023-4550-8b7c-9425d10a6f37",
+  "exitCode": 1,
+  "stdout": "",
+  "stderr": "Existing mnist.npz failed SHA256 verification; refusing to overwrite it.\n",
+  "failures": [
+    "Existing mnist.npz failed SHA256 verification; refusing to overwrite it."
+  ]
+}
