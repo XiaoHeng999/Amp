@@ -38,9 +38,3 @@ export function resolveReference(db:DatabaseSync,workspace:string,request:Submit
     db.prepare("UPDATE turns SET status='waiting_for_user' WHERE id=?").run(turnId)
   }
 }
-
-export function selectedVersion(db:DatabaseSync,turnId:string):string {
-  const row = db.prepare(`SELECT a.target,a.version,a.actual_id FROM chat_selections s
-    JOIN artifacts a ON a.id=s.artifact_id WHERE s.turn_id=?`).get(turnId)
-  return row ? JSON.stringify({path:row.target,version:row.version,digest:row.actual_id}) : ''
-}

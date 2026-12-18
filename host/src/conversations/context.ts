@@ -1,6 +1,5 @@
 import { workFacts } from './work.js'
-import { storedPlan } from './plans.js'
-import { selectedVersion } from './references.js'
+import { parseSteps } from './plans.js'
 import type { DatabaseSync } from 'node:sqlite'
 import type { Message } from '@earendil-works/pi-ai'
 import { configuredModels } from '../pi-models.js'
@@ -18,9 +17,13 @@ export function chatHistory(db:DatabaseSync,workspace:string,turn:ActiveTurn,con
       WHERE m.conversation_id=? AND m.seq<l.seq
   )
   SELECT m.id,m.role,m.turn_id,t.outcome,t.created_at,c.model,c.provider,c.input_tokens,c.output_tokens,c.cache_read_tokens,c.cache_write_tokens,
+    plan.version AS plan_version,plan.steps,artifact.target,artifact.version,artifact.actual_id,
     (SELECT group_concat(p.text,'' ORDER BY p.position) FROM message_parts p WHERE p.message_id=m.id AND p.kind='text') AS body
     FROM lineage l JOIN messages m ON l.id=m.id JOIN turns t ON t.id=m.turn_id
     LEFT JOIN model_calls c ON m.call_id=c.id
+    LEFT JOIN workspace_plans plan ON plan.turn_id=t.id AND m.role='user'
+    LEFT JOIN chat_selections selection ON selection.turn_id=t.id AND m.role='user'
+    LEFT JOIN artifacts artifact ON artifact.id=selection.artifact_id
     WHERE ((m.state='final' AND (m.id=(SELECT parent_id FROM messages WHERE id=?) OR (t.status='done' AND t.outcome IN ('answered','superseded','tasks_created','plan_saved','task_replied'))))
       OR EXISTS(SELECT 1 FROM lineage child JOIN message_origins o ON o.message_id=child.id
         JOIN messages partial ON partial.id=o.origin_id WHERE o.operation='continue'
@@ -49,10 +52,12 @@ export function chatHistory(db:DatabaseSync,workspace:string,turn:ActiveTurn,con
         return {role:'user',content:text,timestamp}
       }
       if(row.outcome==='plan_saved') {
-        const plan=storedPlan(db,String(row.turn_id))
+        const plan=row.plan_version===null ? undefined : {version:Number(row.plan_version),steps:parseSteps(JSON.parse(String(row.steps)))}
         return {role:'user',content:text+'\n计划记录（不代表执行结果）：'+JSON.stringify(plan),timestamp}
       }
-      const version = selectedVersion(db,String(row.turn_id))
+      const version = row.target===null ? '' : JSON.stringify({
+        path:row.target,version:row.version,digest:row.actual_id
+      })
       const content=version ? text+'\n所选历史成果（仅元数据，未读取文件内容）：'+version : text
       const state=index===rows.length-1 && facts.size
         ? '\n已核实的任务状态（messages 为来源消息序号，从 1 开始，仅 delivered 非空表示交付）：'+JSON.stringify([...facts.values()])
