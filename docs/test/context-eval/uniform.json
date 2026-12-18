@@ -1,4 +1,6 @@
 {
+  "valid": false,
+  "reason": "Approval question used source 6 instead of 7. Exclude this experiment from comparison.",
   "model": "deepseek-flash",
   "summary": [
     {
@@ -34,7 +36,7 @@
           "cacheRead": 1408,
           "cacheWrite": 0,
           "output": 2,
-          "sdkUsd": 0.00006724799999999999
+          "sdkUsd": 6.724799999999999e-05
         },
         {
           "variant": "full",
@@ -44,7 +46,7 @@
           "cacheRead": 1408,
           "cacheWrite": 0,
           "output": 1,
-          "sdkUsd": 0.000068448
+          "sdkUsd": 6.8448e-05
         },
         {
           "variant": "full",
@@ -54,7 +56,7 @@
           "cacheRead": 1408,
           "cacheWrite": 0,
           "output": 13,
-          "sdkUsd": 0.00008404799999999999
+          "sdkUsd": 8.404799999999999e-05
         }
       ],
       "delta": null
@@ -109,7 +111,7 @@
           "cacheRead": 512,
           "cacheWrite": 0,
           "output": 2,
-          "sdkUsd": 0.000078672
+          "sdkUsd": 7.8672e-05
         },
         {
           "variant": "grouped",
@@ -119,7 +121,7 @@
           "cacheRead": 512,
           "cacheWrite": 0,
           "output": 1,
-          "sdkUsd": 0.000079872
+          "sdkUsd": 7.9872e-05
         },
         {
           "variant": "grouped",
@@ -129,7 +131,7 @@
           "cacheRead": 512,
           "cacheWrite": 0,
           "output": 13,
-          "sdkUsd": 0.000095472
+          "sdkUsd": 9.5472e-05
         }
       ],
       "delta": {
@@ -148,7 +150,7 @@
           "cacheRead": 1408,
           "cacheWrite": 0,
           "output": 2,
-          "sdkUsd": 0.00006724799999999999
+          "sdkUsd": 6.724799999999999e-05
         },
         {
           "variant": "full",
@@ -158,7 +160,7 @@
           "cacheRead": 1408,
           "cacheWrite": 0,
           "output": 1,
-          "sdkUsd": 0.000068448
+          "sdkUsd": 6.8448e-05
         },
         {
           "variant": "full",
@@ -168,7 +170,7 @@
           "cacheRead": 1408,
           "cacheWrite": 0,
           "output": 13,
-          "sdkUsd": 0.00008404799999999999
+          "sdkUsd": 8.404799999999999e-05
         }
       ],
       "delta": {

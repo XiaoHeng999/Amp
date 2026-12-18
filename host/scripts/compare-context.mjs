@@ -22,11 +22,23 @@ assert.deepEqual(groups.flatMap(item=>{
   const {steps,...shared}=item
   return steps.map(step=>({...shared,step}))
 }),facts)
+const pending=facts.filter(f=>f.approval==='pending')
+const delivered=facts.filter(f=>f.delivered)
+assert.equal(pending.length,1)
+assert.equal(delivered.length,1)
+const source=pending[0].messages[0]
+const readySource=delivered[0].messages[0]
+const ready=facts.filter(f=>f.messages.includes(readySource) && f.status==='ready').map(f=>f.step)
 const cases=[
-  ['已交付成果的路径是什么？','note.md'],
-  ['来源消息6中，哪一步等待审批？只给阿拉伯数字。','6'],
-  ['来源消息3中，状态为ready的步骤编号有哪些？用英文逗号分隔。','1,2,4,5,6,7,8']
+  ['已交付成果的路径是什么？',delivered[0].delivered.path],
+  ['来源消息'+source+'中，哪一步等待审批？只给阿拉伯数字。',String(pending[0].step)],
+  ['来源消息'+readySource+'中，状态为ready的步骤编号有哪些？用英文逗号分隔。',ready.join(',')]
 ]
+assert.equal(source,7)
+assert.equal(cases[1][1],'6')
+assert.deepEqual(ready,[1,2,4,5,6,7,8])
+// Give each scenario a fresh shared prefix so a previous run cannot pre-warm just one arm.
+const batch=Date.now().toString(36)
 async function balance() {
   try {
     const response=await fetch('https://api.deepseek.com/user/balance',{
@@ -40,7 +52,7 @@ async function balance() {
 }
 async function run(db,dir,variant,id,index) {
   const [question,expected]=cases[index]
-  const messages=Array.from({length:8},(_,i)=>({role:'user',content:'启动计划 '+(i+1)+' 的全部八个步骤。',timestamp:0}))
+  const messages=Array.from({length:8},(_,i)=>({role:'user',content:(i===0?'批次 '+batch+'-'+index+'。':'')+'启动计划 '+(i+1)+' 的全部八个步骤。',timestamp:0}))
   const text=question+'仅返回答案，不要说明。\n已核实的任务状态（messages 为来源消息序号，从 1 开始，仅 delivered 非空表示交付）：'+JSON.stringify(variant==='full'?facts:groups)
   messages.push({role:'user',content:text,timestamp:0})
   const {conversation:c}=writeConversation(db,dir,{command:'conversation.create',version:1,requestId:'create'+id,title:'experiment'})
@@ -81,7 +93,7 @@ async function main() {
       return {variant,calls:rows.length,passed:sum('pass'),input:sum('input'),cacheRead:sum('cacheRead'),
         readShare:sum('cacheRead')/sum('input'),output:sum('output'),sdkUsd:sum('sdkUsd')}
     })
-    console.log(JSON.stringify({model:config.model,summary,results},null,2))
+    console.log(JSON.stringify({model:config.model,batch,cases,summary,results},null,2))
   } finally { db.close();rmSync(dir,{recursive:true,force:true}) }
 }
 await main()
