@@ -17,7 +17,7 @@ export function chatHistory(db:DatabaseSync,workspace:string,turn:ActiveTurn,con
     SELECT m.id,m.parent_id,m.seq FROM messages m JOIN lineage l ON m.id=l.parent_id
       WHERE m.conversation_id=? AND m.seq<l.seq
   )
-  SELECT m.id,m.role,m.turn_id,t.outcome,t.created_at,c.model,c.provider,c.input_tokens,c.output_tokens,
+  SELECT m.id,m.role,m.turn_id,t.outcome,t.created_at,c.model,c.provider,c.input_tokens,c.output_tokens,c.cache_read_tokens,c.cache_write_tokens,
     (SELECT group_concat(p.text,'' ORDER BY p.position) FROM message_parts p WHERE p.message_id=m.id AND p.kind='text') AS body
     FROM lineage l JOIN messages m ON l.id=m.id JOIN turns t ON t.id=m.turn_id
     LEFT JOIN model_calls c ON m.call_id=c.id
@@ -47,10 +47,12 @@ export function chatHistory(db:DatabaseSync,workspace:string,turn:ActiveTurn,con
       const version = selectedVersion(db,String(row.turn_id))
       return {role:'user',content:version ? text+'\n所选历史成果（仅元数据，未读取文件内容）：'+version : text,timestamp}
     }
-    const input = Number(row.input_tokens)
+    const cacheRead = Number(row.cache_read_tokens)
+    const cacheWrite = Number(row.cache_write_tokens)
+    const input = Number(row.input_tokens)-cacheRead-cacheWrite
     const output = Number(row.output_tokens)
     return {role:'assistant',content:[{type:'text',text}],timestamp,api:model.api,
       provider:String(row.provider),model:String(row.model),stopReason:'stop',
-      usage:{input,output,cacheRead:0,cacheWrite:0,totalTokens:input+output,cost:{input:0,output:0,cacheRead:0,cacheWrite:0,total:0}}}
+      usage:{input,output,cacheRead,cacheWrite,totalTokens:input+cacheRead+cacheWrite+output,cost:{input:0,output:0,cacheRead:0,cacheWrite:0,total:0}}}
   })
 }

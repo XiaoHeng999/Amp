@@ -20,7 +20,9 @@ export function beginCall(db:DatabaseSync, turnId:string, config:ModelConfig, li
 export function endCall(db:DatabaseSync, id:string, answer?:Pick<AssistantMessage,'usage'|'stopReason'>): void {
   const usage = answer?.usage
   const measured = usage && (usage.totalTokens || usage.input || usage.output || usage.cacheRead || usage.cacheWrite)
-  db.prepare(`UPDATE model_calls SET ended_at=?,stop_reason=?,input_tokens=?,output_tokens=?
+  db.prepare(`UPDATE model_calls SET ended_at=?,stop_reason=?,input_tokens=?,output_tokens=?,
+    cache_read_tokens=?,cache_write_tokens=?
     WHERE id=? AND ended_at IS NULL`).run(Date.now(),answer?.stopReason ?? 'error',
-      measured ? usage.input+usage.cacheRead+usage.cacheWrite : null,measured ? usage.output : null,id)
+      measured ? usage.input+usage.cacheRead+usage.cacheWrite : null,measured ? usage.output : null,
+      measured ? usage.cacheRead : null,measured ? usage.cacheWrite : null,id)
 }

@@ -43,11 +43,11 @@ await test('15.B03 retry budget and per-provider usage survive failures',t=>{
   const {db,turnId} = setup(t)
   endCall(db,beginCall(db,turnId,config))
   const id = beginCall(db,turnId,{...config,model:'second'})
-  endCall(db,id,{stopReason:'stop',usage:{input:4,cacheRead:1,cacheWrite:0,output:3,totalTokens:8,cost:{input:0,output:0,cacheRead:0,cacheWrite:0,total:0}}})
+  endCall(db,id,{stopReason:'stop',usage:{input:4,cacheRead:1,cacheWrite:2,output:3,totalTokens:10,cost:{input:0,output:0,cacheRead:0,cacheWrite:0,total:0}}})
   endCall(db,id)
   assert.throws(()=>beginCall(db,turnId,config),/BUDGET_EXHAUSTED/)
-  assert.deepEqual(db.prepare('SELECT * FROM model_calls ORDER BY attempt').all().map(r=>[r.model,r.stop_reason,r.input_tokens,r.output_tokens]),
-    [['deepseek-flash','error',null,null],['second','stop',5,3]])
+  assert.deepEqual(db.prepare('SELECT * FROM model_calls ORDER BY attempt').all().map(r=>[r.model,r.stop_reason,r.input_tokens,r.output_tokens,r.cache_read_tokens,r.cache_write_tokens]),
+    [['deepseek-flash','error',null,null,null,null],['second','stop',7,3,1,2]])
 })
 
 import { appendDelta, bindCall, finishAnswer, startAnswer } from '../src/conversations/stream.js'
@@ -90,7 +90,9 @@ await test('15.B05 lineage excludes other workspaces, siblings, future prompts a
     return r.accepted.turnId
   }
   const a = startAnswer(db,turnId)
-  bindCall(db,a,beginCall(db,turnId,config))
+  const call=beginCall(db,turnId,config)
+  bindCall(db,a,call)
+  endCall(db,call,{stopReason:'stop',usage:{input:4,cacheRead:1,cacheWrite:2,output:3,totalTokens:10,cost:{input:0,output:0,cacheRead:0,cacheWrite:0,total:0}}})
   finishAnswer(db,a,{status:'done',outcome:'answered',text:'secret'})
   const failed = startAnswer(db,queue(2))
   finishAnswer(db,failed,{status:'failed',outcome:'MODEL_ERROR',text:'not confirmed'})
@@ -99,6 +101,10 @@ await test('15.B05 lineage excludes other workspaces, siblings, future prompts a
   const history = chatHistory(db,w,next,config)
   assert.deepEqual(history.map(m=>m.role),['user','assistant','user'])
   assert.deepEqual(history[1]?.content,[{type:'text',text:'secret'}])
+  const reply=history[1]
+  assert.ok(reply?.role==='assistant')
+  const {input,cacheRead,cacheWrite,totalTokens}=reply.usage
+  assert.deepEqual([input,cacheRead,cacheWrite,totalTokens],[4,1,2,10])
   assert.equal(history[2]?.content,'follow 3')
   assert.throws(()=>chatHistory(db,'other',next,config),/NOT_FOUND/)
   db.prepare('UPDATE messages SET parent_id=NULL WHERE turn_id=? AND role=?').run(next.turnId,'user')
@@ -681,4 +687,18 @@ await test('15.F04 project variants inherit only original input paths and cannot
   assert.ok(candidate.kind==='accepted')
   assert.equal(db.prepare('SELECT path FROM turn_inputs WHERE turn_id=?').get(candidate.accepted.turnId)?.path,'report.md')
   assert.equal(db.prepare('SELECT count(*) n FROM tasks').get()?.n,0)
+})
+
+await test('16.01 legacy calls retain totals with unknown cache usage after upgrade',t=>{
+  const {db,w,turnId}=setup(t)
+  const call=beginCall(db,turnId,config)
+  db.exec(`ALTER TABLE model_calls DROP COLUMN cache_read_tokens;
+    ALTER TABLE model_calls DROP COLUMN cache_write_tokens;
+    DELETE FROM schema_migrations WHERE version=60;`)
+  db.prepare('UPDATE model_calls SET input_tokens=17,output_tokens=2 WHERE id=?').run(call)
+  const upgraded=openDatabase(w)
+  try {
+    const row=upgraded.prepare('SELECT * FROM model_calls WHERE id=?').get(call)
+    assert.deepEqual([row?.input_tokens,row?.output_tokens,row?.cache_read_tokens,row?.cache_write_tokens],[17,2,null,null])
+  } finally { upgraded.close() }
 })

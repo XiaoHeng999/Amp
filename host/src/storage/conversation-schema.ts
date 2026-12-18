@@ -371,4 +371,11 @@ export function migrateConversations(db: DatabaseSync): void {
       INSERT INTO schema_migrations(version) VALUES(59);
     `)
   }
+  if (!db.prepare('SELECT 1 FROM schema_migrations WHERE version=60').get()) {
+    db.exec(`
+      ALTER TABLE model_calls ADD COLUMN cache_read_tokens INTEGER CHECK(cache_read_tokens>=0);
+      ALTER TABLE model_calls ADD COLUMN cache_write_tokens INTEGER CHECK(cache_write_tokens>=0);
+      INSERT INTO schema_migrations(version) VALUES(60);
+    `)
+  }
 }
