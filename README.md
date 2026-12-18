@@ -6,12 +6,12 @@
 
 一个在本机执行任务、审阅文件变更、验证 Agent 工作成果的桌面工作台。
 
-[![Windows](https://github.com/XiaoHeng999/Amp/actions/workflows/windows-desktop.yml/badge.svg)](https://github.com/XiaoHeng999/Amp/actions/workflows/windows-desktop.yml)
+[![Windows](https://img.shields.io/badge/Windows-Desktop-0078D4)](docs/test/2026-12-18-agent-08.md)
 ![Node.js](https://img.shields.io/badge/Node.js-22.19%2B%20%2822.x%29-339933?logo=nodedotjs&logoColor=white)
 ![Desktop](https://img.shields.io/badge/Desktop-Electron-47848F?logo=electron&logoColor=white)
 ![Host](https://img.shields.io/badge/Host-TypeScript-3178C6?logo=typescript&logoColor=white)
 
-[演示](#demo) · [核心能力](#what-amp-can-do) · [架构](#how-it-fits-together) · [快速开始](#quick-start) · [评测结果](#evaluation) · [开发检查](#development-checks)
+[桌面截图](#demo) · [核心能力](#what-amp-can-do) · [架构](#how-it-fits-together) · [快速开始](#quick-start) · [评测结果](#evaluation) · [Windows 联调](#windows-remote-development) · [开发检查](#development-checks)
 
 </div>
 
@@ -23,17 +23,33 @@
 
 ## Demo
 
-### Agent Workspace
+**创作室 · 版本对比**　同一份 Blender 工程生成两个版本。左侧查看新版蓝色外壳，右侧保留橙色版本作对照。
 
-<p align="center">
-  <a href="docs/test/evidence/2026-12-18-03/training-1366.png">
-    <img src="docs/test/evidence/2026-12-18-03/training-1366.png" width="100%" alt="Amp 工作台展示 ResNet 三轮训练的损失、准确率、耗时和代码变更入口" />
-  </a>
-</p>
+[![Amp 创作室深色主题，左右并排显示两版桌面音箱渲染图](docs/screenshots/studio-dark.png)](docs/screenshots/studio-dark.png)
 
-<p align="center"><sub>打包版工作台回放真实训练日志。表中准确率取自每轮评估用的 2,000 张图片。</sub></p>
+[查看浅色主题](docs/screenshots/studio-light.png)
 
-[查看窄屏布局](docs/test/evidence/2026-12-18-03/training-700.png) · [ResNet 源码](docs/test/evidence/2026-12-18-03/train.py) · [独立验收与断点恢复实验](docs/test/2026-12-18-agent-03.md)
+> 截图来自 Linux Electron 打包版，使用独立演示项目。另见 [Windows 实机验收记录](docs/test/2026-12-18-agent-08.md)。
+
+### 从提案到交付
+
+以调整 ResNet 训练配置为例。先看清哪些参数将被修改，再决定是否写入。完成后可以从任务中找到对应文件和版本。点击图片可查看原图。
+
+| 助手 · 检查变更范围 | 工作台 · 并排审阅 |
+| --- | --- |
+| [![助手按顺序展示 config.py 的原文和提案](docs/screenshots/assistant.png)](docs/screenshots/assistant.png) | [![深色工作台并排展示学习率和批大小的变化，等待用户审批](docs/screenshots/review.png)](docs/screenshots/review.png) |
+| **交付 · 核对写入结果** | **对话 · 复盘实验** |
+| [![批准后 config.py 已写入，可查看任务成果](docs/screenshots/delivery.png)](docs/screenshots/delivery.png) | [![演示对话中以表格对比三轮指标，并展示下一组实验参数](docs/screenshots/chat.png)](docs/screenshots/chat.png) |
+
+### 训练记录
+
+工作台从示例日志中提取每轮损失、准确率和耗时。第三轮准确率为 94.20%，比第二轮高 0.40 个百分点。这里展示的是日志回放，截屏时没有重新训练模型。
+
+[![ResNet 训练记录，三轮结果与任务详情](docs/screenshots/training.png)](docs/screenshots/training.png)
+
+[查看 700 像素宽的紧凑布局](docs/screenshots/compact.png)
+
+[ResNet 源码](docs/test/evidence/2026-12-18-03/train.py) · [训练验收与断点恢复](docs/test/2026-12-18-agent-03.md)
 
 ## What Amp Can Do
 
@@ -102,6 +118,27 @@ npm --prefix desktop run electron:dev
 
 看到「Host 已连接」后选择工作区，输入目标。「创建任务」只保存，「创建并开始」会尝试启动任务。桌面端将 `amp.sqlite` 放在 Electron 的 `userData` 目录。需要真实 DeepSeek 时，在启动前设置 `AMP_DESKTOP_LIVE=deepseek` 和 `DEEPSEEK_API_KEY`。请勿把密钥写入仓库。
 
+### First Task
+
+1. 在「目标」中粘贴下方测试指令，点击「创建任务」，再点「开始任务」。
+2. 在「等待处理」中检查文件名和差异。此时工作区内还没有 `result.txt`。
+3. 点击「批准并写入」，检查新文件的内容是否为 `approved`。刷新后可在任务成果中查看版本 1。若选择「拒绝提案」，提案不会写入。
+
+```text
+fixture:write:result.txt:YXBwcm92ZWQ=
+```
+
+这是仓库自带的确定性测试指令，末段是 `approved` 的 Base64 编码。在未启用模型时，也可以创建普通任务，例如「整理实验记录」，按提示提交以 `交付内容：` 开头的回复。
+
+<details>
+<summary>早期版本的回复和审批界面（保留用于对照）</summary>
+
+| 普通任务 · 等待回复 | 文件任务 · 等待审批 |
+| --- | --- |
+| [![当前桌面端创建任务后，在等待处理区域填写回复](docs/screenshots/main.png)](docs/screenshots/main.png) | [![当前桌面端显示 result.txt 的新增内容及批准和拒绝按钮](docs/screenshots/approve.png)](docs/screenshots/approve.png) |
+
+</details>
+
 ### 3. Run the Host separately
 
 ```sh
@@ -113,6 +150,19 @@ npm start -- --data-dir ./local-data --port 0
 首行 JSON 含 PID、Pi 版本、数据目录和 URL。访问 `<url>/health` 检查状态，按 Ctrl+C 退出。上述独立启动命令未配置模型。后续命令均从仓库根目录运行。
 
 ## Evaluation
+
+### 编程与工程任务
+
+| 题集 | 首次完成 | 最终完成 | 总 Token |
+| --- | ---: | ---: | ---: |
+| HumanEval 抽样 | 19/20 | 20/20 | 30,106 |
+| MBPP Sanitized 抽样 | 18/20 | 18/20 | 26,696 |
+| 自建工程回归，两组共 36 次 | 23/36 | 30/36 | 89,444 |
+| SWE-bench Verified 片段辅助修复 | 3/4 | 3/4 | 9,473 |
+
+2026-12-18 使用 DeepSeek Flash。公开编程题最多提交两次，自建工程题最多三次。仓库修复手工预选了四个问题和源码片段，使用本地测试环境，不计为官方 SWE-bench 成绩。总 Token 包含失败和重试。详见[复评报告](docs/test/2026-12-18-agent-07.md)和[公开题首轮抽样](docs/test/2026-12-18-agent-06.md)。
+
+### 提交上限对照实验
 
 工程题集涵盖区间合并、训练断点、干扰指令、GPU 任务分配、旧队列规则和计数器兼容。每个提交上限各跑 6 题，每题独立重复 3 次。成功要求读取指定输入、保留原文件、生成待审批提案并通过公开与隐藏测试。
 
@@ -140,7 +190,7 @@ uv run python -m app
 
 ### Windows remote development
 
-在已登录桌面的 Windows x64 上准备 Python 3.10+ 和 OpenSSH 客户端。install 优先使用本机 Node 22.19+（22.x）和 npm。找不到时会从 nodejs.org 下载 Node 22.24.0，校验 SHA-256 后解压到 `D:\AMP\.tools`，仅修改连接进程的 PATH。
+以下命令假设 Linux 仓库位于 SSH 用户的 `~/project/Amp`。在已登录桌面的 Windows x64 上准备 Python 3.10+ 和 OpenSSH 客户端。install 优先使用本机 Node 22.19+（22.x）和 npm。找不到时会从 nodejs.org 下载 Node 22.24.0，校验 SHA-256 后解压到 `D:\AMP\.tools`，仅修改连接进程的 PATH。
 
 ```powershell
 $server = Read-Host "请输入 Linux SSH 别名或用户名@主机地址"
@@ -230,5 +280,5 @@ docs/          设计、实施记录、测试报告和证据
 ## Current Boundaries
 
 - 自动验收与有限重试目前由工程评测调用。它只验证候选提案，未覆盖用户批准后的完整业务交付。
-- 工程题以单文件纯函数为主。旧版优先队列在本轮三组中均未通过，存在规则歧义时需要进一步确认。
+- 工程题以单文件纯函数为主。旧版优先队列在提交上限对照实验中均未通过，后续复评仅 1/6 通过，存在规则歧义时需要进一步确认。
 - 原生窗口输入依赖已登录的 Windows 桌面。Linux 上的纯函数评测不能替代 Windows 实机操作验收。

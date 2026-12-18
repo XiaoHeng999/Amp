@@ -31,7 +31,7 @@ npm --prefix desktop run smoke:desktop
 
 普通回归不加载模型密钥。需要真实模型回归时，在已设置 `DEEPSEEK_API_KEY` 的环境运行 `npm --prefix desktop run smoke:desktop -- --live`，会产生 API 费用。应用本身仍需设置 `AMP_DESKTOP_LIVE=deepseek` 和模型密钥才能启用真实模型。
 
-手动工作流 `.github/workflows/windows-desktop.yml` 构建 Windows ZIP、解压至中文路径并运行非付费回归。工作流不自动发布程序。自动化提供系统选择框的返回值，原生文件夹对话框、实际多盘、不同系统 DPI 和断开移动盘仍需实机补验。
+Windows 验收时，先运行 `npm --prefix desktop run dist:win` 构建 ZIP，解压至中文路径，将 `AMP_TEST_EXECUTABLE` 指向解压后的 Amp.exe，再运行 `npm --prefix desktop run smoke:desktop` 进行非付费回归。自动化提供系统选择框的返回值，原生文件夹对话框、实际多盘、不同系统 DPI 和断开移动盘仍需实机补验。
 
 ## 2026-12-14 本地结果
 
