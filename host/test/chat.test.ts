@@ -1,6 +1,6 @@
 import {readFileSync} from 'node:fs'
 import {scheduleWork} from '../src/conversations/schedule.js'
-import {guide,takeGuide} from '../src/conversations/guidance.js'
+import {guide,priorTaskInput,takeGuide} from '../src/conversations/guidance.js'
 import { workFacts } from '../src/conversations/work.js'
 import { workItems } from '../src/conversations/work.js'
 import assert from 'node:assert/strict'
@@ -376,6 +376,9 @@ await test('15.D04 model replies remain scoped, single-use and never fall into t
   const item=workItems(db,w,c.id)[0]
   assert.ok(item)
   const run=startRun(db,w,item.taskId,'test')
+  guide(db,w,item.taskId,'保留空行','layout')
+  assert.equal(takeGuide(db,item.taskId,run.runId),'保留空行')
+  guide(db,w,item.taskId,'未被采纳','late')
   await piQuestionTool(db,w,run.runId).execute('ask',{question:'请给出标题'})
   const taskQuestion=String(db.prepare('SELECT id FROM questions').get()?.id)
   const answer={...make('answer'),taskQuestion}
@@ -383,9 +386,22 @@ await test('15.D04 model replies remain scoped, single-use and never fall into t
   assert.deepEqual(writeConversation(db,w,answer),accepted)
   assert.equal(getTask(db,w,item.taskId)?.status,'running')
   assert.equal(db.prepare('SELECT count(*) n FROM runs').get()?.n,2)
+  const resumed=String(db.prepare("SELECT id FROM runs WHERE status='running'").get()?.id)
+  guide(db,w,item.taskId,'改为删除空行','correction')
+  assert.deepEqual(priorTaskInput(db,item.taskId),[
+    {guidance:'保留空行'},{text:'请给出标题',answer:'交付内容：测试'}
+  ])
+  assert.equal(takeGuide(db,item.taskId,resumed),'改为删除空行')
+  assert.equal(takeGuide(db,item.taskId,resumed),null)
+  assert.deepEqual(priorTaskInput(db,item.taskId),[
+    {guidance:'保留空行'},{text:'请给出标题',answer:'交付内容：测试'},{guidance:'改为删除空行'}
+  ])
   const secondPlan=writeConversation(db,w,{...make('plan2'),intent:'plan',steps:[{goal:'b',target:'b.md',after:0}]})
   assert.ok(secondPlan.kind==='accepted')
   writeConversation(db,w,{...make('launch2'),launch:{planId:secondPlan.accepted.turnId,positions:[1]}})
+  const other=workItems(db,w,c.id).find(task=>task.taskId!==item.taskId)
+  assert.ok(other)
+  assert.deepEqual(priorTaskInput(db,other.taskId),[])
   const next=writeConversation(db,w,{...make('check'),intent:'chat'})
   assert.ok(next.kind==='accepted')
   const history=chatHistory(db,w,startAnswer(db,next.accepted.turnId),config)

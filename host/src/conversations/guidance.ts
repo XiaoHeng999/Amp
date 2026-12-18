@@ -30,3 +30,20 @@ export function takeGuide(db:DatabaseSync,taskId:string,runId:string) {
     return String(row.body)
   })
 }
+
+// A question ends its Run. Its answer follows all guidance applied during that Run.
+export function priorTaskInput(db:DatabaseSync,taskId:string) {
+  const rows=db.prepare(`WITH inputs AS (
+    SELECT applied_run AS run_id,0 AS kind,rowid AS position,body AS text,NULL AS answer
+      FROM work_guidance WHERE task_id=? AND missed=0 AND applied_run IS NOT NULL
+    UNION ALL
+    SELECT run_id,1,rowid,text,answer FROM questions WHERE status='consumed' AND answer IS NOT NULL
+      AND step_id IN (SELECT id FROM steps WHERE task_id=?)
+  )
+  SELECT i.kind,i.text,i.answer FROM inputs i JOIN runs r ON r.id=i.run_id
+    JOIN steps s ON s.id=r.step_id WHERE s.task_id=?
+    ORDER BY r.rowid,i.kind,i.position`).all(taskId,taskId,taskId)
+  return rows.map(row=>row.kind===0
+    ? {guidance:String(row.text)}
+    : {text:String(row.text),answer:String(row.answer)})
+}
