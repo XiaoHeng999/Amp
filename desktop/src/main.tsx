@@ -95,7 +95,7 @@ function App(): React.JSX.Element {
     {action && <><h3>本次操作</h3><p>{action.target}</p><small>已尝试写入 {action.attemptCount} 次</small></>}
     {view.mode === 'studio' && timeline}
   </>}>
-    {workspace && !needsAccess && status.state === "ready" && <Chat key={workspace} workspace={workspace} taskId={selectedTask?.id ?? ''} layout={view.mode}
+    {workspace && !needsAccess && status.state === "ready" && <Chat key={'chat:' + workspace} workspace={workspace} taskId={selectedTask?.id ?? ''} layout={view.mode}
       changeLayout={mode=>dispatch({mode})} openWork={(task,artifact)=>{
         select(task)
         if (artifact) inspect({kind:'artifact',id:artifact})
@@ -135,7 +135,7 @@ function App(): React.JSX.Element {
       <details key={'events:' + sessionKey}><summary>执行记录 · {events.length}</summary>{timeline}</details> : null)}
     {message && <p role="alert">{message}</p>}
     {needsAccess ? null : !workspace ? <button className="primary" disabled={status.state !== 'ready'} onClick={choose}><Icon name="folder" />打开项目目录</button> :
-      <Composer key={workspace} scope={workspace} drafts={drafts} submit={create} disabled={status.state !== 'ready' || creating.has(workspace)} />}
+      <Composer key={'composer:' + workspace} scope={workspace} drafts={drafts} submit={create} disabled={status.state !== 'ready' || creating.has(workspace)} />}
   </Shell>
 }
 

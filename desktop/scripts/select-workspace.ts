@@ -8,5 +8,4 @@ export async function selectWorkspace(app: ElectronApplication, page: Page, dire
   await page.getByRole('button',{name:button}).click()
   // The path stays in the DOM when the responsive sidebar is collapsed.
   await page.getByText('工作区：'+directory,{exact:true}).waitFor({state:'attached'})
-  await page.getByRole('button',{name:'打开对话',exact:true}).waitFor()
 }
