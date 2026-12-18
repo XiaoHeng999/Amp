@@ -14,7 +14,7 @@ import { proposeAction,approveAction } from '../../host/dist/src/tools/actions.j
 import { piReadTool } from '../../host/dist/src/pi-tools.js'
 
 const root=mkdtempSync(join(tmpdir(),'amp-approval-'))
-const workspace=realpathSync(mkdtempSync(join(tmpdir(),'Amp 审批-')))
+const workspace=realpathSync.native(mkdtempSync(join(process.env.AMP_TEST_WORKSPACE_PARENT || tmpdir(),'Amp 审批-')))
 let app
 const db=openDatabase(root)
 try {

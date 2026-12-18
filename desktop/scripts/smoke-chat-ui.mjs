@@ -12,7 +12,7 @@ import { writeConversation } from '../../host/dist/src/conversations/commands.js
 import { startAnswer,finishAnswer } from '../../host/dist/src/conversations/stream.js'
 
 const root=mkdtempSync(join(tmpdir(),'amp-reader-'))
-const workspace=realpathSync(mkdtempSync(join(tmpdir(),'Amp 会话-')))
+const workspace=realpathSync.native(mkdtempSync(join(process.env.AMP_TEST_WORKSPACE_PARENT || tmpdir(),'Amp 会话-')))
 const db=openDatabase(root)
 let app
 try {

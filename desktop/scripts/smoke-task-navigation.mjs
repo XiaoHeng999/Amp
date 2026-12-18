@@ -8,7 +8,7 @@ import { selectWorkspace } from '../dist-electron/scripts/select-workspace.js'
 import { executablePath, profileArgs } from './packaged.mjs'
 
 const profile = mkdtempSync(join(tmpdir(), 'amp-nav-'))
-const project = () => realpathSync(mkdtempSync(join(process.env.AMP_TEST_WORKSPACE_PARENT || tmpdir(), '项目 A 空格-')))
+const project = () => realpathSync.native(mkdtempSync(join(process.env.AMP_TEST_WORKSPACE_PARENT || tmpdir(), '项目 A 空格-')))
 const a = project(), b = project()
 const env = { ...process.env }
 delete env.DEEPSEEK_API_KEY

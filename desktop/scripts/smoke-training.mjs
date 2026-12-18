@@ -13,7 +13,7 @@ import {startRun} from '../../host/dist/src/tasks/resume-service.js'
 import * as coding from '../../host/dist/src/domains/coding/coding-change-sets.js'
 
 const profile = mkdtempSync(join(tmpdir(), 'amp-training-'))
-const project = realpathSync(mkdtempSync(join(process.env.AMP_TEST_WORKSPACE_PARENT || tmpdir(), 'ResNet-')))
+const project = realpathSync.native(mkdtempSync(join(process.env.AMP_TEST_WORKSPACE_PARENT || tmpdir(), 'ResNet-')))
 const out = process.env.AMP_EVAL_EVIDENCE || tmpdir()
 const env = {...process.env}
 delete env.DEEPSEEK_API_KEY

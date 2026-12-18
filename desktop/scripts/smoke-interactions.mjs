@@ -8,7 +8,7 @@ import { executablePath, profileArgs } from './packaged.mjs'
 import { selectWorkspace } from '../dist-electron/scripts/select-workspace.js'
 
 const root = mkdtempSync(join(tmpdir(),'amp-deep-'))
-const folder = realpathSync(mkdtempSync(join(process.env.AMP_TEST_WORKSPACE_PARENT || tmpdir(),'深度测试 ')))
+const folder = realpathSync.native(mkdtempSync(join(process.env.AMP_TEST_WORKSPACE_PARENT || tmpdir(),'深度测试 ')))
 const out = process.env.AMP_EVAL_EVIDENCE
 if (out) mkdirSync(out,{recursive:true})
 const env = {...process.env}
