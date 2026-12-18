@@ -759,3 +759,23 @@ await test('16.09 cache report isolates workspaces and excludes unknown or activ
     {provider:config.provider,model:'unknown',intent:'chat',calls:1,measured:0,inputTokens:null,cacheReadTokens:null,cacheWriteTokens:null,readShare:null}
   ])
 })
+
+await test('16.11 context report counts cached input once, preserves unknowns and checks reserved output',t=>{
+  const {db,w,turnId}=setup(t)
+  const cli=fileURLToPath(new URL('../src/release-cli.js',import.meta.url))
+  const report=(workspace:string)=>execFileSync(process.execPath,[cli,'context-report',w,workspace],{encoding:'utf8'}).trim()
+  const budget={window:100,reserve:10}
+  for (const input of [39,40,70]) {
+    endCall(db,beginCall(db,turnId,config,5,budget),{stopReason:'stop',usage:{
+      input,cacheRead:18,cacheWrite:2,output:1,totalTokens:input+21,cost:{input:0,output:0,cacheRead:0,cacheWrite:0,total:0}
+    }})
+  }
+  endCall(db,beginCall(db,turnId,config,5))
+  beginCall(db,turnId,config,5,budget)
+  assert.equal(report(join(w,'other')),'[]')
+  const group={provider:config.provider,model:config.model,intent:'chat'}
+  assert.deepEqual(JSON.parse(report(w)),[
+    {...group,windowTokens:null,outputReserve:null,calls:1,measured:0,peakInputShare:null,minHeadroomTokens:null,softLimitCalls:null,reserveExhaustedCalls:null},
+    {...group,windowTokens:100,outputReserve:10,calls:3,measured:3,peakInputShare:0.9,minHeadroomTokens:0,softLimitCalls:2,reserveExhaustedCalls:1}
+  ])
+})
