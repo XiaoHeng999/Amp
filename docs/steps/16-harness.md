@@ -26,3 +26,27 @@
 ## 后续验证
 
 在相同模型和相同会话轨迹下分别回放短对话、长计划、多次问答及审批前后请求。分组比较缓存读占总输入比例、每成功任务总 Token、请求数和重复追问次数。同时检查失败样本和审批边界。不要将缓存写入计作命中。任务执行的 model.usage 与会话 model_calls 分开统计。
+
+## 2026-12-18 实施记录
+
+| 工单 | 提交 | 验证结果 |
+|---|---|---|
+| 16.01 | `e4ac0ce` | 迁移 60 保留旧总量。输入 4、缓存读 1、写 2、输出 3 的样本回放总量为 10。 |
+| 16.02 | `14d7363` | 对同一请求模拟待审批到批准，最后一条消息之前的内容深度相等，批准后可见成果摘要。 |
+| 16.03 | `5873eca` | 创建和回复指向同一任务时合并来源序号。另一计划的相同步骤号仍独立。 |
+| 16.04 | `11d2676` | 指导、回答、修正依次恢复。待采纳、错过及其他任务的指导不进入历史。 |
+
+`7b4303c` 增强了状态消息的类型断言。Linux、Node 22.24.0 下 Host 的 npm run check 通过，202 项通过，2 项跳过（真实模型和 Windows 窗口），0 项失败。隔离导出的代码另跑 chat、conversation-upgrade 和 pi-runner 共 37 项通过，属于重复验证，不累加。未实测真实缓存收益。
+
+已有会话数据可用以下只读查询核对计量。input_tokens 已含缓存读写。分母只纳入有缓存明细的调用，避免旧记录稀释结果。
+
+```sql
+SELECT provider, model, count(*) AS measured_calls,
+       sum(input_tokens) AS total_input,
+       sum(cache_read_tokens) AS cache_read,
+       sum(cache_write_tokens) AS cache_write,
+       1.0 * sum(cache_read_tokens) / nullif(sum(input_tokens), 0) AS read_share
+FROM model_calls
+WHERE cache_read_tokens IS NOT NULL AND cache_write_tokens IS NOT NULL
+GROUP BY provider, model;
+```
