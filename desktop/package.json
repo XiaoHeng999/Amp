@@ -18,6 +18,7 @@
     "stage:host": "npm --prefix ../host run build && tsc -p tsconfig.electron.json && node dist-electron/scripts/stage-host.js",
     "pack:win": "npm run build && npm run stage:host && electron-builder --win --x64 --dir",
     "dist:win": "npm run build && npm run stage:host && electron-builder --win zip --x64",
+    "dist:release": "npm run build && npm run stage:host && electron-builder --win nsis zip --x64 --publish never",
     "pack:linux": "npm run build && npm run stage:host && electron-builder --linux --x64 --dir",
     "smoke:desktop": "tsc -p tsconfig.electron.json && node scripts/smoke-desktop.mjs",
     "smoke:chat:live": "node scripts/smoke-conversation-live.mjs && node scripts/smoke-reference-live.mjs",

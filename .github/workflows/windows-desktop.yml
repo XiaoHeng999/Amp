@@ -1,6 +1,21 @@
 name: Windows desktop acceptance
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'desktop/**'
+      - 'host/**'
+      - 'contracts/**'
+      - 'scripts/**'
+      - 'tsconfig.base.json'
+      - '.github/workflows/windows-desktop.yml'
+      - '.github/workflows/release.yml'
+  workflow_call:
+    inputs:
+      installer:
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -10,29 +25,69 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          node-version: '22'
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '22.24.0'
           cache: npm
           cache-dependency-path: |
             host/package-lock.json
             desktop/package-lock.json
+      - name: Set version from release tag
+        if: inputs.installer && github.event_name == 'push'
+        shell: pwsh
+        run: |
+          if ($env:GITHUB_REF_TYPE -ne 'tag' -or $env:GITHUB_REF_NAME -cnotmatch '^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$') {
+            throw 'Expected a release tag like v1.2.3'
+          }
+          $version = $env:GITHUB_REF_NAME.Substring(1)
+          npm --prefix desktop version $version --no-git-tag-version --allow-same-version --ignore-scripts
       - run: npm --prefix host ci
       - run: npm --prefix desktop ci
-      - run: npm --prefix desktop run dist:win
+      - name: Build portable ZIP
+        if: ${{ !inputs.installer }}
+        run: npm --prefix desktop run dist:win -- --publish never
+      - name: Build NSIS installer and portable ZIP
+        if: inputs.installer
+        run: npm --prefix desktop run dist:release
       - name: Workspace registration and restart
         run: node --test desktop/dist-electron/test/task-reconnect.test.js
       - name: Exercise extracted Windows ZIP
         shell: pwsh
         run: |
-          $archive = Get-ChildItem desktop/release/*-win.zip | Select-Object -First 1
+          $archives = @(Get-ChildItem desktop/release/*-win.zip)
+          if ($archives.Count -ne 1) { throw 'Expected exactly one Windows ZIP' }
           $appDir = Join-Path $env:RUNNER_TEMP 'Amp 解压目录'
-          Expand-Archive -LiteralPath $archive.FullName -DestinationPath $appDir
+          Expand-Archive -LiteralPath $archives[0].FullName -DestinationPath $appDir
           $env:AMP_TEST_EXECUTABLE = Join-Path $appDir 'Amp.exe'
           $env:AMP_TEST_WORKSPACE_PARENT = $env:RUNNER_TEMP
           npm --prefix desktop run smoke:desktop
-      - uses: actions/upload-artifact@v4
+      - name: Verify distribution and write SHA-256 checksums
+        if: inputs.installer
+        shell: pwsh
+        working-directory: desktop/release
+        run: |
+          $installers = @(Get-ChildItem -File *.exe)
+          if ($installers.Count -ne 1) { throw 'Expected one NSIS installer' }
+          $files = @($installers[0], (Get-Item *-win.zip))
+          $lines = foreach ($file in $files) {
+            if ($file.Length -le 0) { throw "Empty artifact $file" }
+            $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $file.FullName).Hash.ToLowerInvariant()
+            "$hash  $($file.Name)"
+          }
+          $lines | Set-Content -Encoding utf8NoBOM SHA256SUMS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: inputs.installer
+        with:
+          name: windows-distribution
+          if-no-files-found: error
+          path: |
+            desktop/release/*.exe
+            desktop/release/*-win.zip
+            desktop/release/SHA256SUMS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
           name: windows-desktop-reports
