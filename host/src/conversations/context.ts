@@ -34,13 +34,18 @@ export function chatHistory(db:DatabaseSync,workspace:string,turn:ActiveTurn,con
   const model = models.getModel(config.provider,config.model)
   if (!model) throw new Error('MODEL_NOT_FOUND')
   // Only the current request carries live state. Never rewrite earlier user text after approval.
-  const facts: {message:number; tasks:ReturnType<typeof workFacts>}[]=[]
+  type Fact=Omit<ReturnType<typeof workFacts>[number],'taskId'>
+  const facts=new Map<string,Fact & {messages:number[]}>()
   return rows.map((row,index)=>{
     const timestamp = Number(row.created_at)
     const text = String(row.body)
     if (row.role==='user') {
       if(row.outcome==='tasks_created'||row.outcome==='task_replied') {
-        facts.push({message:index+1,tasks:workFacts(db,workspace,String(row.turn_id))})
+        for (const {taskId,...fact} of workFacts(db,workspace,String(row.turn_id))) {
+          const previous=facts.get(taskId)
+          if (previous) previous.messages.push(index+1)
+          else facts.set(taskId,{messages:[index+1],...fact})
+        }
         return {role:'user',content:text,timestamp}
       }
       if(row.outcome==='plan_saved') {
@@ -49,8 +54,8 @@ export function chatHistory(db:DatabaseSync,workspace:string,turn:ActiveTurn,con
       }
       const version = selectedVersion(db,String(row.turn_id))
       const content=version ? text+'\n所选历史成果（仅元数据，未读取文件内容）：'+version : text
-      const state=index===rows.length-1 && facts.length
-        ? '\n已核实的任务状态（message 为来源消息序号，从 1 开始，仅 delivered 非空表示交付）：'+JSON.stringify(facts)
+      const state=index===rows.length-1 && facts.size
+        ? '\n已核实的任务状态（messages 为来源消息序号，从 1 开始，仅 delivered 非空表示交付）：'+JSON.stringify([...facts.values()])
         : ''
       return {role:'user',content:content+state,timestamp}
     }

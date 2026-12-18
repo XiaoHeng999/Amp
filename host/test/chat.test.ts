@@ -363,7 +363,8 @@ await test('15.D04 reply consumes a linked question and commits its turn and rec
 import { piQuestionTool } from '../src/pi-tools.js'
 import { recoverInterruptedRuns } from '../src/tasks/resume-service.js'
 await test('15.D04 model replies remain scoped, single-use and never fall into the fixed executor after a crash',async t=>{
-  const {db,w,c}=setup(t)
+  const {db,w,c,turnId}=setup(t)
+  finishAnswer(db,startAnswer(db,turnId),{status:'done',outcome:'answered',text:'ok'})
   const make=(requestId:string):Submit=>{
     const h=getConversation(db,w,c.id)
     return {version:1,command:'turn.submit',conversationId:c.id,branchId:c.branchId,requestId,
@@ -382,6 +383,17 @@ await test('15.D04 model replies remain scoped, single-use and never fall into t
   assert.deepEqual(writeConversation(db,w,answer),accepted)
   assert.equal(getTask(db,w,item.taskId)?.status,'running')
   assert.equal(db.prepare('SELECT count(*) n FROM runs').get()?.n,2)
+  const secondPlan=writeConversation(db,w,{...make('plan2'),intent:'plan',steps:[{goal:'b',target:'b.md',after:0}]})
+  assert.ok(secondPlan.kind==='accepted')
+  writeConversation(db,w,{...make('launch2'),launch:{planId:secondPlan.accepted.turnId,positions:[1]}})
+  const next=writeConversation(db,w,{...make('check'),intent:'chat'})
+  assert.ok(next.kind==='accepted')
+  const history=chatHistory(db,w,startAnswer(db,next.accepted.turnId),config)
+  const state=String(history.at(-1)?.content)
+  assert.equal(state.match(/"step":1/g)?.length,2)
+  assert.match(state,/"messages":\[\d+,\d+\]/)
+  assert.equal(state.includes(item.taskId),false)
+  assert.equal(history.filter(m=>m.content==='交付内容：测试').length,3)
   recoverInterruptedRuns(db)
   assert.equal(getTask(db,w,item.taskId)?.status,'failed')
   assert.equal(db.prepare('SELECT count(*) n FROM artifacts').get()?.n,0)
