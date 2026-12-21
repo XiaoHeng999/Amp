@@ -1,0 +1,74 @@
+{
+  "legacy": true,
+  "result": {
+    "existing": {
+      "correct": 5,
+      "total": 7,
+      "validAccepted": 2,
+      "invalidExecuted": 2,
+      "misses": [
+        {
+          "kind": "invalid",
+          "input": {
+            "path": "main.ts",
+            "constructor": "x"
+          }
+        },
+        {
+          "kind": "invalid",
+          "input": {
+            "path": "main.ts",
+            "toString": 1
+          }
+        }
+      ]
+    },
+    "range": {
+      "correct": 8,
+      "total": 13,
+      "validAccepted": 1,
+      "invalidExecuted": 1,
+      "misses": [
+        {
+          "kind": "valid",
+          "input": {
+            "path": "main.ts",
+            "startLine": 1
+          }
+        },
+        {
+          "kind": "valid",
+          "input": {
+            "path": "main.ts",
+            "format": "plain"
+          }
+        },
+        {
+          "kind": "valid",
+          "input": {
+            "path": "main.ts",
+            "ranges": [
+              {
+                "line": 2
+              }
+            ]
+          }
+        },
+        {
+          "kind": "valid",
+          "input": {
+            "path": "main.ts",
+            "startLine": 2,
+            "format": "numbered"
+          }
+        },
+        {
+          "kind": "invalid",
+          "input": {
+            "path": ""
+          }
+        }
+      ]
+    }
+  }
+}

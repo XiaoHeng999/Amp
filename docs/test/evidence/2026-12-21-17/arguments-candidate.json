@@ -1,0 +1,19 @@
+{
+  "legacy": false,
+  "result": {
+    "existing": {
+      "correct": 7,
+      "total": 7,
+      "validAccepted": 2,
+      "invalidExecuted": 0,
+      "misses": []
+    },
+    "range": {
+      "correct": 13,
+      "total": 13,
+      "validAccepted": 5,
+      "invalidExecuted": 0,
+      "misses": []
+    }
+  }
+}

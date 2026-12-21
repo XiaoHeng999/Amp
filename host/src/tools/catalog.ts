@@ -1,28 +1,74 @@
-export interface CatalogTool {
+import { Ajv, type SchemaObject } from 'ajv'
+
+type LegacyParameters = Record<string, 'string' | 'number' | 'boolean'>
+interface ObjectSchema extends SchemaObject {
+  type: 'object'
+  properties: Record<string, SchemaObject>
+  additionalProperties: false
+}
+
+interface Tool {
+  description?: string
   id: string
-  parameters: Record<string, 'string' | 'number' | 'boolean'>
   execute: (input: Record<string, unknown>) => Promise<unknown>
   permission?: string
   environment?: string
 }
 
-export class ToolCatalog {
-  private readonly tools = new Map<string, CatalogTool>()
+interface LegacyTool extends Tool { parameters: LegacyParameters }
+interface SchemaTool extends Tool { description: string; parameters: ObjectSchema }
+export type CatalogTool = LegacyTool | SchemaTool
 
-  register(tool: CatalogTool): void {
-    if (!/^[a-z][a-z0-9]*(?:[._-][a-z0-9]+)+$/.test(tool.id)) throw new Error('INVALID_TOOL_ID')
-    if (this.tools.has(tool.id)) throw new Error('DUPLICATE_TOOL_ID')
-    this.tools.set(tool.id, tool)
+// Compile only Host-authored schemas. MCP definitions stay on the primitive registration path.
+function freezeSchema(value: unknown): void {
+  if (!value || typeof value !== 'object' || Object.isFrozen(value)) return
+  Object.freeze(value)
+  for (const field of Object.values(value)) freezeSchema(field)
+}
+
+export class ToolCatalog {
+  private readonly tools = new Map<string, { tool: CatalogTool; validate: (value: unknown) => boolean }>()
+  private compiler?: Ajv
+
+  register(tool: LegacyTool): void {
+    const parameters = Object.freeze({ ...tool.parameters })
+    const entries = Object.entries(parameters)
+    if (entries.some(([, type]) => !['string', 'number', 'boolean'].includes(type))) throw new Error('INVALID_TOOL_SCHEMA')
+    this.add({ ...tool, parameters }, input => {
+      if (typeof input !== 'object' || input === null || Array.isArray(input)) return false
+      return Object.keys(input).length === entries.length && entries.every(([key, type]) => {
+        const value: unknown = Reflect.get(input, key)
+        return Object.hasOwn(input, key) && typeof value === type && (type !== 'number' || Number.isFinite(value))
+      })
+    })
   }
 
-  resolve(id: string): CatalogTool | null { return this.tools.get(id) ?? null }
+  registerSchema(tool: SchemaTool): void {
+    const parameters = structuredClone(tool.parameters)
+    if (parameters.type !== 'object' || parameters.additionalProperties !== false || !parameters.properties ||
+        !tool.description.trim() || parameters.$async) throw new Error('INVALID_TOOL_SCHEMA')
+    this.compiler ??= new Ajv({ strict: true, ownProperties: true, addUsedSchema: false })
+    let validate
+    try { validate = this.compiler.compile(parameters) }
+    catch (cause) { throw new Error('INVALID_TOOL_SCHEMA', { cause }) }
+    freezeSchema(parameters)
+    this.add({ ...tool, parameters }, input => validate(input) === true)
+  }
+
+  private add(tool: CatalogTool, validate: (value: unknown) => boolean): void {
+    if (!/^[a-z][a-z0-9]*(?:[._-][a-z0-9]+)+$/.test(tool.id)) throw new Error('INVALID_TOOL_ID')
+    if (this.tools.has(tool.id)) throw new Error('DUPLICATE_TOOL_ID')
+    this.tools.set(tool.id, { tool: Object.freeze(tool), validate })
+  }
+
+  resolve(id: string): CatalogTool | null { return this.tools.get(id)?.tool ?? null }
 
   removeByPrefix(prefix: string): void {
     for (const id of this.tools.keys()) if (id.startsWith(prefix)) this.tools.delete(id)
   }
 
   listVisible(permissions: ReadonlySet<string>, environment: string): CatalogTool[] {
-    return [...this.tools.values()].filter(tool => (!tool.permission || permissions.has(tool.permission)) && (!tool.environment || tool.environment === environment))
+    return [...this.tools.values()].map(entry => entry.tool).filter(tool => (!tool.permission || permissions.has(tool.permission)) && (!tool.environment || tool.environment === environment))
   }
 
   async execute(id: string, input: Record<string, unknown>, currentPermissions: () => ReadonlySet<string>, environment: string): Promise<unknown> {
@@ -31,10 +77,11 @@ export class ToolCatalog {
   }
 
   assertExecutable(id: string, input: Record<string, unknown>, currentPermissions: () => ReadonlySet<string>, environment: string): CatalogTool {
-    const tool = this.resolve(id)
-    if (!tool) throw new Error('TOOL_NOT_FOUND')
+    const entry = this.tools.get(id)
+    if (!entry) throw new Error('TOOL_NOT_FOUND')
+    const { tool, validate } = entry
     if ((tool.permission && !currentPermissions().has(tool.permission)) || (tool.environment && tool.environment !== environment)) throw new Error('TOOL_FORBIDDEN')
-    if (Object.keys(input).some(key => !(key in tool.parameters)) || Object.entries(tool.parameters).some(([key, type]) => typeof input[key] !== type)) throw new Error('INVALID_TOOL_ARGUMENT')
+    if (!validate(input)) throw new Error('INVALID_TOOL_ARGUMENT')
     return tool
   }
 }
