@@ -1,3 +1,4 @@
+import { expectedRequests } from './pi-request-fixtures.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdtempSync, rmSync, writeFileSync, readFileSync } from 'node:fs'
@@ -7,11 +8,85 @@ import { createAssistantMessageEventStream } from '@earendil-works/pi-ai'
 import type { StreamFn } from '@earendil-works/pi-agent-core'
 import { openDatabase } from '../src/storage/database.js'
 import { createTask, getEvents } from '../src/tasks/task-service.js'
-import { startRun, getTaskRuns, cancelTask } from '../src/tasks/resume-service.js'
+import { writeConversation } from '../src/conversations/commands.js'
+import { getConversation } from '../src/conversations/store.js'
+import { workItems } from '../src/conversations/work.js'
+import { getWaitingQuestions, replyToQuestion, startRun, getTaskRuns, cancelTask } from '../src/tasks/resume-service.js'
 import { runPi, taskOutputLimit } from '../src/pi-runner.js'
 import { approveAction, getAction } from '../src/tools/actions.js'
 
 const usage = { input: 10, output: 5, cacheRead: 0, cacheWrite: 0, totalTokens: 15, cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 } }
+
+function requestSnapshot(context: Parameters<StreamFn>[1]) {
+  const system = context.messages[0]
+  assert.ok(system?.role === 'system')
+  assert.ok(typeof system.content === 'string')
+  const tools = system.toolsAdded?.map(({ name, description, parameters }) => ({ name, description, parameters }))
+  assert.ok(tools)
+  const users = context.messages.filter(message => message.role === 'user').map(message => message.content)
+  return { prompt: system.content, tools, users }
+}
+
+function checkRequests(name: keyof typeof expectedRequests, requests: ReturnType<typeof requestSnapshot>[]) {
+  assert.deepEqual(requests, expectedRequests[name])
+  const sizes = requests.map(({ prompt, tools }) => [Buffer.byteLength(prompt), Buffer.byteLength(JSON.stringify(tools))])
+  console.log(name, 'UTF-8 bytes per turn [system, tools]', JSON.stringify(sizes))
+}
+
+await test('17.01 B2 plan pauses for one clarification and resumes with the answer', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'amp-plan-snapshot-'))
+  const db = openDatabase(dir)
+  const previous = process.env.OPENAI_API_KEY
+  process.env.OPENAI_API_KEY = 'test-key'
+  t.after(() => {
+    db.close()
+    rmSync(dir, { recursive: true, force: true })
+    if (previous === undefined) delete process.env.OPENAI_API_KEY
+    else process.env.OPENAI_API_KEY = previous
+  })
+  const created = writeConversation(db, dir, { version: 1, command: 'conversation.create', requestId: 'create', title: 'B2' })
+  assert.ok(created.kind === 'created')
+  const { id: conversationId, branchId } = created.conversation
+  const goal = '先问我要使用哪个学习率，再提交配置。'
+  function submit(requestId: string) {
+    const { revision, headMessageId } = getConversation(db, dir, conversationId)
+    return { version: 1 as const, command: 'turn.submit' as const, requestId, conversationId, branchId,
+      revision, expectedHead: headMessageId, parts: [{ kind: 'text' as const, text: goal }] }
+  }
+  const plan = writeConversation(db, dir, { ...submit('save'), intent: 'plan', steps: [{ goal, target: 'config.py', after: 0 }] })
+  assert.ok(plan.kind === 'accepted')
+  writeConversation(db, dir, { ...submit('launch'), intent: 'execute', launch: { planId: plan.accepted.turnId, positions: [1] } })
+  const item = workItems(db, dir, conversationId)[0]
+  assert.ok(item)
+  const { taskId } = item
+  const requests: ReturnType<typeof requestSnapshot>[] = []
+  const fake: StreamFn = (model, context) => {
+    requests.push(requestSnapshot(context))
+    const call = requests.length === 1
+      ? { name: 'ask_user', arguments: { question: '学习率是多少？' } }
+      : { name: 'propose_file', arguments: { path: 'config.py', content: 'learning_rate = 0.001' } }
+    const message = { role: 'assistant' as const, api: model.api, provider: model.provider, model: model.id, usage,
+      content: [{ type: 'toolCall' as const, id: call.name, ...call }], stopReason: 'toolUse' as const, timestamp: Date.now() }
+    const stream = createAssistantMessageEventStream()
+    stream.push({ type: 'start', partial: { ...message, content: [] } })
+    stream.push({ type: 'done', reason: 'toolUse', message })
+    return stream
+  }
+  const run = (runId: string) => runPi(db, dir, taskId, runId, 'owner',
+    { provider: 'openai', model: 'gpt-4.1-mini', credentialRef: 'OPENAI_API_KEY', maxTurns: 3 }, fake)
+  assert.deepEqual(await run(startRun(db, dir, taskId, 'model').runId), { status: 'waiting' })
+  const question = getWaitingQuestions(db, dir, taskId)[0]
+  assert.ok(question)
+  assert.equal(question.text, '学习率是多少？')
+  const result = await run(replyToQuestion(db, dir, 'answer', question.id, '0.001').runId)
+  assert.equal(result.status, 'waiting')
+  assert.equal(getAction(db, dir, result.actionId ?? '')?.status, 'pending')
+  assert.deepEqual(getTaskRuns(db, dir, taskId).map(r => r.stopReason ?? r.result), ['question', 'approval'])
+  assert.equal(db.prepare('SELECT count(*) n FROM questions').get()?.n, 1)
+  assert.equal(db.prepare('SELECT count(*) n FROM actions').get()?.n, 1)
+  assert.throws(() => readFileSync(join(dir, 'config.py')), /ENOENT/)
+  checkRequests('plan', requests)
+})
 
 await test('05.06 Pi releases Run after durable proposal and approval works after reopen', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'amp-pi-run-'))
@@ -23,7 +98,9 @@ await test('05.06 Pi releases Run after durable proposal and approval works afte
     const task = createTask(db, dir, 'pi-run-1', '读取 source.txt 然后提出写入 notes.txt')
     const run = startRun(db, dir, task.taskId, 'model')
     let calls = 0
-    const fake: StreamFn = (model) => {
+    const requests: ReturnType<typeof requestSnapshot>[] = []
+    const fake: StreamFn = (model, context) => {
+      requests.push(requestSnapshot(context))
       calls += 1
       const stream = createAssistantMessageEventStream()
       const message = { role: 'assistant' as const, content: [calls === 1
@@ -44,6 +121,7 @@ await test('05.06 Pi releases Run after durable proposal and approval works afte
     assert.equal(result.status, 'waiting')
     assert.deepEqual(getTaskRuns(db, dir, task.taskId).map(item => [item.modelProvider, item.modelId, item.inputTokens, item.outputTokens, item.stopReason]), [['openai', 'gpt-4.1-mini', 20, 10, 'approval']])
     assert.equal(calls, 2)
+    checkRequests('ordinary', requests)
     assert.equal(readFileSync(join(dir, 'source.txt'), 'utf8'), '原内容\n')
     assert.equal(getEvents(db, dir, task.taskId, 0)?.some(event => event.kind === 'tool.read'), true)
     assert.equal(getEvents(db, dir, task.taskId, 0)?.filter(event => event.kind === 'model.text.delta').map(event => event.text).join(''), '读取')
@@ -261,8 +339,10 @@ for (const mode of ['recover','repeat','limit','unavailable','cancel','wrong-pat
       const {runId} = startRun(db,dir,taskId,'model')
       let calls=0
       const checked:string[]=[]
+      const requests: ReturnType<typeof requestSnapshot>[] = []
       const offered:string[][]=[]
       const fake: StreamFn = (model,context) => {
+        requests.push(requestSnapshot(context))
         const system=context.messages[0]
         offered.push(system?.role==='system' ? system.toolsAdded?.map(t=>t.name) ?? [] : [])
         calls++
@@ -294,6 +374,8 @@ for (const mode of ['recover','repeat','limit','unavailable','cancel','wrong-pat
       assert.throws(()=>readFileSync(join(dir,'answer.txt')),/ENOENT/)
       if (mode==='recover'||mode==='reminder') {
         assert.equal(calls,3)
+        assert.equal(getTaskRuns(db,dir,taskId)[0]?.stopReason, 'approval')
+        checkRequests(mode, requests)
         const receipts=getEvents(db,dir,taskId,0)?.filter(e=>e.kind==='model.usage')
         assert.equal(receipts?.length,calls)
         assert.deepEqual(JSON.parse(receipts?.[0]?.text ?? '{}'),{input:10,output:5,cacheRead:23,cacheWrite:7,totalTokens:45})
