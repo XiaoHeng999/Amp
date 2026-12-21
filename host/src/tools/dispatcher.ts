@@ -9,6 +9,7 @@ export interface RunContext {
   taskId: string
   runId: string
   currentPermissions: () => ReadonlySet<string>
+  permitsCall?: (id: string) => boolean
 }
 
 export function defaultRunPermissions(): ReadonlySet<string> {
@@ -48,6 +49,10 @@ export class ToolDispatcher {
       parameters: tool.parameters,
       dispatch: (callId: string, input: unknown, signal?: AbortSignal) => {
         this.assertActive(signal)
+        if (this.context.permitsCall && !this.context.permitsCall(tool.id)) {
+          appendTaskEvent(db, taskId, 'tool.blocked', JSON.stringify({ runId, callId, tool: tool.id, reason: 'TOOL_NOT_OFFERED' }))
+          throw new Error('TOOL_NOT_OFFERED')
+        }
         if (!isArguments(input)) throw new Error('INVALID_TOOL_ARGUMENT')
         const active = this.catalog.assertExecutable(tool.id, input, currentPermissions, 'local')
         if (active !== tool) throw new Error('TOOL_NOT_FOUND')

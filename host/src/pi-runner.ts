@@ -1,4 +1,5 @@
-import { selectRunTools, taskToolNames } from './tools/selection.js'
+import { getCurrentTools } from '@earendil-works/pi-ai'
+import { nativeTools, selectRunTools, taskToolNames } from './tools/selection.js'
 import {proposalCheck, type ProposalPolicy} from './tasks/proposal-check.js'
 import {priorTaskInput,takeGuide} from './conversations/guidance.js'
 import { workScope } from './conversations/plans.js'
@@ -35,7 +36,17 @@ export async function runPi(db: DatabaseSync, workspace: string, taskId: string,
   const history=scope?priorTaskInput(db,taskId):[]
   const gate = policy ? proposalCheck(db,taskId,runId,policy) : undefined
   let reminder = false
-  const dispatcher = new ToolDispatcher({ db, workspace, taskId, runId, currentPermissions })
+  // A successful read can change the stage mid-batch. It cannot authorize a proposal
+  // that was absent from the request which produced that batch.
+  let offeredIds = new Set<string>()
+  const dispatcher = new ToolDispatcher({
+    db, workspace, taskId, runId, currentPermissions,
+    permitsCall(id) {
+      if (!offeredIds.has(id) || gate?.reason) return false
+      const current = selectRunTools(Boolean(scope), gate?.pendingInputs, currentPermissions())
+      return current.names.some(name => nativeTools[name].id === id)
+    },
+  })
   const adapters = {
     read_file: () => adaptReadTool(dispatcher, gate),
     propose_file: () => adaptProposalTool(dispatcher, approver, gate),
@@ -84,6 +95,8 @@ export async function runPi(db: DatabaseSync, workspace: string, taskId: string,
           ...(message.toolsAdded ? { toolsAdded: message.toolsAdded.filter(tool => offered.has(tool.name)) } : {}),
         }
       }) }
+      const declared = new Set(getCurrentTools(context.messages).map(tool => tool.name))
+      offeredIds = new Set(names.filter(name => declared.has(name)).map(name => nativeTools[name].id))
       if (!injectedStream && process.env.AMP_DESKTOP_LIVE === 'deepseek' && selected.provider === 'deepseek') {
         appendTaskEvent(db, taskId, 'model.requested', '请求模型 ' + selected.id)
         return models.streamSimple(selected, context, { ...options, apiKey: currentCredential, maxTokens, timeoutMs: maxTokens > 512 ? 120000 : 30000, maxRetries: 0 })
