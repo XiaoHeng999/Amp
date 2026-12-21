@@ -1,6 +1,6 @@
 import { test, type TestContext } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { linkSync, symlinkSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { openDatabase } from '../src/storage/database.js'
@@ -62,4 +62,63 @@ await test('17.06a a removed directory prevents launch without creating a partia
   renameSync(join(workspace, 'src'), join(workspace, 'old'))
   assert.throws(() => submit({ intent: 'execute', launch: { planId, positions: [1,2] } }), /INVALID_TARGET/)
   assert.deepEqual(workItems(db,workspace,conversationId), [])
+})
+
+import { startRun } from '../src/tasks/resume-service.js'
+import { piReadTool, piProposeTool } from '../src/pi-tools.js'
+import { getEvents } from '../src/tasks/task-service.js'
+import { proposalCheck } from '../src/tasks/proposal-check.js'
+
+await test('17.06b scoped directory reads preserve exact target, required inputs and sibling isolation', async t => {
+  const { db, workspace, submit, conversationId } = setup(t)
+  const planId = submit({ intent: 'plan', sources: ['source.txt'], steps: [
+    { ...step, readRoots: ['src'] }, { ...step, target: 'other.txt' },
+  ] })
+  submit({ intent: 'execute', launch: { planId, positions: [1,2] } })
+  const items = workItems(db,workspace,conversationId)
+  const scoped = items.find(item => item.position === 1)
+  const legacy = items.find(item => item.position === 2)
+  assert.ok(scoped && legacy)
+  const { taskId } = scoped
+  const { runId } = startRun(db,workspace,taskId,'model')
+  const read = piReadTool(db,workspace,taskId,runId)
+  const path = 'src/sub/config.txt'
+  const allowed = await read.execute('nested', {path})
+  assert.deepEqual(allowed.content, [{type:'text',text:JSON.stringify({path,text:'config',endsWithNewline:false})}])
+  await read.execute('explicit', {path:'source.txt'})
+  for (const denied of ['src-private/config.txt','src/../source.txt','src/.env','src/key.pem','src/node_modules/a.js']) {
+    await assert.rejects(read.execute('deny', {path:denied}), /OUTSIDE_PLAN/)
+  }
+  const gate = proposalCheck(db,taskId,runId,{target:step.target,inputs:['source.txt'],maxAttempts:1,check:()=>Promise.resolve({passed:true})})
+  await assert.rejects(piReadTool(db,workspace,taskId,runId,gate).execute('gate',{path}), /NOT_A_PENDING_INPUT/)
+  assert.deepEqual(gate.pendingInputs, ['source.txt'])
+  const other = startRun(db,workspace,legacy.taskId,'model')
+  await assert.rejects(piReadTool(db,workspace,legacy.taskId,other.runId).execute('other',{path}), /OUTSIDE_PLAN/)
+  const propose = piProposeTool(db,workspace,runId,'owner')
+  await assert.rejects(propose.execute('bad',{path,content:'changed'}), /OUTSIDE_PLAN/)
+  assert.equal(db.prepare('SELECT count(*) n FROM actions').get()?.n, 0)
+  assert.equal(getEvents(db,workspace,taskId,0)?.filter(e=>e.kind==='tool.read').length, 2)
+  await propose.execute('report',{path:step.target,content:'ok'})
+  assert.equal(db.prepare('SELECT target FROM actions').get()?.target, step.target)
+})
+
+await test('17.06b linked and swapped directory entries cannot expand the authorized tree', {skip:process.platform==='win32'}, async t => {
+  const { db, workspace, submit, conversationId } = setup(t)
+  symlinkSync('src',join(workspace,'alias'))
+  assert.throws(()=>submit({intent:'plan',steps:[{...step,readRoots:['alias']}]}),/INVALID_TARGET/)
+  const planId=submit({intent:'plan',steps:[{...step,readRoots:['src']}]})
+  submit({intent:'execute',launch:{planId,positions:[1]}})
+  const task = workItems(db,workspace,conversationId)[0]
+  assert.ok(task)
+  const run=startRun(db,workspace,task.taskId,'model')
+  const read=piReadTool(db,workspace,task.taskId,run.runId)
+  symlinkSync('../source.txt',join(workspace,'src/link'))
+  linkSync(join(workspace,'source.txt'),join(workspace,'src/hard'))
+  for (const path of ['src/link','src/hard']) await assert.rejects(read.execute(path,{path}),/INVALID_TARGET/)
+  const pending = read.execute('swap',{path:'src/sub/config.txt'})
+  renameSync(join(workspace,'src'),join(workspace,'moved'))
+  symlinkSync('moved',join(workspace,'src'))
+  await assert.rejects(pending, /INVALID_TARGET|INVALID_SOURCE|ENOENT/)
+  await assert.rejects(read.execute('new',{path:'src/sub/config.txt'}),/INVALID_TARGET/)
+  assert.equal(getEvents(db,workspace,task.taskId,0)?.filter(e=>e.kind==='tool.read').length, 0)
 })

@@ -1,5 +1,5 @@
 import { nativeTools } from './selection.js'
-import { workScope } from '../conversations/plans.js'
+import { canReadPlanFile, workScope } from '../conversations/plans.js'
 import { readSource } from '../conversations/project.js'
 import { appendTaskEvent } from '../storage/task-events.js'
 import type { proposalCheck } from '../tasks/proposal-check.js'
@@ -12,7 +12,7 @@ export function registerReadFile(dispatcher: ToolDispatcher, gate?: ReturnType<t
   function checkScope(path: string) {
     const scope = workScope(db, taskId)
     if (gate && !gate.pendingInputs.includes(path)) throw new Error('NOT_A_PENDING_INPUT')
-    if (scope && !scope.inputs.includes(path)) throw new Error('OUTSIDE_PLAN')
+    if (scope && !canReadPlanFile(scope, path)) throw new Error('OUTSIDE_PLAN')
     return scope
   }
 

@@ -81,3 +81,8 @@ export function workScope(db:DatabaseSync,taskId:string) {
     WHERE w.plan_id=? AND w.position=?`).get(planId,step.after):undefined
   return {target:step.target,readRoots:step.readRoots ?? [],inputs:evidence(db,planId).map(s=>s.path),blocked:!!step.after && dependency?.status!=='completed'}
 }
+
+// Compare complete path segments. Filesystem identity and link checks remain in readSource.
+export function canReadPlanFile(scope: NonNullable<ReturnType<typeof workScope>>, path: string): boolean {
+  return validPath(path) && (scope.inputs.includes(path) || scope.readRoots.some(root => path.startsWith(root + '/')))
+}

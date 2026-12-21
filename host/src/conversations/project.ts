@@ -44,6 +44,9 @@ export async function readSource(workspace:string,path:string) {
       if (!bytesRead) break
       size+=bytesRead
     }
+    // A parent or the file itself may have been replaced while the handle was open.
+    const final = lstatSync(projectPath(workspace, path))
+    if (final.dev !== current.dev || final.ino !== current.ino) throw new Error('INVALID_SOURCE')
     const data=buffer.subarray(0,size)
     if (size!==current.size || data.includes(0)) throw new Error('INVALID_SOURCE')
     return {text:new TextDecoder('utf-8',{fatal:true}).decode(data),digest:createHash('sha256').update(data).digest('hex'),bytes:size}
