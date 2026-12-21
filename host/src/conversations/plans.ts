@@ -1,3 +1,4 @@
+import { lstatSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
 import { insertTask } from '../tasks/task-service.js'
 import type { Submit } from '../../../contracts/conversation.js'
@@ -11,19 +12,30 @@ export function parseSteps(raw:unknown):PlanStep[] {
   const targets=new Set<string>()
   return raw.map((entry:unknown,index)=>{
     if (typeof entry!=='object' || !entry) throw new Error('INVALID_PLAN')
-    const {goal,target,after}=entry as Record<string,unknown>
+    const {goal,target,after,readRoots}=entry as Record<string,unknown>
     if (typeof goal!=='string' || !goal.trim() || goal.length>1000 || !validPath(target) ||
       targets.has(target.toLowerCase()) || typeof after!=='number' || !Number.isSafeInteger(after) ||
       after<0 || after>index) throw new Error('INVALID_PLAN')
+    if (readRoots !== undefined && (!Array.isArray(readRoots) || readRoots.length > 6 ||
+        !readRoots.every(validPath) || new Set(readRoots).size !== readRoots.length)) throw new Error('INVALID_PLAN')
     targets.add(target.toLowerCase())
-    return {goal:goal.trim(),target,after}
+    return {goal:goal.trim(),target,after,...(readRoots?.length ? { readRoots: [...readRoots] } : {})}
   })
 }
 
-export function savePlan(db:DatabaseSync,branchId:string,turnId:string,steps:PlanStep[]) {
+function checkDirectories(workspace: string, step: PlanStep) {
+  for (const root of step.readRoots ?? []) {
+    const path = projectPath(workspace, root)
+    if (!lstatSync(path, { throwIfNoEntry: false })?.isDirectory()) throw new Error('INVALID_TARGET')
+  }
+}
+
+export function savePlan(db:DatabaseSync,workspace:string,branchId:string,turnId:string,steps:PlanStep[]) {
+  const parsed = parseSteps(steps)
+  for (const step of parsed) checkDirectories(workspace, step)
   db.prepare(`INSERT INTO workspace_plans(turn_id,branch_id,version,steps)
     SELECT ?,?,coalesce(max(version),0)+1,? FROM workspace_plans WHERE branch_id=?`)
-    .run(turnId,branchId,JSON.stringify(parseSteps(steps)),branchId)
+    .run(turnId,branchId,JSON.stringify(parsed),branchId)
   db.prepare("UPDATE turns SET status='done',outcome='plan_saved' WHERE id=?").run(turnId)
 }
 
@@ -44,10 +56,13 @@ export function prepareWork(db:DatabaseSync,workspace:string,request:Submit,turn
   for(const position of positions) {
     const step=plan.steps[position-1]
     if (!step || assigned.get(planId,position) || (step.after && !assigned.get(planId,step.after))) throw new Error('INVALID_PLAN')
+    checkDirectories(workspace, step)
     projectPath(workspace,step.target)
     const taskId=randomUUID()
     const goal=['计划 V'+plan.version+' · 步骤 '+position+' · '+step.goal,
-      '只可读取以下项目输入文件：'+JSON.stringify(sources),
+      ...(step.readRoots ? ['可读文件：'+JSON.stringify(sources),
+        '本步骤额外授权的只读目录（含子目录）：'+JSON.stringify(step.readRoots)] :
+        ['只可读取以下项目输入文件：'+JSON.stringify(sources)]),
       '只允许提交一个待审批文件提案，目标路径：'+step.target].join('\n')
     insertTask(db,workspace,taskId,'plan:'+taskId,goal)
     db.prepare('INSERT INTO plan_work VALUES(?,?,?)').run(planId,position,taskId)
@@ -64,5 +79,5 @@ export function workScope(db:DatabaseSync,taskId:string) {
   if (!step) throw new Error('INVALID_PLAN')
   const dependency=step.after?db.prepare(`SELECT t.status FROM plan_work w JOIN tasks t ON w.task_id=t.id
     WHERE w.plan_id=? AND w.position=?`).get(planId,step.after):undefined
-  return {target:step.target,inputs:evidence(db,planId).map(s=>s.path),blocked:!!step.after && dependency?.status!=='completed'}
+  return {target:step.target,readRoots:step.readRoots ?? [],inputs:evidence(db,planId).map(s=>s.path),blocked:!!step.after && dependency?.status!=='completed'}
 }

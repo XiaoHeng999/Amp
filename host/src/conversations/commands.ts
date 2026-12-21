@@ -67,7 +67,7 @@ function accept(db:DatabaseSync, workspace:string, request:Submit): Receipt {
     db.prepare("UPDATE turns SET status='done',outcome='task_replied' WHERE id=?").run(turnId)
   }
   if (request.launch) prepareWork(db,workspace,request,turnId)
-  if (request.steps) savePlan(db,branchId,turnId,request.steps)
+  if (request.steps) savePlan(db,workspace,branchId,turnId,request.steps)
   for (const path of request.sources ?? []) db.prepare('INSERT INTO turn_inputs(turn_id,path) VALUES(?,?)').run(turnId,path)
   if (intent==='chat' && !candidate) resolveReference(db,workspace,request,turnId)
   else if (db.prepare("SELECT 1 FROM turns WHERE branch_id=? AND status='waiting_for_user'").get(branchId)) throw new Error('QUESTION_OPEN')
