@@ -1,3 +1,4 @@
+import { nativeTools } from './selection.js'
 import { workScope } from '../conversations/plans.js'
 import { readSource } from '../conversations/project.js'
 import { appendTaskEvent } from '../storage/task-events.js'
@@ -7,7 +8,7 @@ import { readWorkspaceFile } from './file-tools.js'
 
 export function registerReadFile(dispatcher: ToolDispatcher, gate?: ReturnType<typeof proposalCheck>) {
   const { db, workspace, taskId, runId, currentPermissions } = dispatcher.context
-  const permission = 'workspace.read'
+  const { id, permission } = nativeTools.read_file
   function checkScope(path: string) {
     const scope = workScope(db, taskId)
     if (gate && !gate.pendingInputs.includes(path)) throw new Error('NOT_A_PENDING_INPUT')
@@ -16,7 +17,7 @@ export function registerReadFile(dispatcher: ToolDispatcher, gate?: ReturnType<t
   }
 
   return dispatcher.register({
-    id: 'workspace.read_file', permission, environment: 'local',
+    id, permission, environment: 'local',
     description: 'Read a UTF-8 file in the authorized workspace.',
     parameters: { type: 'object', properties: { path: { type: 'string' } }, required: ['path'], additionalProperties: false },
     async execute({ path }, signal) {

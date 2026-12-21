@@ -1,3 +1,4 @@
+import { nativeTools } from './selection.js'
 import { answeredQuestion } from '../tasks/answered-question.js'
 import { waitForQuestion } from '../tasks/resume-service.js'
 import type { ToolDispatcher } from './dispatcher.js'
@@ -9,7 +10,7 @@ type QuestionResult =
 export function registerQuestion(dispatcher: ToolDispatcher) {
   const { db, workspace, runId } = dispatcher.context
   return dispatcher.register<QuestionResult>({
-    id: 'interaction.ask_user', permission: 'interaction.ask', environment: 'local',
+    ...nativeTools.ask_user, environment: 'local',
     description: 'Pause when an essential detail is missing. Ask one precise question.',
     parameters: { type: 'object', properties: { question: { type: 'string' } }, required: ['question'], additionalProperties: false },
     execute(input) {

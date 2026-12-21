@@ -1,3 +1,4 @@
+import { nativeTools } from './selection.js'
 import type { DatabaseSync } from 'node:sqlite'
 import { appendTaskEvent } from '../storage/task-events.js'
 import { ToolCatalog, type SchemaTool } from './catalog.js'
@@ -11,7 +12,7 @@ export interface RunContext {
 }
 
 export function defaultRunPermissions(): ReadonlySet<string> {
-  return new Set(['workspace.read', 'workspace.propose', 'interaction.ask'])
+  return new Set(Object.values(nativeTools).map(tool => tool.permission))
 }
 
 export function dispatcherForRun(db: DatabaseSync, workspace: string, runId: string): ToolDispatcher {

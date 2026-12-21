@@ -1,3 +1,4 @@
+import { nativeTools } from './selection.js'
 import { workScope } from '../conversations/plans.js'
 import { projectPath } from '../conversations/project.js'
 import type { proposalCheck } from '../tasks/proposal-check.js'
@@ -6,7 +7,7 @@ import type { ToolDispatcher } from './dispatcher.js'
 
 export function registerProposal(dispatcher: ToolDispatcher, approver: string, gate?: ReturnType<typeof proposalCheck>) {
   const { db, workspace, taskId, runId, currentPermissions } = dispatcher.context
-  const permission = 'workspace.propose'
+  const { id, permission } = nativeTools.propose_file
   function checkTarget(path: string) {
     const scope = workScope(db, taskId)
     if (scope) {
@@ -17,7 +18,7 @@ export function registerProposal(dispatcher: ToolDispatcher, approver: string, g
   }
 
   return dispatcher.register({
-    id: 'workspace.propose_file', permission, environment: 'local',
+    id, permission, environment: 'local',
     description: 'Propose exact UTF-8 content for approval. This does not write the file.',
     parameters: {
       type: 'object', properties: { path: { type: 'string' }, content: { type: 'string' } },
