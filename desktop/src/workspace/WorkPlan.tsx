@@ -1,3 +1,4 @@
+import { Explorer } from './ProjectScope'
 import { useState } from 'react'
 import type { PlanStep,Submit,Turn,WorkItem } from '../../../contracts/conversation'
 
@@ -11,7 +12,7 @@ export function suggestedSteps(text:string) {
 }
 
 const blank={goal:'',target:'',after:0}
-export function WorkPlan({turn,answer,disabled,submit,items,current}:{current:boolean;items:WorkItem[];turn:Turn;answer:string;disabled:boolean;submit:(fields:Pick<Submit,'steps'|'sources'|'launch'>,description:string)=>void}) {
+export function WorkPlan({workspace,turn,answer,disabled,submit,items,current}:{workspace:string;current:boolean;items:WorkItem[];turn:Turn;answer:string;disabled:boolean;submit:(fields:Pick<Submit,'steps'|'sources'|'launch'>,description:string)=>void}) {
   const [selected,choose]=useState<number[]>([])
   const assigned=items.filter(i=>i.planId===turn.id).map(i=>i.position)
   const required=new Set(selected)
@@ -24,7 +25,8 @@ export function WorkPlan({turn,answer,disabled,submit,items,current}:{current:bo
   const ordered=[...required].sort((a,b)=>a-b)
   const missing=ordered.filter(position=>!selected.includes(position))
   const [edit,setEdit]=useState(false)
-  const [rows,setRows]=useState(()=>{
+  const [picker,setPicker]=useState<number | null>(null)
+  const [rows,setRows]=useState<PlanStep[]>(()=>{
     const items=turn.plan?.steps ?? suggestedSteps(answer)
     return items.length?items:[{...blank}]
   })
@@ -42,11 +44,12 @@ export function WorkPlan({turn,answer,disabled,submit,items,current}:{current:bo
   }
   return <details className="work-plan" open={edit || (current && !!turn.plan)} onToggle={e=>{if(!e.currentTarget.open) setEdit(false)}}>
     <summary>{turn.plan?'工作计划 · V'+turn.plan.version:'检查并编辑 AI 计划'}</summary>
-    <small>可读文件 · {paths.join('、') || '无'}。保存仅记录版本，文件变更仍需审批。</small>
+    <small>各步骤共用文件 · {paths.join('、') || '无'}。保存仅记录版本，文件变更仍需审批。</small>
     {!edit && turn.plan ? <>
       <ol>{turn.plan.steps.map((s,i)=><li key={i}><label><input type="checkbox" aria-label={'选择步骤 '+(i+1)}
         disabled={assigned.includes(i+1)} checked={selected.includes(i+1)}
-        onChange={e=>choose(e.target.checked?[...selected,i+1]:selected.filter(n=>n!==i+1))}/>{s.goal}</label> → {s.target}{s.after?' · 依赖 '+s.after:''}</li>)}</ol>
+        onChange={e=>choose(e.target.checked?[...selected,i+1]:selected.filter(n=>n!==i+1))}/>{s.goal}</label> → {s.target}{s.after?' · 依赖 '+s.after:''}
+        {!!s.readRoots?.length && <small className="plan-roots">只读目录（含子目录） {s.readRoots.join('、')}</small>}</li>)}</ol>
       {missing.length>0 && <div className="row">
         <small role="alert">还需选择前置步骤 {missing.join('、')}。</small>
         <button disabled={disabled} onClick={()=>choose(ordered)}>补选前置步骤</button>
@@ -69,8 +72,20 @@ export function WorkPlan({turn,answer,disabled,submit,items,current}:{current:bo
         </select>
         <button disabled={rows.length===1} aria-label={'移除步骤 '+(i+1)} onClick={()=>{
           if(rows.some(item=>item.after===i+1)){fail('其他步骤依赖此项，请先修改前置步骤。');return}
+          setPicker(null)
           setRows(rows.filter((_,k)=>k!==i).map(item=>({...item,after:item.after>i+1?item.after-1:item.after})));fail('')
         }}>×</button>
+        <div className="plan-roots">
+          <div className="row">
+            <button aria-label={'选择只读目录 '+(i+1)} aria-expanded={picker===i} onClick={()=>setPicker(picker===i?null:i)}>
+              {picker===i?'收起目录':'添加只读目录'} · {r.readRoots?.length ?? 0}/6
+            </button>
+            {r.readRoots?.map(root=><button key={root} aria-label={'移除只读目录 '+root} title={root}
+              onClick={()=>update(i,{readRoots:r.readRoots?.filter(p=>p!==root) ?? []})}>{root} ×</button>)}
+          </div>
+          {picker===i && <Explorer directories workspace={workspace} paths={r.readRoots ?? []}
+            change={readRoots=>{update(i,{readRoots});setPicker(null)}}/>}
+        </div>
       </div>)}
       {problem && <p role="alert">{problem}</p>}
       <div className="row">

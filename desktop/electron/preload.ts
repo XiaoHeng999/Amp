@@ -96,7 +96,10 @@ function turn(value: unknown): Turn {
     if (record(value.plan) && Array.isArray(value.plan.steps)) {
       const steps=value.plan.steps.map((s:unknown)=>{
         if(!record(s) || typeof s.target!=='string'||typeof s.goal!=='string') return invalid()
-        return {goal:s.goal,target:s.target,after:sequence(s.after)}
+        const roots = s.readRoots
+        if (roots !== undefined && (!Array.isArray(roots) || roots.length > 6 ||
+          !roots.every((path: unknown): path is string => typeof path === 'string' && path.length > 0))) return invalid()
+        return {goal:s.goal,target:s.target,after:sequence(s.after),...(roots?.length ? {readRoots:roots} : {})}
       })
       return {...base,sources,plan:{steps,version:sequence(value.plan.version)}}
     }

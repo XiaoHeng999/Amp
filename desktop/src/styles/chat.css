@@ -123,3 +123,7 @@
 .branch-paths {display:grid;gap:4px}
 .branch-paths button {text-align:left}
 .branch-paths [aria-current] {color:var(--accent);opacity:1}
+.plan-roots {grid-column:2 / -1;display:block;min-width:0;overflow-wrap:anywhere}
+.plan-roots .row {flex-wrap:wrap;gap:6px}
+.plan-roots button {max-width:100%;overflow-wrap:anywhere;white-space:normal}
+.plan-roots .scope-files {padding:6px 0}

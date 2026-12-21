@@ -6,7 +6,7 @@ export const intents={chat:'聊天',analyze:'分析',plan:'规划',review:'审�
 export type Mode=keyof typeof intents
 type Entry=Extract<ConversationResult,{kind:'files'}>['items'][number]
 
-function Explorer({workspace,paths,change}:{workspace:string;paths:string[];change:(paths:string[])=>void}) {
+export function Explorer({workspace,paths,change,directories=false}:{workspace:string;paths:string[];change:(paths:string[])=>void;directories?:boolean}) {
   const [folder,open]=useState('')
   const [items,setItems]=useState<Entry[]>()
   const [query,filter]=useState('')
@@ -25,10 +25,15 @@ function Explorer({workspace,paths,change}:{workspace:string;paths:string[];chan
     <div className="row">
       <button disabled={!folder} onClick={()=>open(folder.split('/').slice(0,-1).join('/'))}>上一级</button>
       <strong>{folder || '项目根目录'}</strong>
-      <input aria-label="筛选文件" type="search" placeholder="筛选当前目录" value={query} onChange={e=>filter(e.target.value)}/>
+      <input aria-label={directories?'筛选目录':'筛选文件'} type="search" placeholder="筛选当前目录" value={query} onChange={e=>filter(e.target.value)}/>
     </div>
+    {directories && <div className="row">
+      <button disabled={!folder || !items || error || paths.includes(folder) || paths.length>=6}
+        onClick={()=>change([...paths,folder])}>授权当前目录只读</button>
+      <small>{folder?'含子目录，文件内容可能发送给模型。':'请进入子目录后授权。'}</small>
+    </div>}
     {error?<small role="alert">无法访问目录</small>:!items?<small>正在加载目录…</small>:
-      <div className="scope-grid">{items.filter(i=>i.name.toLowerCase().includes(query.toLowerCase())).map(i=>{
+      <div className="scope-grid">{items.filter(i=>(!directories || i.directory) && i.name.toLowerCase().includes(query.toLowerCase())).map(i=>{
         const path=folder?folder+'/'+i.name:i.name
         const checked=paths.includes(path)
         return i.directory?<button key={path} onClick={()=>open(path)}><Icon name="folder"/>{i.name}</button>:
@@ -63,7 +68,7 @@ export function Evidence({turn}:{turn:Turn}) {
   return <div className="source-note">
     <strong>{intents[turn.intent]}</strong>
     {turn.plan && <details><summary>V{turn.plan.version} · {turn.plan.steps.length} 个步骤</summary>
-      {turn.plan.steps.map((s,i)=><p key={i}>{i+1}. {s.goal} → {s.target}{s.after?' · 依赖 '+s.after:''}</p>)}</details>}
+      {turn.plan.steps.map((s,i)=><p key={i}>{i+1}. {s.goal} → {s.target}{s.after?' · 依赖 '+s.after:''}{s.readRoots?.length?' · 只读目录（含子目录） '+s.readRoots.join('、'):''}</p>)}</details>}
     {turn.sources?.map(s=><small key={s.path} title={s.digest}>{s.path} · {turn.plan?'已列入范围':s.digest?
       s.bytes+' B · '+s.elapsedMs+' ms · '+s.digest.slice(0,10):'未完成读取'}</small>)}
   </div>

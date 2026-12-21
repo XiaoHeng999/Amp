@@ -320,7 +320,7 @@ function Thread({sync,workspace,id,branch,slot,available,target,work,revision,in
     </div>}
     {notice && <small role="alert">{notice}</small>}
     {volatile && <small role="alert">本机存储不可用，草稿仅保留在当前窗口。</small>}
-    {!selected && plan && !busy && !turn?.question && snapshot && <WorkPlan key={plan.id+String(plan.id===turn?.id)} current={plan.id===turn?.id} turn={plan} items={work.items}
+    {!selected && plan && !busy && !turn?.question && snapshot && <WorkPlan workspace={workspace} key={plan.id+String(plan.id===turn?.id)} current={plan.id===turn?.id} turn={plan} items={work.items}
       disabled={!!pending || refreshing || !!error || !available || work.error}
       answer={snapshot.messages.find(m=>m.turnId===plan.id && m.role==='assistant')?.parts.map(p=>p.kind==='text'?p.text:'').join('') ?? ''}
       submit={(fields,description)=>{
