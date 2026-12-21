@@ -2,6 +2,8 @@
 
 按功能点开发前，先查阅[目录与编码规范](../engineering-standards.md)，确定实现位置和检查命令。
 
+[17 · Agent 工具逐步实施计划](17-agent-tools.md) · [工具设计](../design/17-agent-tools.md) · [每步评测记录](../test/17-agent-tools.md)
+
 本目录把[总体路线](../implementation_plan.md)拆成可交接的实施文档。启动命令见[仓库 README](../../README.md)。
 
 ## 三模式工作台

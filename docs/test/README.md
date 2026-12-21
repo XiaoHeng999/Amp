@@ -1,5 +1,7 @@
 # Amp 测试与评测手册
 
+[Agent 工具小型评测与提示词记录](17-agent-tools.md) · [分步工单](../steps/17-agent-tools.md)
+
 [Windows 实机回归](2026-12-18-agent-08.md) · [编程与上下文复评](2026-12-18-agent-07.md) · [公开编程题](2026-12-18-agent-06.md) · [ResNet 训练与恢复](2026-12-18-agent-03.md)
 
 [任务完成度与 Token 评测](2026-12-18-agent-05.md) · [工程评测手册](../../evals/engineering/README.md) · [自动修复实验](2026-12-18-agent-04.md)
