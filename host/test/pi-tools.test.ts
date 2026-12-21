@@ -24,6 +24,31 @@ await test('05.04 Pi read delegates to Host and records the same Run', async () 
   } finally { db.close(); rmSync(dir, { recursive: true, force: true }) }
 })
 
+await test('17.03 dispatcher rejects invalid, revoked and aborted reads before the handler', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'amp-dispatch-'))
+  const db = openDatabase(dir)
+  t.after(() => { db.close(); rmSync(dir, { recursive: true, force: true }) })
+  const { taskId } = createTask(db, dir, 'dispatch', 'read')
+  const { runId } = startRun(db, dir, taskId, 'model')
+  const permissions = new Set(['workspace.read'])
+  const read = piReadTool(db, dir, taskId, runId, undefined, () => permissions)
+  const path = 'source.txt'
+  writeFileSync(join(dir, path), 'content')
+  assert.throws(() => read.execute('extra', { path, runId }), /INVALID_TOOL_ARGUMENT/)
+  const inherited = {}
+  Object.setPrototypeOf(inherited, { path })
+  assert.throws(() => read.execute('inherited', inherited), /INVALID_TOOL_ARGUMENT/)
+  assert.throws(() => read.execute('abort', { path }, AbortSignal.abort()), /RUN_NOT_ACTIVE/)
+  permissions.clear()
+  assert.throws(() => read.execute('revoked', { path }), /TOOL_FORBIDDEN/)
+  permissions.add('workspace.read')
+  const result = await read.execute('allowed', { path })
+  assert.deepEqual(result.content, [{ type: 'text', text: 'content' }])
+  const events = getEvents(db, dir, taskId, 0)?.filter(e => e.kind.startsWith('tool.'))
+  assert.deepEqual(events?.map(e => e.kind), ['tool.dispatched', 'tool.read'])
+  assert.deepEqual(JSON.parse(events?.[0]?.text ?? ''), { runId, callId: 'allowed', tool: 'workspace.read_file' })
+})
+
 await test('05.05 Pi proposal creates a pending action without changing the target', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'amp-pi-propose-'))
   const db = openDatabase(dir)

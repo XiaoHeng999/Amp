@@ -122,6 +122,10 @@ await test('05.06 Pi releases Run after durable proposal and approval works afte
     assert.deepEqual(getTaskRuns(db, dir, task.taskId).map(item => [item.modelProvider, item.modelId, item.inputTokens, item.outputTokens, item.stopReason]), [['openai', 'gpt-4.1-mini', 20, 10, 'approval']])
     assert.equal(calls, 2)
     checkRequests('ordinary', requests)
+    const dispatched = getEvents(db, dir, task.taskId, 0)?.filter(event => event.kind === 'tool.dispatched')
+    assert.deepEqual(dispatched?.map(event => JSON.parse(event.text) as unknown), [
+      { runId: run.runId, callId: 'read-1', tool: 'workspace.read_file' },
+    ])
     assert.equal(readFileSync(join(dir, 'source.txt'), 'utf8'), '原内容\n')
     assert.equal(getEvents(db, dir, task.taskId, 0)?.some(event => event.kind === 'tool.read'), true)
     assert.equal(getEvents(db, dir, task.taskId, 0)?.filter(event => event.kind === 'model.text.delta').map(event => event.text).join(''), '读取')

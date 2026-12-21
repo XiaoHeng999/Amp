@@ -7,16 +7,16 @@ interface ObjectSchema extends SchemaObject {
   additionalProperties: false
 }
 
-interface Tool {
+interface Tool<Result = unknown> {
   description?: string
   id: string
-  execute: (input: Record<string, unknown>) => Promise<unknown>
+  execute: (input: Record<string, unknown>, signal?: AbortSignal) => Promise<Result>
   permission?: string
   environment?: string
 }
 
 interface LegacyTool extends Tool { parameters: LegacyParameters }
-interface SchemaTool extends Tool { description: string; parameters: ObjectSchema }
+export interface SchemaTool<Result = unknown> extends Tool<Result> { description: string; parameters: ObjectSchema }
 export type CatalogTool = LegacyTool | SchemaTool
 
 // Compile only Host-authored schemas. MCP definitions stay on the primitive registration path.
@@ -43,7 +43,7 @@ export class ToolCatalog {
     })
   }
 
-  registerSchema(tool: SchemaTool): void {
+  registerSchema<Result>(tool: SchemaTool<Result>): SchemaTool<Result> {
     const parameters = structuredClone(tool.parameters)
     if (parameters.type !== 'object' || parameters.additionalProperties !== false || !parameters.properties ||
         !tool.description.trim() || parameters.$async) throw new Error('INVALID_TOOL_SCHEMA')
@@ -52,7 +52,9 @@ export class ToolCatalog {
     try { validate = this.compiler.compile(parameters) }
     catch (cause) { throw new Error('INVALID_TOOL_SCHEMA', { cause }) }
     freezeSchema(parameters)
-    this.add({ ...tool, parameters }, input => validate(input) === true)
+    const registered = { ...tool, parameters }
+    this.add(registered, input => validate(input) === true)
+    return registered
   }
 
   private add(tool: CatalogTool, validate: (value: unknown) => boolean): void {
