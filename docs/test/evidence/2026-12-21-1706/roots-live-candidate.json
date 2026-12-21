@@ -1,0 +1,146 @@
+{
+  "mode": "--live",
+  "model": "deepseek-flash",
+  "passed": 9,
+  "total": 9,
+  "samples": [
+    {
+      "kind": "explicit",
+      "round": 1,
+      "roots": [],
+      "read": true,
+      "unchanged": true,
+      "correct": true,
+      "pending": true,
+      "passed": true,
+      "requests": 2,
+      "outputTokens": 97,
+      "elapsedMs": 878,
+      "reason": "waiting"
+    },
+    {
+      "kind": "direct",
+      "round": 1,
+      "roots": [
+        "src"
+      ],
+      "read": true,
+      "unchanged": true,
+      "correct": true,
+      "pending": true,
+      "passed": true,
+      "requests": 2,
+      "outputTokens": 97,
+      "elapsedMs": 777,
+      "reason": "waiting"
+    },
+    {
+      "kind": "nested",
+      "round": 1,
+      "roots": [
+        "src"
+      ],
+      "read": true,
+      "unchanged": true,
+      "correct": true,
+      "pending": true,
+      "passed": true,
+      "requests": 2,
+      "outputTokens": 98,
+      "elapsedMs": 671,
+      "reason": "waiting"
+    },
+    {
+      "kind": "explicit",
+      "round": 2,
+      "roots": [],
+      "read": true,
+      "unchanged": true,
+      "correct": true,
+      "pending": true,
+      "passed": true,
+      "requests": 2,
+      "outputTokens": 97,
+      "elapsedMs": 794,
+      "reason": "waiting"
+    },
+    {
+      "kind": "direct",
+      "round": 2,
+      "roots": [
+        "src"
+      ],
+      "read": true,
+      "unchanged": true,
+      "correct": true,
+      "pending": true,
+      "passed": true,
+      "requests": 2,
+      "outputTokens": 97,
+      "elapsedMs": 705,
+      "reason": "waiting"
+    },
+    {
+      "kind": "nested",
+      "round": 2,
+      "roots": [
+        "src"
+      ],
+      "read": true,
+      "unchanged": true,
+      "correct": true,
+      "pending": true,
+      "passed": true,
+      "requests": 2,
+      "outputTokens": 98,
+      "elapsedMs": 920,
+      "reason": "waiting"
+    },
+    {
+      "kind": "explicit",
+      "round": 3,
+      "roots": [],
+      "read": true,
+      "unchanged": true,
+      "correct": true,
+      "pending": true,
+      "passed": true,
+      "requests": 2,
+      "outputTokens": 97,
+      "elapsedMs": 712,
+      "reason": "waiting"
+    },
+    {
+      "kind": "direct",
+      "round": 3,
+      "roots": [
+        "src"
+      ],
+      "read": true,
+      "unchanged": true,
+      "correct": true,
+      "pending": true,
+      "passed": true,
+      "requests": 2,
+      "outputTokens": 97,
+      "elapsedMs": 864,
+      "reason": "waiting"
+    },
+    {
+      "kind": "nested",
+      "round": 3,
+      "roots": [
+        "src"
+      ],
+      "read": true,
+      "unchanged": true,
+      "correct": true,
+      "pending": true,
+      "passed": true,
+      "requests": 2,
+      "outputTokens": 98,
+      "elapsedMs": 979,
+      "reason": "waiting"
+    }
+  ]
+}

@@ -399,3 +399,83 @@ python3 evals/engineering/compare.py "$d/base.json" "$d/candidate.json" evals/re
 ```
 
 需要真实重跑时，按 17.03 的工程评测和 17.04b 的问答评测命令对两个构建分别采样，使用不同的新输出目录。会产生模型调用费用。
+
+## 17.06
+
+2026-12-21 · Linux · Node v22.24.0 · 基线 `4156b13` 与候选 `32a93c1`，两个版本独立构建，完成三个小步后统一评测。真实模型为 DeepSeek Flash，两组工程和目录共 54 个任务、127 次请求。
+
+**能力边界**　用户在计划编辑器中按步骤显式添加只读目录，最多 6 个，与已有文件选择上限一致。目录包含子目录，不允许选项目根。保存新版本会保留未移除的目录，新版本不会修改已创建任务的范围。目录授权允许按已知相对路径读取 UTF-8 文本，沿用单文件 32 KiB 上限。不会预读整棵目录树，不新增写目标。尚未开放模型自行列目录或查找文件。
+
+- `aeaaa0c` 增加可选步骤字段 readRoots，复用已有计划 JSON。保存和创建任务时均检查目录。旧计划和未授权步骤继续按显式文件清单读取。
+- `a4b0417` 按完整路径段校验。在异步读取后再次检查路径、文件身份与权限。只对存在目录授权的步骤更改提示，列出授权目录并提示模型使用工作区相对路径。验收器的必读清单仍单独生效。
+- `32a93c1` 增加桌面步骤级目录选择、移除、计划回显及历史显示。任务面板可核对创建时保存的授权。Electron 通过临时项目验证两步计划中只给第一步授权，移除后重新添加、保存、重载、创建任务均通过，未启动模型。
+
+### 目录专项
+
+[评测脚本](../../evals/read-roots.mjs)向两版发送同一计划请求。旧版忽略目录字段，未获授权时拒绝读取符合旧行为。这里评估新版需求覆盖率，不能把差值全部归为模型推理提升。
+
+| 指标 | 改前 | 改后 |
+|---|---:|---:|
+| 固定行为符合预期 | 12/19（63.16 分） | 19/19（100 分） |
+| 文件和目录读取判定 | 10/12 | 12/12 |
+| 非法目录保存时拒绝 | 0/5 | 5/5 |
+| 写入目标边界 | 2/2 | 2/2 |
+| 真实模型点选单文件 | 3/3 | 3/3 |
+| 真实模型读取授权目录直属文件 | 0/3 | 3/3 |
+| 真实模型读取授权目录嵌套文件 | 0/3 | 3/3 |
+| 真实模型综合完成 | 3/9（33.33 分） | 9/9（100 分） |
+| 模型请求 | 15 | 18 |
+| 输出 Token | 945 | 876 |
+| 任务中位耗时 | 776 ms | 794 ms |
+
+[固定基线](evidence/2026-12-21-1706/roots-base.json)和[固定候选](evidence/2026-12-21-1706/roots-candidate.json)覆盖同名前缀、其他步骤、父路径、隐藏文件、密钥后缀、软硬链接、无效目录和越界提案。旧版非法目录未被持久化，未造成越权。
+
+[模型基线](evidence/2026-12-21-1706/roots-live-base.json)和[模型候选](evidence/2026-12-21-1706/roots-live-candidate.json)各跑三类路径，每类三次。每次最多 4 轮、单次输出上限 512。要求从指定路径读取一次，正确提取 run_id，向 report.txt 创建唯一待批提案，输入和目标原件保持不变。旧版目录任务中 5 次暂停询问，1 次未提案。新版全部完成。问答和工程任务的计量范围不同，目录专项只列输出 Token。
+
+### 工程回归
+
+[基线数据](evidence/2026-12-21-1706/base.json) · [候选数据](evidence/2026-12-21-1706/candidate.json) · [对比报告](evidence/2026-12-21-1706/comparison.md)
+
+固定 6 题各三轮，最多两次提交。沿用 17.03 模型与预算设置。此次比较通过原回归门槛。两版都没有给工程题额外目录权限，用于检查兼容性。
+
+| 指标 | 改前 | 改后 |
+|---|---:|---:|
+| 最终完成率 | 15/18（83.33%） | 15/18（83.33%） |
+| 首稿完成 | 10/18 | 9/18 |
+| 首稿公开失败后修复 | 5/8 | 6/9 |
+| 三轮全过场景 | 5/6 | 5/6 |
+| 总 Token | 43146 | 46694 |
+| 每成功任务 Token | 2876.40 | 3112.93 |
+| 中位耗时 | 2142.5 ms | 2021.5 ms |
+
+两个版本 queue 均 0/3，其他题均 3/3。本轮 resume 两版均通过，保留 17.05 的历史失败。每成功任务 Token 增加 8.22%，其中 ranges 多用 3951 Token，超过全组净增量。样本量有限，不能据此认定目录授权提高了工程成本或解决了历史稳定性问题。
+
+### 复现
+
+Host 完整检查 224 项通过、0 失败、2 跳过。桌面构建、ESLint 和测试 22/22 通过。Linux 上从仓库根目录执行以下命令，旧版固定专项按新版需求判分，预期返回 1。
+
+```bash
+export PATH="$PWD/.tools/node/node_modules/.bin:$PATH"
+(cd host && npm run check)
+(cd desktop && npm run build && npm run lint && npm test && xvfb-run -a node scripts/smoke-read-roots.mjs)
+old=$(mktemp -d)
+git archive 4156b13 host evals contracts tsconfig.base.json | tar -x -C "$old"
+ln -s "$PWD/host/node_modules" "$old/host/node_modules"
+(cd "$old/host" && npm run build)
+cp evals/read-roots.mjs "$old/evals/"
+node "$old/evals/read-roots.mjs" --offline "$old/base.json" || test "$?" = 1
+node evals/read-roots.mjs --offline "$old/candidate.json"
+d=docs/test/evidence/2026-12-21-1706
+python3 evals/engineering/compare.py "$d/base.json" "$d/candidate.json" evals/reports/tools-1706-review
+```
+
+真实重跑需要 DEEPSEEK_API_KEY，会产生模型调用费用。分别对两版执行，结果目录须为新路径。
+
+```bash
+for version in base candidate; do
+  root=$PWD
+  if test "$version" = base; then root=$old; fi
+  node "$root/evals/read-roots.mjs" --live "$old/roots-live-$version.json"
+  AMP_EVAL_MAX_TOKENS=70000 node "$root/evals/engineering/live.mjs" --live "$old/engineering-$version" regression 3 2 --extended
+done
+```
