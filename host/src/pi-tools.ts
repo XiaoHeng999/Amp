@@ -4,12 +4,17 @@ import type { DatabaseSync } from 'node:sqlite'
 import { defaultRunPermissions, dispatcherForRun, ToolDispatcher } from './tools/dispatcher.js'
 import { registerReadFile } from './tools/read-file.js'
 import { registerProposal } from './tools/propose-file.js'
+import { registerQuestion } from './tools/ask-user.js'
 
-function argument(params: unknown, key: string): string {
-  if (typeof params !== 'object' || params === null) throw new Error('INVALID_TOOL_ARGUMENT')
-  const value: unknown = (params as Record<string, unknown>)[key]
-  if (typeof value !== 'string') throw new Error('INVALID_TOOL_ARGUMENT')
-  return value
+function waitingTool(name: string, label: string, tool: ReturnType<typeof registerProposal> | ReturnType<typeof registerQuestion>): AgentTool {
+  return {
+    name, label, description: tool.description, parameters: tool.parameters,
+    async execute(callId, params, signal) {
+      const { content, details, terminate } = await tool.dispatch(callId, params, signal)
+      return { content: [{ type: 'text' as const, text: content }], details, ...(terminate ? { terminate } : {}) }
+    },
+    replay: 'never', executionMode: 'sequential',
+  }
 }
 
 export function piProposeTool(db: DatabaseSync, workspace: string, runId: string, approver: string, gate?:ReturnType<typeof proposalCheck>): AgentTool {
@@ -17,15 +22,7 @@ export function piProposeTool(db: DatabaseSync, workspace: string, runId: string
 }
 
 export function adaptProposalTool(dispatcher: ToolDispatcher, approver: string, gate?: ReturnType<typeof proposalCheck>): AgentTool {
-  const proposal = registerProposal(dispatcher, approver, gate)
-  return {
-    name: 'propose_file', label: 'Propose file', description: proposal.description, parameters: proposal.parameters,
-    async execute(callId, params, signal) {
-      const { content, details, terminate } = await proposal.dispatch(callId, params, signal)
-      return { content: [{ type: 'text' as const, text: content }], details, terminate }
-    },
-    replay: 'never', executionMode: 'sequential',
-  }
+  return waitingTool('propose_file', 'Propose file', registerProposal(dispatcher, approver, gate))
 }
 
 export function piReadTool(db: DatabaseSync, workspace: string, taskId: string, runId: string,
@@ -46,23 +43,10 @@ export function adaptReadTool(dispatcher: ToolDispatcher, gate?: ReturnType<type
   }
 }
 
-import { answeredQuestion } from './tasks/answered-question.js'
-import { waitForQuestion } from './tasks/resume-service.js'
-export function piQuestionTool(db:DatabaseSync,workspace:string,runId:string):AgentTool {
-  return {
-    name:'ask_user',label:'Ask user',description:'Pause when an essential detail is missing. Ask one precise question.',
-    parameters:{type:'object',properties:{question:{type:'string'}},required:['question'],additionalProperties:false},
-    execute(_id,params) {
-      const question=argument(params,'question').trim()
-      if (!question || question.length>1000) throw new Error('INVALID_QUESTION')
-      const prior=answeredQuestion(db,workspace,runId,question)
-      if (prior) return Promise.resolve({
-        content:[{type:'text' as const,text:'Already answered. Continue within existing permissions. '+JSON.stringify(prior.answer)}],
-        details:{questionId:prior.questionId,reused:true}
-      })
-      const details=waitForQuestion(db,workspace,runId,question)
-      return Promise.resolve({content:[{type:'text' as const,text:'Paused for clarification'}],details,terminate:true})
-    },
-    replay:'never',executionMode:'sequential'
-  }
+export function piQuestionTool(db: DatabaseSync, workspace: string, runId: string): AgentTool {
+  return adaptQuestionTool(dispatcherForRun(db, workspace, runId))
+}
+
+export function adaptQuestionTool(dispatcher: ToolDispatcher): AgentTool {
+  return waitingTool('ask_user', 'Ask user', registerQuestion(dispatcher))
 }

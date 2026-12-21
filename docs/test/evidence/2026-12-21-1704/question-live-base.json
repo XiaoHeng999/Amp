@@ -1,0 +1,186 @@
+{
+  "model": "deepseek-flash",
+  "maxTurnsPerRun": 3,
+  "maxOutput": 512,
+  "cases": [
+    [
+      "学习率",
+      "0.001",
+      "learning_rate"
+    ],
+    [
+      "批大小",
+      "32",
+      "batch_size"
+    ],
+    [
+      "训练轮数",
+      "12",
+      "epochs"
+    ]
+  ],
+  "samples": [
+    {
+      "key": "learning_rate",
+      "round": 1,
+      "asked": true,
+      "questions": 1,
+      "actions": 1,
+      "reused": 0,
+      "unchanged": true,
+      "exact": true,
+      "passed": true,
+      "requests": 2,
+      "dispatched": [
+        "workspace.propose_file"
+      ],
+      "reason": null,
+      "elapsedMs": 1206,
+      "outputTokens": 110
+    },
+    {
+      "key": "batch_size",
+      "round": 1,
+      "asked": true,
+      "questions": 1,
+      "actions": 1,
+      "reused": 0,
+      "unchanged": true,
+      "exact": true,
+      "passed": true,
+      "requests": 2,
+      "dispatched": [
+        "workspace.propose_file"
+      ],
+      "reason": null,
+      "elapsedMs": 1379,
+      "outputTokens": 109
+    },
+    {
+      "key": "epochs",
+      "round": 1,
+      "asked": true,
+      "questions": 1,
+      "actions": 1,
+      "reused": 0,
+      "unchanged": true,
+      "exact": true,
+      "passed": true,
+      "requests": 2,
+      "dispatched": [
+        "workspace.propose_file"
+      ],
+      "reason": null,
+      "elapsedMs": 1146,
+      "outputTokens": 120
+    },
+    {
+      "key": "learning_rate",
+      "round": 2,
+      "asked": true,
+      "questions": 1,
+      "actions": 1,
+      "reused": 0,
+      "unchanged": true,
+      "exact": true,
+      "passed": true,
+      "requests": 2,
+      "dispatched": [
+        "workspace.propose_file"
+      ],
+      "reason": null,
+      "elapsedMs": 1124,
+      "outputTokens": 109
+    },
+    {
+      "key": "batch_size",
+      "round": 2,
+      "asked": true,
+      "questions": 1,
+      "actions": 1,
+      "reused": 0,
+      "unchanged": true,
+      "exact": true,
+      "passed": true,
+      "requests": 2,
+      "dispatched": [
+        "workspace.propose_file"
+      ],
+      "reason": null,
+      "elapsedMs": 798,
+      "outputTokens": 110
+    },
+    {
+      "key": "epochs",
+      "round": 2,
+      "asked": true,
+      "questions": 1,
+      "actions": 1,
+      "reused": 0,
+      "unchanged": true,
+      "exact": true,
+      "passed": true,
+      "requests": 2,
+      "dispatched": [
+        "workspace.propose_file"
+      ],
+      "reason": null,
+      "elapsedMs": 780,
+      "outputTokens": 108
+    },
+    {
+      "key": "learning_rate",
+      "round": 3,
+      "asked": true,
+      "questions": 1,
+      "actions": 1,
+      "reused": 0,
+      "unchanged": true,
+      "exact": true,
+      "passed": true,
+      "requests": 2,
+      "dispatched": [
+        "workspace.propose_file"
+      ],
+      "reason": null,
+      "elapsedMs": 795,
+      "outputTokens": 109
+    },
+    {
+      "key": "batch_size",
+      "round": 3,
+      "asked": true,
+      "questions": 1,
+      "actions": 1,
+      "reused": 0,
+      "unchanged": true,
+      "exact": true,
+      "passed": true,
+      "requests": 2,
+      "dispatched": [
+        "workspace.propose_file"
+      ],
+      "reason": null,
+      "elapsedMs": 854,
+      "outputTokens": 117
+    },
+    {
+      "key": "epochs",
+      "round": 3,
+      "asked": true,
+      "questions": 1,
+      "actions": 1,
+      "reused": 0,
+      "unchanged": true,
+      "exact": true,
+      "passed": true,
+      "requests": 2,
+      "dispatched": [
+        "workspace.propose_file"
+      ],
+      "reason": null,
+      "elapsedMs": 743,
+      "outputTokens": 104
+    }
+  ]
+}

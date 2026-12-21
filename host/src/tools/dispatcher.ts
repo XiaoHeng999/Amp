@@ -11,7 +11,7 @@ export interface RunContext {
 }
 
 export function defaultRunPermissions(): ReadonlySet<string> {
-  return new Set(['workspace.read', 'workspace.propose'])
+  return new Set(['workspace.read', 'workspace.propose', 'interaction.ask'])
 }
 
 export function dispatcherForRun(db: DatabaseSync, workspace: string, runId: string): ToolDispatcher {

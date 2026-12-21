@@ -279,3 +279,39 @@ AMP_EVAL_MAX_TOKENS=70000 node evals/engineering/live.mjs --live "evals/reports/
 d=docs/test/evidence
 python3 evals/engineering/compare.py "$d/2026-12-21-1703/candidate.json" "$d/2026-12-21-1704/proposal-live.json" evals/reports/tools-1704-review
 ```
+
+## 17.04b
+
+2026-12-21 · 问答暂停与恢复 · 基线 `094a308`。计划任务的 `ask_user` 和 `propose_file` 共用 Pi 等待工具适配器。新问题暂停，符合复用条件的已有答案继续执行。两个工具均串行、禁止自动重放。普通任务仍不提供提问，四组提示词快照通过。
+
+| 指标 | 改前 | 改后 |
+|---|---:|---:|
+| 直接调用专项得分 | 9/12（75 分） | 12/12（100 分） |
+| 无效请求误建问题 | 3 | 0 |
+| 真实模型先提问后正确提交 | 9/9（100 分） | 9/9（100 分） |
+| 重复问题或多余审批 | 0 | 0 |
+| 提问和提案均有调度记录 | 0/9 | 9/9 |
+| 模型请求 | 18 | 18 |
+| 输出 Token | 996 | 966 |
+| 问答与提交中位耗时 | 854 ms | 878 ms |
+
+[直接调用专项](../../evals/waiting-tools.mjs)检查首次提问、错误字段、空问题、已取消信号、任务取消、工作区错误、重复与重启后重放、回答复用。改前额外字段、继承属性和中止信号会创建问题，改后三项均拒绝。单测另覆盖撤权前后、已答问题的跨任务隔离和审批问题禁止复用。[改前明细](evidence/2026-12-21-1704/question-base.json) · [改后明细](evidence/2026-12-21-1704/question-candidate.json)
+
+**真实模型评测方法**　原有工程题只暴露读取和提案。为覆盖问答路径，新增[真实计划任务测试](../../evals/clarification-live.mjs)。DeepSeek Flash，学习率、批大小和训练轮数各跑 3 次，每个 Run 最多 3 次请求，每次输出限制 512 Token。模型必须先询问指定字段，脚本才提供固定答案。恢复后核对两个 Run 的停止原因、目标、去掉首尾空白后的单行内容、唯一问题、唯一待批动作和目标未写入。测试工作区独立，计时包含自动回答，不含人工等待。此路径记录输出 Token，未收集完整缓存用量，不能用作总 Token 或费用对照。
+
+[改前模型记录](evidence/2026-12-21-1704/question-live-base.json) · [改后模型记录](evidence/2026-12-21-1704/question-live-candidate.json)
+
+**结论**　两个版本均完成全部引导式任务。改后每份记录都包含 `interaction.ask_user` 和 `workspace.propose_file`，注入流测试同时检查两次调用归属于不同 Run。专项边界行为改善，未验证模型能否自主判断何时需要澄清。提案专项复跑 10/10，结果与 17.04a 一致。Host 完整检查通过，214 项通过、0 失败，跳过独立真实 Pi 测试和 Windows 窗口测试两项。
+
+在根目录执行离线检查。专项基线需在对应提交构建后使用同一评测脚本。
+
+```bash
+export PATH="$PWD/.tools/node/node_modules/.bin:$PATH"
+(cd host && npm run check)
+node evals/waiting-tools.mjs question
+node evals/waiting-tools.mjs proposal
+```
+
+已配置 DEEPSEEK_API_KEY 后可运行 `node evals/clarification-live.mjs --live "evals/reports/questions-$(date +%s).json"`。会发起付费请求，输出文件必须为新路径。
+
+下一项 17.05 将按任务和阶段选择工具，分别测试模型可见集合和隐藏工具的实际拒绝行为。

@@ -85,6 +85,12 @@ await test('17.01 B2 plan pauses for one clarification and resumes with the answ
   assert.equal(db.prepare('SELECT count(*) n FROM questions').get()?.n, 1)
   assert.equal(db.prepare('SELECT count(*) n FROM actions').get()?.n, 1)
   assert.throws(() => readFileSync(join(dir, 'config.py')), /ENOENT/)
+  const dispatched = getEvents(db, dir, taskId, 0)?.filter(event => event.kind === 'tool.dispatched')
+  const runs = getTaskRuns(db, dir, taskId)
+  assert.deepEqual(dispatched?.map(event => JSON.parse(event.text) as unknown), [
+    { runId: runs[0]?.id, callId: 'ask_user', tool: 'interaction.ask_user' },
+    { runId: runs[1]?.id, callId: 'propose_file', tool: 'workspace.propose_file' },
+  ])
   checkRequests('plan', requests)
 })
 

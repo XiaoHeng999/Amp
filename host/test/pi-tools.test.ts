@@ -8,7 +8,7 @@ import { createTask, getEvents } from '../src/tasks/task-service.js'
 import { startRun, cancelTask } from '../src/tasks/resume-service.js'
 import { ToolDispatcher } from '../src/tools/dispatcher.js'
 import { proposalCheck } from '../src/tasks/proposal-check.js'
-import { adaptProposalTool, piReadTool, piProposeTool } from '../src/pi-tools.js'
+import { adaptQuestionTool, adaptProposalTool, piReadTool, piProposeTool } from '../src/pi-tools.js'
 import { getAction } from '../src/tools/actions.js'
 import { readFileSync } from 'node:fs'
 
@@ -136,4 +136,25 @@ await test('17.04a proposal authorization is rechecked after validation and befo
   await assert.rejects(tool.execute('revoked', args), /TOOL_FORBIDDEN/)
   assert.equal(db.prepare('SELECT count(*) n FROM actions').get()?.n, 0)
   assert.equal(getEvents(db, workspace, taskId, 0)?.filter(e => e.kind === 'tool.dispatched').length, 1)
+})
+
+await test('17.04b invalid or revoked questions never pause the Run or create duplicate questions', async t => {
+  const workspace = mkdtempSync(join(tmpdir(), 'amp-dispatch-question-'))
+  const db = openDatabase(workspace)
+  t.after(() => { db.close(); rmSync(workspace, { recursive: true, force: true }) })
+  const { taskId } = createTask(db, workspace, 'clarify', 'ask')
+  const { runId } = startRun(db, workspace, taskId, 'model')
+  const permissions = new Set(['interaction.ask'])
+  const tool = adaptQuestionTool(new ToolDispatcher({ db, workspace, taskId, runId, currentPermissions: () => permissions }))
+  const args = { question: '学习率是多少？' }
+  await assert.rejects(tool.execute('extra', { ...args, taskId }), /INVALID_TOOL_ARGUMENT/)
+  await assert.rejects(tool.execute('cancel', args, AbortSignal.abort()), /RUN_NOT_ACTIVE/)
+  permissions.clear()
+  await assert.rejects(tool.execute('revoked', args), /TOOL_FORBIDDEN/)
+  assert.equal(db.prepare('SELECT count(*) n FROM questions').get()?.n, 0)
+  assert.equal(db.prepare('SELECT status FROM runs WHERE id=?').get(runId)?.status, 'running')
+  permissions.add('interaction.ask')
+  assert.equal((await tool.execute('first', args)).terminate, true)
+  await assert.rejects(tool.execute('repeat', args), /RUN_NOT_ACTIVE/)
+  assert.equal(db.prepare('SELECT count(*) n FROM questions').get()?.n, 1)
 })
