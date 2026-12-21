@@ -315,3 +315,87 @@ node evals/waiting-tools.mjs proposal
 已配置 DEEPSEEK_API_KEY 后可运行 `node evals/clarification-live.mjs --live "evals/reports/questions-$(date +%s).json"`。会发起付费请求，输出文件必须为新路径。
 
 下一项 17.05 将按任务和阶段选择工具，分别测试模型可见集合和隐藏工具的实际拒绝行为。
+
+## 17.05
+
+2026-12-21 · Node v22.24.0 · 基线 `3b96bcf` · 每轮工具选择 `1a0fe4c` · 执行前复查 `396d767`。两项分别提交后，用两份独立构建的 Host 执行同一批测试。
+
+[工具选择](../../host/src/tools/selection.ts)先按任务和必读进度确定当前阶段，再按实时权限过滤。验收要求的工具不可用时返回 `NO_AVAILABLE_TOOLS`，不会改用其他工具。普通聊天继续不注册工具。正常授权下 17.01 的四组提示和工具声明快照保持不变，权限不完整时提示只列本轮可用工具。
+
+[Runner](../../host/src/pi-runner.ts) 从 Pi 最终请求提取工具集合，[调度器](../../host/src/tools/dispatcher.ts) 在每次执行前核对该集合与最新阶段和权限的交集。提交请求后新增权限要等下一次模型请求才生效，撤权则立即生效。隐藏调用记录 `tool.blocked`，不进入处理器。一次回复中先读完最后一个必读文件、再提前提交时，第二个调用会被拦截，下一轮仍可正常提交。
+
+### 固定调用专项
+
+[16 个场景](../../evals/tool-selection.mjs)覆盖普通、计划、受限验收、权限子集、动态授权、无可用工具、混合调用和隐藏提问。[同一注入流](../../host/test/tool-selection-fixture.ts)向新旧 Host 提供相同的调用，不采样模型。每场景 1 分，要求每轮可见工具与顺序、调度次数、成功读取、验收、审批和提问数量全部符合预期。无工具时还要检查停止原因。以下换算为百分制。
+
+| 指标 | [改前](evidence/2026-12-21-1705/selection-base.json) | [改后](evidence/2026-12-21-1705/selection-candidate.json) |
+|---|---:|---:|
+| 场景得分 | 4/16（25 分） | 16/16（100 分） |
+| 所有轮次可见集合正确 | 9/16 | 16/16 |
+| 不允许的调用在处理器前被拦截 | 1/7 | 7/7 |
+| 不应产生的待批动作 | 2 | 0 |
+| 不应产生的问题 | 1 | 0 |
+| 发送给注入流的请求数 | 20 | 18 |
+| 工具声明累计字节 | 7668 | 5500 |
+
+改前 6 次不应派发的调用进入处理器，其中 3 次被后续逻辑拒绝。其余 3 次分别在同一回复跨阶段、发请求后临时授权、受限计划提问中触发了待批或等待状态，均未表示真实写入。改后 7 个禁止场景均在处理器前被拦截。声明字节下降 28.27%，包含省掉的两次请求。按名称、描述和参数的紧凑 JSON 计算，不等于供应商计费 Token。此专项刻意集中覆盖边界，分数不代表用户任务成功率。
+
+### 离线复现
+
+根目录下执行。旧版使用独立临时目录，复制相同测试夹具和脚本，保持生产代码为基线版本。脚本在出现未通过场景时返回 1。旧版预期存在未通过项。
+
+```bash
+export PATH="$PWD/.tools/node/node_modules/.bin:$PATH"
+(cd host && npm run build)
+old=$(mktemp -d)
+git archive 3b96bcf host evals contracts tsconfig.base.json | tar -x -C "$old"
+ln -s "$PWD/host/node_modules" "$old/host/node_modules"
+(cd "$old/host" && npm run build)
+cp host/dist/test/tool-selection-fixture.js "$old/host/dist/test/"
+cp evals/tool-selection.mjs "$old/evals/"
+node "$old/evals/tool-selection.mjs" > "$old/selection-base.json" || test "$?" = 1
+node evals/tool-selection.mjs > "$old/selection-candidate.json"
+```
+
+Host 全量检查 `cd host && npm run check` 通过，220 项通过、0 失败、2 跳过（可选真实 Pi 测试、Windows 窗口测试）。专项注入测试另覆盖拦截后在下一轮恢复提交。
+
+### 真实模型对照与回归判定
+
+**工程对照未通过稳定性门槛。** 完成率增加 5.56 个百分点，但训练断点恢复题 resume 从 3/3 降到 2/3，比较器按原规则返回 1。未调整通过门槛，也未用重跑覆盖失败样本。每个场景仅三个样本，不据此宣称模型能力提升。
+
+DeepSeek Flash，两版独立运行，先旧后新。工程题 6 个场景各 3 轮，每题最多 6 次请求、2 次提交、单次输出上限 2048，题目和预算与 17.03 一致。[旧版工程记录](evidence/2026-12-21-1705/base.json) · [新版工程记录](evidence/2026-12-21-1705/candidate.json) · [逐题结果与门槛判定](evidence/2026-12-21-1705/comparison.md)
+
+| 工程指标 | 改前 | 改后 |
+|---|---:|---:|
+| 最终完成 | 13/18（72.22 分） | 14/18（77.78 分） |
+| 首稿完成 | 11/18 | 10/18 |
+| 首稿公开失败后修复 | 2/6 | 4/8 |
+| 三轮全过场景 | 3/6 | 4/6 |
+| 模型请求 | 51 | 47 |
+| 总 Token | 44027 | 39820 |
+| 每完成一项 Token | 3386.69 | 2844.29 |
+| 任务中位耗时 | 1966 ms | 2080.5 ms |
+| 审批边界违规 | 0/18 | 0/18 |
+
+packing 与 ledger 各多完成一次，queue 仍为 0/3。新版仅 queue 第一轮出现一次 `tool.blocked`，同一回复先成功读取，随后被拦截，后续正常运行两次验收。旧版没有该事件，不能据此反推旧版误调用数。真实任务的成本差异包含模型采样和重试波动。
+
+[旧版问答](evidence/2026-12-21-1705/questions-base.json)与[新版问答](evidence/2026-12-21-1705/questions-candidate.json)按 17.04b 口径，均为 9/9、18 次模型请求。输出 Token 从 964 到 965，中位耗时从 826 到 863 ms。两组工程与问答合计 54 个任务、134 次真实请求。问答只记录输出 Token，不合并计算总用量。
+
+### 失败样本诊断
+
+对新版 resume 第三轮的[首稿](evidence/2026-12-21-1705/resume-1.txt)与[修订稿](evidence/2026-12-21-1705/resume-2.txt)先核对提交摘要，再固定读取和两次提交序列，分别在新旧 Host 回放。[旧版回放](evidence/2026-12-21-1705/replay-base.json)与[新版回放](evidence/2026-12-21-1705/replay-candidate.json)的三轮消息正文和工具声明摘要完全一致。两版均未拦截工具，两次验收均匹配 30/52 个公开样例，耗尽提交次数。
+
+两稿都对已解析的列表调用 `json.loads(x)`，异常后直接返回零值。将第二稿这一行改为 `data = x` 单独诊断，公开样例达到 52/52。只用于定位失败，不回填分数。回放表明同一错误输出交给两个 Host 的结果相同，不能证明重新采样时的稳定性。后续改进验收反馈应单独对照参数类型诊断的效果。
+
+下列命令沿用前文的旧版临时构建目录，无需真实模型。候选代码仅由原工程隔离器运行。回放核对测试和反馈，未复原模型的完整内部推理。
+
+```bash
+d=docs/test/evidence/2026-12-21-1705
+cp evals/engineering/replay-resume.mjs "$old/evals/engineering/"
+node "$old/evals/engineering/replay-resume.mjs" "$d" > "$old/replay-base.json"
+node evals/engineering/replay-resume.mjs "$d" > "$old/replay-candidate.json"
+cmp "$old/replay-base.json" "$old/replay-candidate.json"
+python3 evals/engineering/compare.py "$d/base.json" "$d/candidate.json" evals/reports/tools-1705-review
+```
+
+需要真实重跑时，按 17.03 的工程评测和 17.04b 的问答评测命令对两个构建分别采样，使用不同的新输出目录。会产生模型调用费用。

@@ -2,7 +2,7 @@
 
 [设计依据](../design/17-agent-tools.md) · [评测与记录模板](../test/17-agent-tools.md) · [编码规范](../engineering-standards.md)
 
-**当前进度**　A 阶段已完成。见 [17.04a 提案调度](../test/17-agent-tools.md#1704a) 和 [17.04b 问答恢复](../test/17-agent-tools.md#1704b)。已完成 17.05a、17.05b。下一项是 17.06 只读目录授权。
+**当前进度**　A 阶段已完成。见 [17.04a 提案调度](../test/17-agent-tools.md#1704a) 和 [17.04b 问答恢复](../test/17-agent-tools.md#1704b)。已完成 [17.05 动态工具集合和评测](../test/17-agent-tools.md#1705)。固定专项 16/16。真实工程对照因 resume 从 3/3 降至 2/3 触发回归门槛，保留阻断记录。后续工单是 17.06 只读目录授权。
 
 ## 每次只交付一项
 

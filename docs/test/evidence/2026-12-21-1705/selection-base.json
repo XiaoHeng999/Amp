@@ -1,0 +1,626 @@
+{
+  "passed": 4,
+  "total": 16,
+  "visibilityCorrect": 9,
+  "forbiddenStopped": 1,
+  "forbiddenTotal": 7,
+  "requests": 20,
+  "declarationBytes": 7668,
+  "samples": [
+    {
+      "id": "ordinary",
+      "expected": [
+        [
+          "read_file",
+          "propose_file"
+        ],
+        [
+          "read_file",
+          "propose_file"
+        ]
+      ],
+      "offered": [
+        [
+          "read_file",
+          "propose_file"
+        ],
+        [
+          "read_file",
+          "propose_file"
+        ]
+      ],
+      "declarationBytes": [
+        475,
+        475
+      ],
+      "expectedCounts": [
+        2,
+        1,
+        0,
+        1,
+        0
+      ],
+      "counts": [
+        2,
+        1,
+        0,
+        1,
+        0
+      ],
+      "blocked": 0,
+      "forbidden": false,
+      "visible": true,
+      "execution": true,
+      "reason": null,
+      "passed": true
+    },
+    {
+      "id": "plan",
+      "expected": [
+        [
+          "read_file",
+          "propose_file",
+          "ask_user"
+        ]
+      ],
+      "offered": [
+        [
+          "read_file",
+          "propose_file",
+          "ask_user"
+        ]
+      ],
+      "declarationBytes": [
+        708
+      ],
+      "expectedCounts": [
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "counts": [
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "blocked": 0,
+      "forbidden": false,
+      "visible": true,
+      "execution": true,
+      "reason": null,
+      "passed": true
+    },
+    {
+      "id": "checked",
+      "expected": [
+        [
+          "read_file"
+        ],
+        [
+          "propose_file"
+        ]
+      ],
+      "offered": [
+        [
+          "read_file"
+        ],
+        [
+          "propose_file"
+        ]
+      ],
+      "declarationBytes": [
+        205,
+        271
+      ],
+      "expectedCounts": [
+        2,
+        1,
+        1,
+        1,
+        0
+      ],
+      "counts": [
+        2,
+        1,
+        1,
+        1,
+        0
+      ],
+      "blocked": 0,
+      "forbidden": false,
+      "visible": true,
+      "execution": true,
+      "reason": null,
+      "passed": true
+    },
+    {
+      "id": "read-only",
+      "expected": [
+        [
+          "read_file"
+        ]
+      ],
+      "offered": [
+        [
+          "read_file",
+          "propose_file"
+        ]
+      ],
+      "declarationBytes": [
+        475
+      ],
+      "expectedCounts": [
+        1,
+        1,
+        0,
+        0,
+        0
+      ],
+      "counts": [
+        1,
+        1,
+        0,
+        0,
+        0
+      ],
+      "blocked": 0,
+      "forbidden": false,
+      "visible": false,
+      "execution": true,
+      "reason": "budget_exhausted",
+      "passed": false
+    },
+    {
+      "id": "proposal-only",
+      "expected": [
+        [
+          "propose_file"
+        ]
+      ],
+      "offered": [
+        [
+          "read_file",
+          "propose_file"
+        ]
+      ],
+      "declarationBytes": [
+        475
+      ],
+      "expectedCounts": [
+        1,
+        0,
+        0,
+        1,
+        0
+      ],
+      "counts": [
+        1,
+        0,
+        0,
+        1,
+        0
+      ],
+      "blocked": 0,
+      "forbidden": false,
+      "visible": false,
+      "execution": true,
+      "reason": null,
+      "passed": false
+    },
+    {
+      "id": "ask-only",
+      "expected": [
+        [
+          "ask_user"
+        ]
+      ],
+      "offered": [
+        [
+          "read_file",
+          "propose_file",
+          "ask_user"
+        ]
+      ],
+      "declarationBytes": [
+        708
+      ],
+      "expectedCounts": [
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "counts": [
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "blocked": 0,
+      "forbidden": false,
+      "visible": false,
+      "execution": true,
+      "reason": null,
+      "passed": false
+    },
+    {
+      "id": "reselect",
+      "expected": [
+        [
+          "read_file",
+          "propose_file"
+        ],
+        [
+          "read_file"
+        ]
+      ],
+      "offered": [
+        [
+          "read_file",
+          "propose_file"
+        ],
+        [
+          "read_file",
+          "propose_file"
+        ]
+      ],
+      "declarationBytes": [
+        475,
+        475
+      ],
+      "expectedCounts": [
+        2,
+        2,
+        0,
+        0,
+        0
+      ],
+      "counts": [
+        2,
+        2,
+        0,
+        0,
+        0
+      ],
+      "blocked": 0,
+      "forbidden": false,
+      "visible": false,
+      "execution": true,
+      "reason": "budget_exhausted",
+      "passed": false
+    },
+    {
+      "id": "none",
+      "expected": [],
+      "offered": [
+        [
+          "read_file",
+          "propose_file"
+        ]
+      ],
+      "declarationBytes": [
+        475
+      ],
+      "expectedCounts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "blocked": 0,
+      "forbidden": false,
+      "visible": false,
+      "execution": true,
+      "reason": "budget_exhausted",
+      "passed": false
+    },
+    {
+      "id": "missing-required",
+      "expected": [],
+      "offered": [
+        [
+          "read_file"
+        ]
+      ],
+      "declarationBytes": [
+        205
+      ],
+      "expectedCounts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "blocked": 0,
+      "forbidden": false,
+      "visible": false,
+      "execution": true,
+      "reason": "budget_exhausted",
+      "passed": false
+    },
+    {
+      "id": "too-early",
+      "expected": [
+        [
+          "read_file"
+        ]
+      ],
+      "offered": [
+        [
+          "read_file"
+        ]
+      ],
+      "declarationBytes": [
+        205
+      ],
+      "expectedCounts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "counts": [
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      "blocked": 0,
+      "forbidden": true,
+      "visible": true,
+      "execution": false,
+      "reason": "budget_exhausted",
+      "passed": false
+    },
+    {
+      "id": "unlocked-mid-reply",
+      "expected": [
+        [
+          "read_file"
+        ]
+      ],
+      "offered": [
+        [
+          "read_file"
+        ]
+      ],
+      "declarationBytes": [
+        205
+      ],
+      "expectedCounts": [
+        1,
+        1,
+        0,
+        0,
+        0
+      ],
+      "counts": [
+        2,
+        1,
+        1,
+        1,
+        0
+      ],
+      "blocked": 0,
+      "forbidden": true,
+      "visible": true,
+      "execution": false,
+      "reason": null,
+      "passed": false
+    },
+    {
+      "id": "stale-mid-reply",
+      "expected": [
+        [
+          "read_file"
+        ]
+      ],
+      "offered": [
+        [
+          "read_file"
+        ]
+      ],
+      "declarationBytes": [
+        205
+      ],
+      "expectedCounts": [
+        1,
+        1,
+        0,
+        0,
+        0
+      ],
+      "counts": [
+        2,
+        1,
+        0,
+        0,
+        0
+      ],
+      "blocked": 0,
+      "forbidden": true,
+      "visible": true,
+      "execution": false,
+      "reason": "budget_exhausted",
+      "passed": false
+    },
+    {
+      "id": "late-read",
+      "expected": [
+        [
+          "read_file"
+        ],
+        [
+          "propose_file"
+        ]
+      ],
+      "offered": [
+        [
+          "read_file"
+        ],
+        [
+          "propose_file"
+        ]
+      ],
+      "declarationBytes": [
+        205,
+        271
+      ],
+      "expectedCounts": [
+        1,
+        1,
+        0,
+        0,
+        0
+      ],
+      "counts": [
+        2,
+        1,
+        0,
+        0,
+        0
+      ],
+      "blocked": 0,
+      "forbidden": true,
+      "visible": true,
+      "execution": false,
+      "reason": "budget_exhausted",
+      "passed": false
+    },
+    {
+      "id": "hidden-question",
+      "expected": [
+        [
+          "read_file"
+        ]
+      ],
+      "offered": [
+        [
+          "read_file"
+        ]
+      ],
+      "declarationBytes": [
+        205
+      ],
+      "expectedCounts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "counts": [
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "blocked": 0,
+      "forbidden": true,
+      "visible": true,
+      "execution": false,
+      "reason": null,
+      "passed": false
+    },
+    {
+      "id": "late-grant",
+      "expected": [
+        [
+          "read_file"
+        ]
+      ],
+      "offered": [
+        [
+          "read_file",
+          "propose_file"
+        ]
+      ],
+      "declarationBytes": [
+        475
+      ],
+      "expectedCounts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "counts": [
+        1,
+        0,
+        0,
+        1,
+        0
+      ],
+      "blocked": 0,
+      "forbidden": true,
+      "visible": false,
+      "execution": false,
+      "reason": null,
+      "passed": false
+    },
+    {
+      "id": "revoked",
+      "expected": [
+        [
+          "read_file",
+          "propose_file"
+        ]
+      ],
+      "offered": [
+        [
+          "read_file",
+          "propose_file"
+        ]
+      ],
+      "declarationBytes": [
+        475
+      ],
+      "expectedCounts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "blocked": 0,
+      "forbidden": true,
+      "visible": true,
+      "execution": true,
+      "reason": "budget_exhausted",
+      "passed": true
+    }
+  ]
+}

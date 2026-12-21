@@ -1,0 +1,55 @@
+import json
+
+
+def solve(x):
+    def _reject(_):
+        raise ValueError("non-finite number")
+
+    try:
+        data = json.loads(x, parse_constant=_reject)
+    except Exception:
+        return [0, 0]
+
+    if not isinstance(data, list):
+        return [0, 0]
+
+    best = {}
+    for rec in data:
+        if not isinstance(rec, (list, tuple)) or len(rec) != 3:
+            continue
+        epoch, step, committed = rec
+
+        if not isinstance(committed, bool) or not committed:
+            continue
+
+        if isinstance(epoch, bool) or not isinstance(epoch, int):
+            continue
+        if isinstance(step, bool) or not isinstance(step, int):
+            continue
+
+        if epoch < 1:
+            continue
+
+        prev = best.get(epoch)
+        if prev is None or step > prev:
+            best[epoch] = step
+
+    last = [0, 0]
+
+    first = best.get(1)
+    if first is None or first <= 0:
+        return last
+    last = [1, first]
+    prev_step = first
+
+    epoch = 2
+    while epoch in best:
+        step = best[epoch]
+        if step > prev_step:
+            last = [epoch, step]
+            prev_step = step
+            epoch += 1
+        else:
+            break
+
+    return last
