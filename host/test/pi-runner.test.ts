@@ -125,6 +125,7 @@ await test('05.06 Pi releases Run after durable proposal and approval works afte
     const dispatched = getEvents(db, dir, task.taskId, 0)?.filter(event => event.kind === 'tool.dispatched')
     assert.deepEqual(dispatched?.map(event => JSON.parse(event.text) as unknown), [
       { runId: run.runId, callId: 'read-1', tool: 'workspace.read_file' },
+      { runId: run.runId, callId: 'write-1', tool: 'workspace.propose_file' },
     ])
     assert.equal(readFileSync(join(dir, 'source.txt'), 'utf8'), '原内容\n')
     assert.equal(getEvents(db, dir, task.taskId, 0)?.some(event => event.kind === 'tool.read'), true)

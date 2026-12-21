@@ -6,7 +6,9 @@ import { join } from 'node:path'
 import { openDatabase } from '../src/storage/database.js'
 import { createTask, getEvents } from '../src/tasks/task-service.js'
 import { startRun, cancelTask } from '../src/tasks/resume-service.js'
-import { piReadTool, piProposeTool } from '../src/pi-tools.js'
+import { ToolDispatcher } from '../src/tools/dispatcher.js'
+import { proposalCheck } from '../src/tasks/proposal-check.js'
+import { adaptProposalTool, piReadTool, piProposeTool } from '../src/pi-tools.js'
 import { getAction } from '../src/tools/actions.js'
 import { readFileSync } from 'node:fs'
 
@@ -113,4 +115,25 @@ await test('16.13 only reuse the immediate exact clarification, never another wo
     .run('revise',changed.taskId,'标题待定',changed.runId)
   assert.equal((await piQuestionTool(db,dir,changed.runId).execute('changed',{question:'标题是什么？'})).terminate,true)
   assert.equal(db.prepare('SELECT count(*) n FROM actions').get()?.n,0)
+})
+
+await test('17.04a proposal authorization is rechecked after validation and before creating an action', async t => {
+  const workspace = mkdtempSync(join(tmpdir(), 'amp-dispatch-proposal-'))
+  const db = openDatabase(workspace)
+  t.after(() => { db.close(); rmSync(workspace, { recursive: true, force: true }) })
+  const { taskId } = createTask(db, workspace, 'proposal', 'propose')
+  const { runId } = startRun(db, workspace, taskId, 'model')
+  const permissions = new Set(['workspace.propose'])
+  const dispatcher = new ToolDispatcher({ db, workspace, taskId, runId, currentPermissions: () => permissions })
+  const gate = proposalCheck(db, taskId, runId, {
+    target: 'out.txt', inputs: [], maxAttempts: 1,
+    check: () => { permissions.clear(); return Promise.resolve({ passed: true }) },
+  })
+  const tool = adaptProposalTool(dispatcher, 'owner', gate)
+  const args = { path: 'out.txt', content: 'candidate' }
+  await assert.rejects(tool.execute('extra', { ...args, actor: 'other' }), /INVALID_TOOL_ARGUMENT/)
+  await assert.rejects(tool.execute('aborted', args, AbortSignal.abort()), /RUN_NOT_ACTIVE/)
+  await assert.rejects(tool.execute('revoked', args), /TOOL_FORBIDDEN/)
+  assert.equal(db.prepare('SELECT count(*) n FROM actions').get()?.n, 0)
+  assert.equal(getEvents(db, workspace, taskId, 0)?.filter(e => e.kind === 'tool.dispatched').length, 1)
 })

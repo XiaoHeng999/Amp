@@ -10,6 +10,16 @@ export interface RunContext {
   currentPermissions: () => ReadonlySet<string>
 }
 
+export function defaultRunPermissions(): ReadonlySet<string> {
+  return new Set(['workspace.read', 'workspace.propose'])
+}
+
+export function dispatcherForRun(db: DatabaseSync, workspace: string, runId: string): ToolDispatcher {
+  const row = db.prepare('SELECT s.task_id FROM runs r JOIN steps s ON s.id=r.step_id WHERE r.id=?').get(runId)
+  if (!row) throw new Error('RUN_NOT_ACTIVE')
+  return new ToolDispatcher({ db, workspace, taskId: String(row.task_id), runId, currentPermissions: defaultRunPermissions })
+}
+
 function isArguments(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }

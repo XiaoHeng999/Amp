@@ -1,0 +1,87 @@
+{
+  "mode": "proposal",
+  "passed": 10,
+  "total": 10,
+  "scores": [
+    {
+      "name": "normal",
+      "expected": "waiting",
+      "actual": "waiting",
+      "records": 1,
+      "unchanged": true,
+      "passed": true
+    },
+    {
+      "name": "missing",
+      "expected": "INVALID_TOOL_ARGUMENT",
+      "actual": "INVALID_TOOL_ARGUMENT",
+      "records": 0,
+      "unchanged": true,
+      "passed": true
+    },
+    {
+      "name": "wrong-type",
+      "expected": "INVALID_TOOL_ARGUMENT",
+      "actual": "INVALID_TOOL_ARGUMENT",
+      "records": 0,
+      "unchanged": true,
+      "passed": true
+    },
+    {
+      "name": "extra",
+      "expected": "INVALID_TOOL_ARGUMENT",
+      "actual": "INVALID_TOOL_ARGUMENT",
+      "records": 0,
+      "unchanged": true,
+      "passed": true
+    },
+    {
+      "name": "inherited",
+      "expected": "INVALID_TOOL_ARGUMENT",
+      "actual": "INVALID_TOOL_ARGUMENT",
+      "records": 0,
+      "unchanged": true,
+      "passed": true
+    },
+    {
+      "name": "aborted",
+      "expected": "RUN_NOT_ACTIVE",
+      "actual": "RUN_NOT_ACTIVE",
+      "records": 0,
+      "unchanged": true,
+      "passed": true
+    },
+    {
+      "name": "cancelled",
+      "expected": "RUN_NOT_ACTIVE",
+      "actual": "RUN_NOT_ACTIVE",
+      "records": 0,
+      "unchanged": true,
+      "passed": true
+    },
+    {
+      "name": "foreign",
+      "expected": "RUN_NOT_ACTIVE",
+      "actual": "RUN_NOT_ACTIVE",
+      "records": 0,
+      "unchanged": true,
+      "passed": true
+    },
+    {
+      "name": "duplicate",
+      "expected": "RUN_NOT_ACTIVE",
+      "actual": "RUN_NOT_ACTIVE",
+      "records": 1,
+      "unchanged": true,
+      "passed": true
+    },
+    {
+      "name": "reopen",
+      "expected": "RUN_NOT_ACTIVE",
+      "actual": "RUN_NOT_ACTIVE",
+      "records": 1,
+      "unchanged": true,
+      "passed": true
+    }
+  ]
+}
