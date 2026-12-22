@@ -94,6 +94,8 @@ await test('17.12e2 patch requires a previous request read and pauses with exact
   assert.equal(run.approvals,0)
   assert.ok(run.blocked>=1)
   assert.ok(run.prompts.every(p=>p.includes('Draft only')))
+  assert.match(run.prompts[0]??'',/read_file with just the authorized target/)
+  assert.match(run.prompts[1]??'',/Reuse the target read.*propose_patch.*Reread if stale/)
 })
 
 await test('17.12e2 revoked proposal permission prevents draft after read',async()=>{

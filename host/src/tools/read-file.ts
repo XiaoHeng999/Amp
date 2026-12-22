@@ -66,7 +66,7 @@ export function registerReadFile(dispatcher: ToolDispatcher, gate?: ReturnType<t
         }
       }
       const text = source?.text ?? readWorkspaceFile(workspace, path).toString('utf8')
-      if (patch && source) rememberPatchBase(dispatcher,path,source.digest)
+      if (patch && source) rememberPatchBase(dispatcher,path,source.digest,true)
       appendTaskEvent(db, taskId, 'tool.read', `Run ${runId} 读取 ${path}`)
       gate?.recordRead(path)
       const content = scope || gate ? JSON.stringify({ path, text, ...(patch ? {digest:source?.digest} : {}), endsWithNewline: text.endsWith('\n') }) : text

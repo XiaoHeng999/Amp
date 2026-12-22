@@ -11,13 +11,13 @@ import {getAction,approveAction} from '../host/dist/src/tools/actions.js'
 import {workspaceTrial} from './workspace-trial.mjs'
 import {scripted,seed} from './trial-fixtures.mjs'
 
-const [mode,out]=process.argv.slice(2)
+const [mode,out,budget]=process.argv.slice(2)
 const live=mode==='--live'
-if(!out || (!live && mode!=='--offline') || (live && !process.env.DEEPSEEK_API_KEY))
-  throw Error('Usage: tool-chain.mjs --offline|--live NEW_FILE')
+if((budget && (budget!=='--desktop-budget'||!live)) || !out || (!live && mode!=='--offline') || (live && !process.env.DEEPSEEK_API_KEY))
+  throw Error('Usage: tool-chain.mjs --offline|--live NEW_FILE [--desktop-budget]')
 writeFileSync(out,'',{flag:'wx'})
 if(!live) process.env.DEEPSEEK_API_KEY='offline'
-const model={provider:'deepseek',model:'deepseek-flash',credentialRef:'DEEPSEEK_API_KEY',maxTurns:6}
+const model={provider:'deepseek',model:'deepseek-flash',credentialRef:'DEEPSEEK_API_KEY',maxTurns:budget?5:6}
 const models=configuredModels(model)
 const maxTokens=512
 process.env.AMP_TASK_MAX_TOKENS=String(maxTokens)

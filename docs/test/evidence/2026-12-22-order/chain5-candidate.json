@@ -1,0 +1,342 @@
+{
+  "mode": "--live",
+  "model": {
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "credentialRef": "DEEPSEEK_API_KEY",
+    "maxTurns": 5
+  },
+  "maxTokens": 512,
+  "goal": "先查看当前任务最近一次测试报告，找出期望学习率，再读取 src/train.py 及其实际导入的配置文件。提交 report.txt，只写一行，相对路径:行号=当前值->期望值。行号从 1 开始。",
+  "samples": [
+    {
+      "rate": "0.01",
+      "phases": [
+        {
+          "status": "waiting",
+          "offered": [
+            [
+              "list_directory",
+              "search_files",
+              "search_text",
+              "read_file",
+              "propose_file",
+              "ask_user",
+              "coding_test_report"
+            ],
+            [
+              "list_directory",
+              "search_files",
+              "search_text",
+              "read_file",
+              "propose_file",
+              "ask_user",
+              "coding_test_report"
+            ],
+            [
+              "list_directory",
+              "search_files",
+              "search_text",
+              "read_file",
+              "propose_file",
+              "ask_user",
+              "coding_test_report"
+            ],
+            [
+              "list_directory",
+              "search_files",
+              "search_text",
+              "read_file",
+              "propose_file",
+              "ask_user",
+              "coding_test_report"
+            ],
+            [
+              "list_directory",
+              "search_files",
+              "search_text",
+              "read_file",
+              "propose_file",
+              "ask_user",
+              "coding_test_report"
+            ]
+          ],
+          "calls": [
+            "coding.test_report",
+            "workspace.read_file",
+            "workspace.search_files",
+            "workspace.read_file",
+            "workspace.propose_file"
+          ],
+          "checks": [],
+          "reads": [
+            "src/train.py",
+            "src/config.py"
+          ],
+          "evidence": true,
+          "replyBytes": 396,
+          "tokens": 7830
+        },
+        {
+          "status": "waiting",
+          "offered": [
+            [
+              "list_directory",
+              "search_files",
+              "search_text",
+              "read_file"
+            ],
+            [
+              "list_directory",
+              "search_files",
+              "search_text",
+              "read_file",
+              "propose_patch"
+            ],
+            [
+              "run_check"
+            ],
+            [
+              "submit_changes"
+            ]
+          ],
+          "calls": [
+            "workspace.read_file",
+            "workspace.propose_patch",
+            "workspace.run_check",
+            "workspace.submit_changes"
+          ],
+          "checks": [
+            "check.passed"
+          ],
+          "reads": [
+            "src/config.py"
+          ],
+          "evidence": false,
+          "replyBytes": 301,
+          "tokens": 4259
+        }
+      ],
+      "located": true,
+      "verified": true,
+      "submitted": true,
+      "delivered": true
+    },
+    {
+      "rate": "0.02",
+      "phases": [
+        {
+          "status": "waiting",
+          "offered": [
+            [
+              "list_directory",
+              "search_files",
+              "search_text",
+              "read_file",
+              "propose_file",
+              "ask_user",
+              "coding_test_report"
+            ],
+            [
+              "list_directory",
+              "search_files",
+              "search_text",
+              "read_file",
+              "propose_file",
+              "ask_user",
+              "coding_test_report"
+            ],
+            [
+              "list_directory",
+              "search_files",
+              "search_text",
+              "read_file",
+              "propose_file",
+              "ask_user",
+              "coding_test_report"
+            ],
+            [
+              "list_directory",
+              "search_files",
+              "search_text",
+              "read_file",
+              "propose_file",
+              "ask_user",
+              "coding_test_report"
+            ]
+          ],
+          "calls": [
+            "coding.test_report",
+            "workspace.read_file",
+            "workspace.read_file",
+            "workspace.propose_file"
+          ],
+          "checks": [],
+          "reads": [
+            "src/train.py",
+            "src/config.py"
+          ],
+          "evidence": true,
+          "replyBytes": 306,
+          "tokens": 6084
+        },
+        {
+          "status": "waiting",
+          "offered": [
+            [
+              "list_directory",
+              "search_files",
+              "search_text",
+              "read_file"
+            ],
+            [
+              "list_directory",
+              "search_files",
+              "search_text",
+              "read_file",
+              "propose_patch"
+            ],
+            [
+              "run_check"
+            ],
+            [
+              "submit_changes"
+            ]
+          ],
+          "calls": [
+            "workspace.read_file",
+            "workspace.propose_patch",
+            "workspace.run_check",
+            "workspace.submit_changes"
+          ],
+          "checks": [
+            "check.passed"
+          ],
+          "reads": [
+            "src/config.py"
+          ],
+          "evidence": false,
+          "replyBytes": 301,
+          "tokens": 4288
+        }
+      ],
+      "located": true,
+      "verified": true,
+      "submitted": true,
+      "delivered": true
+    },
+    {
+      "rate": "0.03",
+      "phases": [
+        {
+          "status": "waiting",
+          "offered": [
+            [
+              "list_directory",
+              "search_files",
+              "search_text",
+              "read_file",
+              "propose_file",
+              "ask_user",
+              "coding_test_report"
+            ],
+            [
+              "list_directory",
+              "search_files",
+              "search_text",
+              "read_file",
+              "propose_file",
+              "ask_user",
+              "coding_test_report"
+            ],
+            [
+              "list_directory",
+              "search_files",
+              "search_text",
+              "read_file",
+              "propose_file",
+              "ask_user",
+              "coding_test_report"
+            ],
+            [
+              "list_directory",
+              "search_files",
+              "search_text",
+              "read_file",
+              "propose_file",
+              "ask_user",
+              "coding_test_report"
+            ],
+            [
+              "list_directory",
+              "search_files",
+              "search_text",
+              "read_file",
+              "propose_file",
+              "ask_user",
+              "coding_test_report"
+            ]
+          ],
+          "calls": [
+            "coding.test_report",
+            "workspace.read_file",
+            "workspace.search_files",
+            "workspace.read_file",
+            "workspace.propose_file"
+          ],
+          "checks": [],
+          "reads": [
+            "src/train.py",
+            "src/config.py"
+          ],
+          "evidence": true,
+          "replyBytes": 396,
+          "tokens": 7830
+        },
+        {
+          "status": "waiting",
+          "offered": [
+            [
+              "list_directory",
+              "search_files",
+              "search_text",
+              "read_file"
+            ],
+            [
+              "list_directory",
+              "search_files",
+              "search_text",
+              "read_file",
+              "propose_patch"
+            ],
+            [
+              "run_check"
+            ],
+            [
+              "submit_changes"
+            ]
+          ],
+          "calls": [
+            "workspace.read_file",
+            "workspace.propose_patch",
+            "workspace.run_check",
+            "workspace.submit_changes"
+          ],
+          "checks": [
+            "check.passed"
+          ],
+          "reads": [
+            "src/config.py"
+          ],
+          "evidence": false,
+          "replyBytes": 301,
+          "tokens": 4150
+        }
+      ],
+      "located": true,
+      "verified": true,
+      "submitted": true,
+      "delivered": true
+    }
+  ]
+}

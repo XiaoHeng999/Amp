@@ -2,12 +2,14 @@ import { readSourceBytes } from '../conversations/project.js'
 import type { ToolDispatcher } from './dispatcher.js'
 
 // Only a successful target read in this dispatcher can supply the baseline.
-const observations = new WeakMap<ToolDispatcher,{path:string;digest:string}>()
+const observations = new WeakMap<ToolDispatcher,{path:string;digest:string;complete:boolean}>()
 
 export function hasPatchBase(dispatcher: ToolDispatcher) { return observations.has(dispatcher) }
 
-export function rememberPatchBase(dispatcher: ToolDispatcher,path: string,digest: string) {
-  observations.set(dispatcher,{path,digest})
+export function hasCompletePatchBase(dispatcher: ToolDispatcher) { return observations.get(dispatcher)?.complete===true }
+
+export function rememberPatchBase(dispatcher: ToolDispatcher,path: string,digest: string,complete=false) {
+  observations.set(dispatcher,{path,digest,complete})
 }
 
 export async function verifyPatchBase(dispatcher: ToolDispatcher,path: string,expected: string,signal?: AbortSignal) {
