@@ -78,3 +78,26 @@ await test('17.12b require an observed digest and recheck exact source bytes, pe
   dispatcher.context.currentPermissions=()=>new Set(['workspace.read'])
   await assert.rejects(late,/TOOL_FORBIDDEN/)
 })
+
+import { replaceUnique } from '../src/tools/patch-edit.js'
+
+await test('17.12c replace the one literal span without changing adjacent bytes',()=>{
+  const input=Buffer.from('\uFEFF批量 = 32\r\nrate = 0.01\r\n尾🌳')
+  const result=replaceUnique(input,'rate = 0.01','rate = 0.001')
+  assert.deepEqual(result,Buffer.from('\uFEFF批量 = 32\r\nrate = 0.001\r\n尾🌳'))
+  assert.deepEqual(input,Buffer.from('\uFEFF批量 = 32\r\nrate = 0.01\r\n尾🌳'))
+  assert.equal(replaceUnique(Buffer.from('a.*\nb\n'),'a.*\n','$&\n').toString(),'$&\nb\n')
+  assert.equal(replaceUnique(Buffer.from('only'),'only','').length,0)
+  assert.equal(replaceUnique(Buffer.alloc(32768,97),'a'.repeat(32768),'b'.repeat(32768)).length,32768)
+})
+
+await test('17.12c ambiguous, invalid and oversized edits fail closed',()=>{
+  const edit=(oldText:string,newText:string)=>replaceUnique(Buffer.from('aaa\nvalue\nvalue\n'),oldText,newText)
+  assert.throws(()=>edit('aa','b'),/PATCH_AMBIGUOUS/)
+  assert.throws(()=>edit('value','b'),/PATCH_AMBIGUOUS/)
+  assert.throws(()=>edit('zzz','b'),/PATCH_NOT_FOUND/)
+  assert.throws(()=>edit('aaa','aaa'),/PATCH_NO_CHANGE/)
+  for (const invalid of ['\0','\ud800']) assert.throws(()=>edit('aaa',invalid),/INVALID_PATCH_TEXT/)
+  assert.throws(()=>edit('','add'),/INVALID_PATCH_TEXT/)
+  assert.throws(()=>edit('aaa','甲'.repeat(11000)),/PATCH_TOO_LARGE/)
+})
