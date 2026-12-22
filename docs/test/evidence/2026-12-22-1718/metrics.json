@@ -1,0 +1,37 @@
+{
+  "engineering": {
+    "base": {
+      "completed": 17,
+      "retries": 6,
+      "unmeasured": 0,
+      "previouslyPassing": 94,
+      "fixed": 196,
+      "broken": 0
+    },
+    "candidate": {
+      "completed": 18,
+      "retries": 6,
+      "unmeasured": 0,
+      "previouslyPassing": 91,
+      "fixed": 230,
+      "broken": 0
+    }
+  },
+  "paired": {
+    "count": 6,
+    "original": {
+      "completed": 5,
+      "unmeasured": 0,
+      "fixed": 189,
+      "broken": 10,
+      "tokens": 7437
+    },
+    "candidate": {
+      "completed": 6,
+      "unmeasured": 0,
+      "fixed": 227,
+      "broken": 0,
+      "tokens": 7511
+    }
+  }
+}

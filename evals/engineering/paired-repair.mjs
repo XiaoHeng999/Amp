@@ -11,16 +11,18 @@ import {startRun} from '../../host/dist/src/tasks/resume-service.js'
 import {runPi} from '../../host/dist/src/pi-runner.js'
 import {configuredModels} from '../../host/dist/src/pi-models.js'
 import {getAction} from '../../host/dist/src/tools/actions.js'
+import {orderHypothesis} from '../../host/dist/src/tasks/order-hypotheses.js'
 import {repairEvidence} from '../../host/dist/src/tasks/repair-evidence.js'
 import {checkFeedback} from '../../host/dist/src/tasks/check-feedback.js'
 import {grade,gradePublic} from './sandbox.mjs'
 
 const [mode,root,out,option]=process.argv.slice(2)
-const order=option==='--order'
+const accumulator=option==='--accumulator'
+const order=option==='--order' || accumulator
 const evidence=option==='--evidence' || order
 const live=mode==='--live'
 if(!out || (option && !evidence) || (!live && mode!=='--offline') || (live && !process.env.DEEPSEEK_API_KEY))
-  throw Error('Usage: paired-repair.mjs --offline|--live BASE_REPORT_DIR NEW_FILE [--evidence|--order]')
+  throw Error('Usage: paired-repair.mjs --offline|--live BASE_REPORT_DIR NEW_FILE [--evidence|--order|--accumulator]')
 if(!live) process.env.DEEPSEEK_API_KEY='offline'
 process.env.AMP_TASK_MAX_TOKENS='2048'
 const file=name=>readFileSync(new URL(name,import.meta.url),'utf8')
@@ -66,7 +68,8 @@ async function trial(c,sources,variant){
       const prior=checkFeedback(diagnostic)
       if(evidence) assert.ok(error.content[0].text.startsWith(prior+' Public checks '))
       else assert.equal(error.content[0].text,prior)
-      const baseline=order ? prior+repairEvidence()({...checks[0],publicTests:c.public},1).hint : prior
+      const sorting=accumulator && orderHypothesis(c.public)
+      const baseline=order ? prior+repairEvidence()({...checks[0],publicTests:c.public},1).hint+(sorting?' '+sorting:'') : prior
       if(order) assert.ok(error.content[0].text.startsWith(baseline))
       const feedback=variant==='original'
         ? evidence ? baseline : 'Validation failed. Preserve working behavior. Infer a general rule from all counterexamples. Check assumptions about order, ties, boundaries and state changes by tracing the examples. Resubmit the complete implementation. Test data: '+JSON.stringify(diagnostic.slice(0,600))
@@ -119,5 +122,5 @@ for(const [n,s] of samples.entries()){
   assert.equal(row.original.control,row.candidate.control)
   rows.push(row)
   console.log(id,index,row.original.passed,row.candidate.passed)
-  writeFileSync(out,JSON.stringify({mode,model,evidence,order,rows},null,2)+'\n')
+  writeFileSync(out,JSON.stringify({mode,model,evidence,order,accumulator,rows},null,2)+'\n')
 }
