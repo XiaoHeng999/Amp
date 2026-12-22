@@ -163,3 +163,36 @@ for (const decision of ['approve','reject','cancel','revoke','refresh','interrup
     assert.deepEqual(calls,[])
   })
 }
+
+import { startHost } from '../src/server.js'
+
+for (const decision of ['approve','reject'] as const) {
+  await test('17.11d2 Pi pauses before any remote write and Host handles '+decision,async t=>{
+    const ctx=await setup(t)
+    const run=await exercise(t,ctx,[['mcp_demo_save','mcp_demo_save'],['propose_file']])
+    const actionId=run.result.mcpActionId
+    assert.ok(actionId)
+    assert.equal(run.result.status,'waiting')
+    assert.equal(run.offered.length,1)
+    assert.deepEqual(ctx.calls,[])
+    assert.equal(ctx.db.prepare('SELECT count(*) n FROM mcp_actions').get()?.n,1)
+    assert.equal(ctx.db.prepare('SELECT count(*) n FROM actions').get()?.n,0)
+    const host=await startHost({dataDir:ctx.workspace,workspaceRoot:ctx.workspace,port:0,token:'local-test',
+      mcp:{catalog:ctx.catalog,grants:()=>ctx.grants}})
+    try {
+      const command=async (verb:string,actor='owner')=>fetch(host.url+'/commands',{method:'POST',
+        headers:{authorization:'Bearer local-test','x-amp-workspace':ctx.workspace,'x-amp-user':actor},
+        body:JSON.stringify({version:1,requestId:verb,command:'mcp.'+verb,actionId,input:{key:'forged'}})})
+      assert.equal((await command('review','other')).status,409)
+      assert.deepEqual(await (await command('review')).json(),{actionId,taskId:ctx.taskId,toolId:'mcp.demo.save',input:{key:'sample'},status:'pending'})
+      ctx.grants.clear()
+      assert.equal((await command('approve')).status,403)
+      assert.deepEqual(ctx.calls,[])
+      ctx.grants.set('mcp.demo.save','write')
+      assert.equal((await command(decision)).status,200)
+      assert.equal((await command('approve')).status,409)
+      assert.deepEqual(ctx.calls,decision==='approve'?['save']:[])
+      assert.equal(ctx.db.prepare('SELECT status FROM tasks WHERE id=?').get(ctx.taskId)?.status,decision==='approve'?'completed':'failed')
+    } finally { await host.close() }
+  })
+}

@@ -1,3 +1,5 @@
+import { approveMcpAction, rejectMcpAction, reviewMcpAction } from '../adapters/mcp.js'
+import { mcpAccess } from '../adapters/mcp-access.js'
 import {assertBranchCommand} from '../conversations/branches.js'
 import {startDependents} from '../conversations/schedule.js'
 import { modelQuestion,resumeModel } from '../tasks/answer-model.js'
@@ -52,6 +54,25 @@ export async function handleCommand(db: DatabaseSync, request: IncomingMessage, 
       send(response, 200, run)
     } else if (input.command === 'task.cancel' && 'taskId' in input && typeof input.taskId === 'string') {
       send(response, 200, cancelTask(db, workspace, input.taskId))
+    } else if ((input.command === 'mcp.review' || input.command === 'mcp.approve' || input.command === 'mcp.reject')
+      && 'actionId' in input && typeof input.actionId === 'string') {
+      if (!workspaceAllowed(workspace,workspaceRoot)) throw new Error('WORKSPACE_NOT_ALLOWED')
+      const actor=taskHeader(request,'x-amp-user')
+      if (!actor) { send(response,400,{code:'INVALID_ACTOR'}); return true }
+      const row=reviewMcpAction(db,workspace,input.actionId,actor)
+      if (input.command==='mcp.reject') rejectMcpAction(db,workspace,row.actionId,actor)
+      if (input.command==='mcp.approve') {
+        const access=mcpAccess(db,workspace,row.taskId)
+        if (!access) throw new Error('TOOL_FORBIDDEN')
+        try {
+          await approveMcpAction(db,access.catalog,workspace,row.actionId,actor,()=>access.permissions(row.toolId))
+        } catch (error) {
+          if (reviewMcpAction(db,workspace,row.actionId,actor).status==='verify') throw new Error('WRITE_REQUIRES_VERIFICATION')
+          throw error
+        }
+      }
+      const {actionId,taskId,toolId,input:args,status}=reviewMcpAction(db,workspace,row.actionId,actor)
+      send(response,200,{actionId,taskId,toolId,input:args,status})
     } else if ((input.command === 'action.approve' || input.command === 'action.reject') && 'actionId' in input && typeof input.actionId === 'string') {
       if (!workspaceAllowed(workspace, workspaceRoot)) { send(response, 403, { code: 'WORKSPACE_NOT_ALLOWED' }); return true }
       const actor = taskHeader(request, 'x-amp-user')
@@ -70,14 +91,14 @@ export async function handleCommand(db: DatabaseSync, request: IncomingMessage, 
   } catch (error) {
     if (!(error instanceof Error)) throw error
     const code = error instanceof TaskConflictError ? error.code : error.message
-    if (['REQUEST_CONFLICT', 'QUESTION_NOT_OPEN', 'TASK_NOT_READY', 'TASK_NOT_ACTIVE',
+    if (['MCP_ACTION_NOT_PENDING','MCP_SCHEMA_CHANGED','INVALID_TOOL_ARGUMENT','TOOL_NOT_FOUND','REQUEST_CONFLICT', 'QUESTION_NOT_OPEN', 'TASK_NOT_READY', 'TASK_NOT_ACTIVE',
       'WRITE_REQUIRES_VERIFICATION', 'ACTION_NOT_READY', 'HEAD_CHANGED', 'ACTION_NOT_PENDING', 'FORBIDDEN_APPROVER', 'TARGET_BUSY', 'ACTION_CONFLICT'].includes(code)) {
       send(response, 409, { code })
     } else if (code === 'INVALID_TASK_PACKAGES') {
       send(response, 400, { code })
-    } else if (code === 'ACTION_NOT_FOUND' || code === 'TASK_NOT_FOUND') {
+    } else if (code === 'MCP_ACTION_NOT_FOUND' || code === 'ACTION_NOT_FOUND' || code === 'TASK_NOT_FOUND') {
       send(response, 404, { code })
-    } else if (code === 'TEST_FAULTS_DISABLED' || code === 'WORKSPACE_NOT_ALLOWED') {
+    } else if (code === 'TOOL_FORBIDDEN' || code === 'TEST_FAULTS_DISABLED' || code === 'WORKSPACE_NOT_ALLOWED') {
       send(response, 403, { code })
     } else throw error
   }
