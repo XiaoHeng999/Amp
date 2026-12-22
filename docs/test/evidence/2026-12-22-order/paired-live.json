@@ -1,0 +1,187 @@
+{
+  "mode": "--live",
+  "model": {
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "credentialRef": "DEEPSEEK_API_KEY",
+    "maxTurns": 3
+  },
+  "evidence": true,
+  "order": true,
+  "rows": [
+    {
+      "id": "queue",
+      "index": 1,
+      "source": "279ac32d93447811199901034b8e1b294d1e81462e0d515b283525d25e16dee0",
+      "original": {
+        "control": "82f73d319d58385861eed00f495c1b726427827d9c317386348720fead9fa595",
+        "feedbackBytes": 1177,
+        "passed": false,
+        "changes": {
+          "fixed": 32,
+          "broken": 2
+        },
+        "matched": 45,
+        "tokens": 1279,
+        "status": "CHECK_ATTEMPTS_EXHAUSTED"
+      },
+      "candidate": {
+        "control": "82f73d319d58385861eed00f495c1b726427827d9c317386348720fead9fa595",
+        "feedbackBytes": 1371,
+        "passed": true,
+        "changes": {
+          "fixed": 39,
+          "broken": 0
+        },
+        "matched": 54,
+        "tokens": 1309,
+        "status": "waiting"
+      }
+    },
+    {
+      "id": "ledger",
+      "index": 1,
+      "source": "4999142b125ce99ba3ae29826405ccf6e4fa403200119aaacb58d1cb285b43a2",
+      "candidate": {
+        "control": "d10c87d30ae139df80152f0cca65335107411dfc0125a18ef5adfb43000e1999",
+        "feedbackBytes": 972,
+        "passed": true,
+        "changes": {
+          "fixed": 40,
+          "broken": 0
+        },
+        "matched": 53,
+        "tokens": 1215,
+        "status": "waiting"
+      },
+      "original": {
+        "control": "d10c87d30ae139df80152f0cca65335107411dfc0125a18ef5adfb43000e1999",
+        "feedbackBytes": 972,
+        "passed": true,
+        "changes": {
+          "fixed": 40,
+          "broken": 0
+        },
+        "matched": 53,
+        "tokens": 1197,
+        "status": "waiting"
+      }
+    },
+    {
+      "id": "queue",
+      "index": 2,
+      "source": "84b2f92e77b9ad9698d022b44fdb305dce0a6f1ffcc592c1007f314bf1eee4bc",
+      "original": {
+        "control": "8e39e2ad4c5a4597648864630093a48133f91321b666d94d0c7995c321937a25",
+        "feedbackBytes": 1179,
+        "passed": false,
+        "changes": {
+          "fixed": 22,
+          "broken": 2
+        },
+        "matched": 40,
+        "tokens": 1313,
+        "status": "CHECK_ATTEMPTS_EXHAUSTED"
+      },
+      "candidate": {
+        "control": "8e39e2ad4c5a4597648864630093a48133f91321b666d94d0c7995c321937a25",
+        "feedbackBytes": 1373,
+        "passed": true,
+        "changes": {
+          "fixed": 34,
+          "broken": 0
+        },
+        "matched": 54,
+        "tokens": 1339,
+        "status": "waiting"
+      }
+    },
+    {
+      "id": "ledger",
+      "index": 2,
+      "source": "97a5096d9e9c201782aacbeca184b3ba37f1b7cb3d8e04ee0640d9cd244725d6",
+      "candidate": {
+        "control": "8f4a2859d3e3900fd15ffa43d969caf1624d84ce0379faef9a72a8e4829802a7",
+        "feedbackBytes": 972,
+        "passed": true,
+        "changes": {
+          "fixed": 40,
+          "broken": 0
+        },
+        "matched": 53,
+        "tokens": 1131,
+        "status": "waiting"
+      },
+      "original": {
+        "control": "8f4a2859d3e3900fd15ffa43d969caf1624d84ce0379faef9a72a8e4829802a7",
+        "feedbackBytes": 972,
+        "passed": true,
+        "changes": {
+          "fixed": 40,
+          "broken": 0
+        },
+        "matched": 53,
+        "tokens": 1131,
+        "status": "waiting"
+      }
+    },
+    {
+      "id": "queue",
+      "index": 3,
+      "source": "5372bd44efc800b64dc9033a6475894bf75d3f909e6738a4038f4c26752e85ad",
+      "original": {
+        "control": "b5a3ce049a6e385294132f39c54f8235069dd519a1b58b585dd78bbed4ae3a02",
+        "feedbackBytes": 1179,
+        "passed": true,
+        "changes": {
+          "fixed": 34,
+          "broken": 0
+        },
+        "matched": 54,
+        "tokens": 1379,
+        "status": "waiting"
+      },
+      "candidate": {
+        "control": "b5a3ce049a6e385294132f39c54f8235069dd519a1b58b585dd78bbed4ae3a02",
+        "feedbackBytes": 1373,
+        "passed": false,
+        "changes": {
+          "fixed": 0,
+          "broken": 0
+        },
+        "matched": 20,
+        "tokens": 1333,
+        "status": "CHECK_ATTEMPTS_EXHAUSTED"
+      }
+    },
+    {
+      "id": "ledger",
+      "index": 3,
+      "source": "3ae62a3ed0535df63c5f31a7523f3a12cd0b549381138e0b2f01e72ca524c9e4",
+      "candidate": {
+        "control": "a2167016bbd5d1cc60ff29c1991019192189b1c92f081939607b03651ba25d22",
+        "feedbackBytes": 972,
+        "passed": true,
+        "changes": {
+          "fixed": 40,
+          "broken": 0
+        },
+        "matched": 53,
+        "tokens": 1200,
+        "status": "waiting"
+      },
+      "original": {
+        "control": "a2167016bbd5d1cc60ff29c1991019192189b1c92f081939607b03651ba25d22",
+        "feedbackBytes": 972,
+        "passed": true,
+        "changes": {
+          "fixed": 40,
+          "broken": 0
+        },
+        "matched": 53,
+        "tokens": 1216,
+        "status": "waiting"
+      }
+    }
+  ]
+}
