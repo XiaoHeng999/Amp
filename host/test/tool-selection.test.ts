@@ -118,3 +118,26 @@ await test('17.13b revoked read permission denies a declared preview',async()=>{
   assert.equal(run.blocked,1)
   assert.equal(run.result.status,'failed')
 })
+
+await test('17.15c only a later request can submit the candidate once',async()=>{
+  const run=await exercise([['read_file'],['propose_patch','submit_changes'],['submit_changes','submit_changes']],new Set(defaultRunPermissions()),false,undefined,'submit')
+  assert.deepEqual(run.offered,[['read_file'],['read_file','propose_patch'],['submit_changes']])
+  assert.ok(run.blocked>=1)
+  assert.equal(run.approvals,1)
+  assert.ok(run.result.actionId)
+  assert.equal(run.result.candidate,undefined)
+})
+await test('17.15c revoked submission permission blocks a declared call',async()=>{
+  const permissions=new Set(defaultRunPermissions())
+  const run=await exercise([['read_file'],['propose_patch'],['submit_changes']],permissions,false,i=>{
+    if(i===2) permissions.delete('workspace.submit')
+  },'submit')
+  assert.equal(run.approvals,0)
+  assert.equal(run.blocked,1)
+})
+await test('17.15c budget exhaustion leaves a ready draft for manual submission',async()=>{
+  const run=await exercise([['read_file'],['propose_patch']],new Set(defaultRunPermissions()),false,undefined,'submit')
+  assert.equal(run.result.reason,'SUBMISSION_TURN_LIMIT')
+  assert.equal(run.result.candidate?.version,1)
+  assert.equal(run.approvals,0)
+})

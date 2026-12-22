@@ -4,6 +4,7 @@ export const nativeTools = {
   search_files: { id: 'workspace.search_files', permission: 'workspace.read' },
   list_directory: { id: 'workspace.list_directory', permission: 'workspace.read' },
   read_file: { id: 'workspace.read_file', permission: 'workspace.read' },
+  submit_changes: { id: 'workspace.submit_changes', permission: 'workspace.submit' },
   run_check: { id: 'workspace.run_check', permission: 'workspace.check' },
   preview_diff: { id: 'workspace.preview_diff', permission: 'workspace.read' },
   propose_patch: { id: 'workspace.propose_patch', permission: 'workspace.propose' },

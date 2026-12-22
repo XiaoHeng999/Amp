@@ -1,3 +1,4 @@
+import { registerSubmit } from './tools/patch-submit.js'
 import { registerPatchCheck } from './tools/patch-check-tool.js'
 import { reportTool } from './tools/selection.js'
 import { codingTools } from './domains/coding/coding-tools.js'
@@ -13,7 +14,7 @@ import { registerPatch } from './tools/patch-tool.js'
 import { registerProposal } from './tools/propose-file.js'
 import { registerQuestion } from './tools/ask-user.js'
 
-function waitingTool(name: string, label: string, tool: ReturnType<typeof registerPatchCheck> | ReturnType<typeof registerPatch> | ReturnType<typeof registerProposal> | ReturnType<typeof registerQuestion>): AgentTool {
+function waitingTool(name: string, label: string, tool: ReturnType<typeof registerSubmit> | ReturnType<typeof registerPatchCheck> | ReturnType<typeof registerPatch> | ReturnType<typeof registerProposal> | ReturnType<typeof registerQuestion>): AgentTool {
   return {
     name, label, description: tool.description, parameters: tool.parameters,
     async execute(callId, params, signal) {
@@ -26,6 +27,10 @@ function waitingTool(name: string, label: string, tool: ReturnType<typeof regist
 
 export function adaptPreviewTool(dispatcher:ToolDispatcher) {
   return readTool('preview_diff','Preview draft changes',registerPreview(dispatcher))
+}
+
+export function adaptSubmitTool(dispatcher:ToolDispatcher,approver:string) {
+  return waitingTool('submit_changes','Submit for approval',registerSubmit(dispatcher,approver))
 }
 
 export function adaptCheckTool(dispatcher:ToolDispatcher) {

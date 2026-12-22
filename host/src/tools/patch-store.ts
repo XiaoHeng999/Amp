@@ -31,7 +31,7 @@ export function patchBytes(owner: Owner,candidateId: string) {
 }
 
 // The caller supplies the head observed before asynchronous source validation.
-export function storePatch(ctx: RunContext,path: string,original: Buffer,proposed: Buffer,expectedId: string|null,checked=false) {
+export function storePatch(ctx: RunContext,path: string,original: Buffer,proposed: Buffer,expectedId: string|null,continueRun=false) {
   const {db,workspace,taskId,runId}=ctx
   db.exec('BEGIN IMMEDIATE')
   try {
@@ -51,7 +51,7 @@ export function storePatch(ctx: RunContext,path: string,original: Buffer,propose
       (id,task_id,run_id,target,version,original_id,proposed_id,base_digest,digest,status)
       VALUES (?,?,?,?,?,?,?,?,?,'draft')`).run(candidate.candidateId,taskId,runId,path,candidate.version,
         saveBytes(db,original).id,saveBytes(db,proposed).id,baseDigest,nextDigest)
-    if (!checked) pausePatch(ctx,candidate.candidateId)
+    if (!continueRun) pausePatch(ctx,candidate.candidateId)
     appendTaskEvent(db,taskId,'patch.drafted',JSON.stringify(candidate))
     db.exec('COMMIT')
     return candidate

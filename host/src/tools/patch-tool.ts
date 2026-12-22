@@ -44,10 +44,12 @@ export function registerPatch(dispatcher: ToolDispatcher) {
       const original=await verifyPatchBase(dispatcher,path,base_digest,signal)
       if(checkTarget(path)!==checkId) throw new Error('OUTSIDE_PLAN')
       const proposed=replaceUnique(original,old_text,new_text)
+      const auto=workScope(ctx.db,ctx.taskId)?.submitForApproval
+      const proceed=!!(checkId || auto)
       try {
-        const candidate=storePatch(ctx,path,original,proposed,head?.candidateId??null,!!checkId)
-        const content=checkId ? {check_id:checkId,candidate_version:candidate.version} : candidate
-        return {content:JSON.stringify(content),details:candidate,terminate:!checkId}
+        const candidate=storePatch(ctx,path,original,proposed,head?.candidateId??null,proceed)
+        const content=checkId ? {check_id:checkId,candidate_version:candidate.version} : auto?{candidate_version:candidate.version}:candidate
+        return {content:JSON.stringify(content),details:candidate,terminate:!proceed}
       } catch(error) {
         if(checkId && head?.runId===ctx.runId && error instanceof Error && error.message==='DUPLICATE_CANDIDATE')
           stopCheck(dispatcher,'REPEATED_FAILED_PROPOSAL')

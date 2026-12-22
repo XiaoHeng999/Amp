@@ -30,12 +30,12 @@ export function registerPatchCheck(dispatcher:ToolDispatcher) {
       if(checkStop(dispatcher)) throw new Error(checkStop(dispatcher))
       if(currentCheck(ctx)) throw new Error('ALREADY_CHECKED')
       try {
-        const receipt=checkDraft(ctx,draft,signal)
+        const receipt=checkDraft(ctx,draft,signal,scope.submitForApproval)
         const exhausted=!receipt.passed && receipt.attempt>=trainingRate.maxAttempts
         if(exhausted) stopped.set(dispatcher,'CHECK_ATTEMPTS_EXHAUSTED')
         const {passed,diagnostic,attempt}=receipt
-        return Promise.resolve({content:JSON.stringify({passed,diagnostic,attempt,remaining:trainingRate.maxAttempts-attempt}),
-          details:receipt,terminate:passed || exhausted})
+        return Promise.resolve({content:JSON.stringify({...(scope.submitForApproval?{candidate_version:draft.version}:{}),passed,diagnostic,attempt,remaining:trainingRate.maxAttempts-attempt}),
+          details:receipt,terminate:(passed && !scope.submitForApproval) || exhausted})
       } catch(error) {
         if(error instanceof Error && ['CHECK_UNAVAILABLE','INVALID_PATCH_SNAPSHOT','REPEATED_FAILED_PROPOSAL','CHECK_ATTEMPTS_EXHAUSTED'].includes(error.message)) {
           stopCheck(dispatcher,error.message)

@@ -24,7 +24,7 @@ export function currentCheck(owner:Owner) {
 }
 
 // A pure, bounded checker runs in the same transaction as its immutable receipt.
-export function checkDraft(ctx:RunContext,expected:Draft,signal?:AbortSignal) {
+export function checkDraft(ctx:RunContext,expected:Draft,signal?:AbortSignal,continueRun=false) {
   const {db,taskId,runId}=ctx
   db.exec('BEGIN IMMEDIATE')
   try {
@@ -49,7 +49,7 @@ export function checkDraft(ctx:RunContext,expected:Draft,signal?:AbortSignal) {
     db.prepare(`INSERT INTO patch_checks(candidate_id,run_id,candidate_version,base_digest,digest,check_id,
       check_version,attempt,passed,diagnostic) VALUES(?,?,?,?,?,?,?,?,?,?)`).run(draft.candidateId,runId,draft.version,
       draft.baseDigest,draft.digest,trainingRate.id,trainingRate.version,attempt,Number(result.passed),result.diagnostic)
-    if(result.passed) pausePatch(ctx,draft.candidateId)
+    if(result.passed && !continueRun) pausePatch(ctx,draft.candidateId)
     const receipt=currentCheck(ctx)
     if(!receipt) throw new Error('STALE_CANDIDATE')
     appendTaskEvent(db,taskId,result.passed?'check.passed':'check.failed',JSON.stringify(receipt))
