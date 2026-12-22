@@ -1,3 +1,4 @@
+import { nativeTools } from './selection.js'
 import { canReadPlanFile, workScope } from '../conversations/plans.js'
 import type { ToolDispatcher } from './dispatcher.js'
 import { verifyPatchBase } from './patch-base.js'
@@ -11,7 +12,7 @@ export function registerPatch(dispatcher: ToolDispatcher) {
     if (!scope?.patchDraft || scope.blocked || scope.target!==path || !canReadPlanFile(scope,path)) throw new Error('OUTSIDE_PLAN')
   }
   return dispatcher.register({
-    id:'workspace.propose_patch',permission:'workspace.propose',environment:'local',
+    ...nativeTools.propose_patch,environment:'local',
     description:'Draft one literal replacement in the target. Use the digest from read_file and a unique exact old_text. No write or approval.',
     parameters:{
       type:'object',required:['path','base_digest','old_text','new_text'],additionalProperties:false,

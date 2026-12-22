@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { codingTools } from '../src/domains/coding/coding-tools.js'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -13,7 +14,7 @@ import { writeConversation } from '../src/conversations/commands.js'
 import { getConversation } from '../src/conversations/store.js'
 import { workItems } from '../src/conversations/work.js'
 
-function plannedTask(db: ReturnType<typeof openDatabase>, dir: string, explore: boolean) {
+function plannedTask(db: ReturnType<typeof openDatabase>, dir: string, explore: boolean, patchDraft: boolean) {
   if (explore) mkdirSync(join(dir, 'src'))
   const created = writeConversation(db, dir, { version: 1, command: 'conversation.create', requestId: 'create', title: 'B3' })
   if (created.kind !== 'created') throw new Error('CREATE_FAILED')
@@ -24,7 +25,7 @@ function plannedTask(db: ReturnType<typeof openDatabase>, dir: string, explore: 
       revision, expectedHead: headMessageId, parts: [{ kind: 'text' as const, text: 'produce answer' }] }
   }
   const plan = writeConversation(db, dir, { ...submit('save'), intent: 'plan', sources: ['in.txt'],
-    steps: [{ goal: 'produce answer', target: 'out.txt', after: 0, ...(explore ? {readRoots:['src']} : {}) }] })
+    steps: [{ goal: 'produce answer', target: patchDraft?'in.txt':'out.txt', ...(patchDraft?{patchDraft}:{}), after: 0, ...(explore ? {readRoots:['src']} : {}) }] })
   if (plan.kind !== 'accepted') throw new Error('PLAN_FAILED')
   writeConversation(db, dir, { ...submit('launch'), intent: 'execute', launch: { planId: plan.accepted.turnId, positions: [1] } })
   const task = workItems(db, dir, conversationId)[0]
@@ -32,15 +33,15 @@ function plannedTask(db: ReturnType<typeof openDatabase>, dir: string, explore: 
   return task
 }
 
-type Call = 'coding_test_report' | 'read_file' | 'propose_file' | 'ask_user'
-export async function exercise(batches: Call[][], permissions: Set<string>, checked = false, change: (turn: number) => void = () => undefined, planned: boolean | 'explore' = false, coding = false) {
+type Call = 'propose_patch' | 'coding_test_report' | 'read_file' | 'propose_file' | 'ask_user'
+export async function exercise(batches: Call[][], permissions: Set<string>, checked = false, change: (turn: number) => void = () => undefined, planned: boolean | 'patch' | 'explore' = false, coding = false) {
   const dir = mkdtempSync(join(tmpdir(), 'amp-selection-'))
   const db = openDatabase(dir)
   const previous = process.env.OPENAI_API_KEY
   process.env.OPENAI_API_KEY = 'test-key'
   try {
     writeFileSync(join(dir, 'in.txt'), 'source')
-    const { taskId } = planned ? plannedTask(db, dir, planned === 'explore') : createTask(db, dir, 'selection', 'produce answer')
+    const { taskId } = planned ? plannedTask(db, dir, planned === 'explore', planned === 'patch') : createTask(db, dir, 'selection', 'produce answer')
     if (coding) codingTools(db,dir,taskId,()=>permissions).enable()
     const { runId } = startRun(db, dir, taskId, 'model')
     const declarationBytes: number[] = []
@@ -57,7 +58,8 @@ export async function exercise(batches: Call[][], permissions: Set<string>, chec
       change(index)
       const content = (batches[index] ?? []).map((name, i) => ({
         type: 'toolCall' as const, name, id: index + '-' + i,
-        arguments: name === 'coding_test_report' ? {} : name === 'ask_user' ? { question: 'What name?' } : name === 'read_file' ? { path: 'in.txt' } : { path: 'out.txt', content: 'answer' },
+        arguments: name === 'propose_patch' ? {path:'in.txt',base_digest:createHash('sha256').update('source').digest('hex'),old_text:'source',new_text:'updated'}
+          : name === 'coding_test_report' ? {} : name === 'ask_user' ? { question: 'What name?' } : name === 'read_file' ? { path: 'in.txt' } : { path: 'out.txt', content: 'answer' },
       }))
       const usage = { input: 1, output: 1, cacheRead: 0, cacheWrite: 0, totalTokens: 2,
         cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 } }

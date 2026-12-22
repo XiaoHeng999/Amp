@@ -4,6 +4,8 @@ import type { ToolDispatcher } from './dispatcher.js'
 // Only a successful target read in this dispatcher can supply the baseline.
 const observations = new WeakMap<ToolDispatcher,{path:string;digest:string}>()
 
+export function hasPatchBase(dispatcher: ToolDispatcher) { return observations.has(dispatcher) }
+
 export function rememberPatchBase(dispatcher: ToolDispatcher,path: string,digest: string) {
   observations.set(dispatcher,{path,digest})
 }

@@ -85,3 +85,21 @@ await test('17.09c only directory exploration suggests line ranges at the model 
     }
   }
 })
+
+await test('17.12e2 patch requires a previous request read and pauses with exactly one draft',async()=>{
+  const run=await exercise([['read_file','propose_patch'],['propose_patch','propose_patch']],new Set(defaultRunPermissions()),false,undefined,'patch')
+  assert.deepEqual(run.offered,[['read_file'],['read_file','propose_patch']])
+  assert.equal(run.result.candidate?.version,1)
+  assert.equal(run.result.status,'waiting')
+  assert.equal(run.approvals,0)
+  assert.ok(run.blocked>=1)
+  assert.ok(run.prompts.every(p=>p.includes('Draft only')))
+})
+
+await test('17.12e2 revoked proposal permission prevents draft after read',async()=>{
+  const permissions=new Set(defaultRunPermissions())
+  const run=await exercise([['read_file'],['propose_patch']],permissions,false,i=>{if(i===1) permissions.delete('workspace.propose')},'patch')
+  assert.equal(run.result.candidate,undefined)
+  assert.equal(run.approvals,0)
+  assert.equal(run.result.status,'failed')
+})

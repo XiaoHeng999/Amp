@@ -7,10 +7,11 @@ import { defaultRunPermissions, dispatcherForRun, ToolDispatcher } from './tools
 import { registerTextSearch } from './tools/text-search.js'
 import { registerDirectory } from './tools/directory.js'
 import { registerReadFile } from './tools/read-file.js'
+import { registerPatch } from './tools/patch-tool.js'
 import { registerProposal } from './tools/propose-file.js'
 import { registerQuestion } from './tools/ask-user.js'
 
-function waitingTool(name: string, label: string, tool: ReturnType<typeof registerProposal> | ReturnType<typeof registerQuestion>): AgentTool {
+function waitingTool(name: string, label: string, tool: ReturnType<typeof registerPatch> | ReturnType<typeof registerProposal> | ReturnType<typeof registerQuestion>): AgentTool {
   return {
     name, label, description: tool.description, parameters: tool.parameters,
     async execute(callId, params, signal) {
@@ -19,6 +20,10 @@ function waitingTool(name: string, label: string, tool: ReturnType<typeof regist
     },
     replay: 'never', executionMode: 'sequential',
   }
+}
+
+export function adaptPatchTool(dispatcher: ToolDispatcher): AgentTool {
+  return waitingTool('propose_patch','Draft patch',registerPatch(dispatcher))
 }
 
 export function piProposeTool(db: DatabaseSync, workspace: string, runId: string, approver: string, gate?:ReturnType<typeof proposalCheck>): AgentTool {
