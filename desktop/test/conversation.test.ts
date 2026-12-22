@@ -26,9 +26,10 @@ test('15.A02 sandbox preload rejects malformed messages and isolates unknown blo
     await assert.rejects(read(),/Invalid conversation/)
   }
   response={...snapshot,turns:[{id:'turn',status:'done',intent:'plan',sources:[],plan:{version:1,
-    steps:[{goal:'draft',target:'src/config.py',after:0,patchDraft:true,checkId:'training-rate'}]}}]}
+    steps:[{goal:'draft',target:'src/config.py',after:0,patchDraft:true,submitForApproval:true,checkId:'training-rate'}]}}]}
   const plan=await read()
   assert.ok(plan.kind==='snapshot' && plan.turns[0]?.plan?.steps[0]?.checkId==='training-rate')
+  assert.equal(plan.turns[0]?.plan?.steps[0]?.submitForApproval,true)
   const draft={candidateId:'candidate',version:1,digest:'a'.repeat(64),check:{version:1,attempt:2}}
   const item={taskId:'task',branchId:'branch',title:'a.txt',status:'waiting',blocked:false,position:1,
     messageId:'m',turnId:'t',planId:'p',reads:1,calls:1,elapsedMs:0,draft}

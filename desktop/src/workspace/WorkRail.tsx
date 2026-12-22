@@ -124,6 +124,10 @@ function Run({item,workspace,refresh,available,reply,guides}:{guides:Map<string,
       {item.draft.check && <p>学习率检查通过 · 规则 v{item.draft.check.version} · 第 {item.draft.check.attempt} 次检查</p>}
       {item.draft.check===null && <p>此草稿缺少当前规则的有效检查记录。</p>}
       <DraftPreview key={item.branchId+item.draft.candidateId} workspace={workspace} taskId={taskId} branchId={item.branchId} draft={item.draft}/>
+      <button disabled={busy || !session.verified || task?.status!=='waiting' || item.draft.check===null}
+        onClick={()=>item.draft && act('task.submitPatch',{taskId,candidateId:item.draft.candidateId,draftVersion:String(item.draft.version)})}>
+        将此版本提交审批
+      </button>
       <p>任务已暂停，未发起审批，原文件未改动。取消任务会撤销草稿。</p>
     </section>}
     <small>读取 {item.reads} 次 · 模型请求 {item.calls} 次 · {(item.elapsedMs/1000).toFixed(1)} 秒</small>

@@ -55,7 +55,7 @@ ipcMain.handle('amp:get-questions', async (_event, workspace: string, taskId: st
 ipcMain.handle('amp:get-action', async (_event, workspace: string, actionId: string) => getRemoteAction(hostUrl(), workspaces.id(workspace), hostToken, actionId))
 ipcMain.handle('amp:get-action-preview', async (_event, workspace: string, actionId: string) => getRemoteActionPreview(hostUrl(), workspaces.id(workspace), hostToken, actionId))
 ipcMain.handle('amp:send-command', async (_event, workspace: unknown, command: unknown, fields: unknown) => {
-  if (typeof workspace !== 'string' || !workspace || typeof command !== 'string' || !['task.start', 'task.cancel', 'task.reply', 'action.approve', 'action.reject'].includes(command) || typeof fields !== 'object' || fields === null || Array.isArray(fields) || !Object.values(fields).every(value => typeof value === 'string')) throw new Error('Invalid command')
+  if (typeof workspace !== 'string' || !workspace || typeof command !== 'string' || !['task.start', 'task.submitPatch', 'task.cancel', 'task.reply', 'action.approve', 'action.reject'].includes(command) || typeof fields !== 'object' || fields === null || Array.isArray(fields) || !Object.values(fields).every(value => typeof value === 'string')) throw new Error('Invalid command')
   return sendRemoteCommand(hostUrl(), workspaces.id(workspace), hostToken, command, fields as Record<string, string>)
 })
 ipcMain.handle('amp:list-artifacts', async (_event, workspace: string, taskId: string) => listRemoteArtifacts(hostUrl(), workspaces.id(workspace), hostToken, taskId))

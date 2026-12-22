@@ -101,7 +101,8 @@ function turn(value: unknown): Turn {
           !roots.every((path: unknown): path is string => typeof path === 'string' && path.length > 0))) return invalid()
         if(s.patchDraft!==undefined && typeof s.patchDraft!=='boolean') return invalid()
         if(s.checkId!==undefined && (s.checkId!=='training-rate' || !s.patchDraft || s.target!=='src/config.py')) return invalid()
-        return {...(s.checkId?{checkId:'training-rate' as const}:{}),...(s.patchDraft?{patchDraft:true}:{}),goal:s.goal,target:s.target,after:sequence(s.after),...(roots?.length ? {readRoots:roots} : {})}
+        if(s.submitForApproval!==undefined && (typeof s.submitForApproval!=='boolean' || (s.submitForApproval && !s.patchDraft))) return invalid()
+        return {...(s.submitForApproval?{submitForApproval:true}:{}),...(s.checkId?{checkId:'training-rate' as const}:{}),...(s.patchDraft?{patchDraft:true}:{}),goal:s.goal,target:s.target,after:sequence(s.after),...(roots?.length ? {readRoots:roots} : {})}
       })
       return {...base,sources,plan:{steps,version:sequence(value.plan.version)}}
     }

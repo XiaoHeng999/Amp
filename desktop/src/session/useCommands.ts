@@ -1,9 +1,10 @@
 import { useRef, useState } from 'react'
 import type { Session } from './useSession'
 
-type Command = 'task.start' | 'task.cancel' | 'task.reply' | 'action.approve' | 'action.reject'
+type Command = 'task.submitPatch' | 'task.start' | 'task.cancel' | 'task.reply' | 'action.approve' | 'action.reject'
 interface Operation { name: Command; version: number; phase: 'sending' | 'checking' | 'unknown' }
 const progress = {
+  'task.submitPatch': '正在提交草稿审批',
   'task.start': '正在启动任务', 'task.cancel': '正在取消任务', 'task.reply': '正在提交回复',
   'action.approve': '正在写入已批准的内容', 'action.reject': '正在拒绝提案',
 }

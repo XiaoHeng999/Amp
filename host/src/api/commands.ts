@@ -7,7 +7,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { DatabaseSync } from 'node:sqlite'
 import { createTask, getTask, TaskConflictError } from '../tasks/task-service.js'
 import { cancelTask, finishRun, replyToQuestion } from '../tasks/resume-service.js'
-import { approveAction, rejectAction } from '../tools/actions.js'
+import { approveAction, rejectAction, submitPatch } from '../tools/actions.js'
 import { armWriteFault, consumeWriteFault } from '../tools/faults.js'
 import type { ModelConfig } from '../config.js'
 import { send, taskHeader, actionPayload, workspaceAllowed } from './http.js'
@@ -31,6 +31,20 @@ export async function handleCommand(db: DatabaseSync, request: IncomingMessage, 
   if (typeof input !== 'object' || input === null || !('version' in input) || input.version !== 1) { send(response, 400, { code: 'UNSUPPORTED_VERSION' }); return true }
   if (!('command' in input) || !('requestId' in input) || typeof input.requestId !== 'string' || !input.requestId.trim() || input.requestId.length > 200) { send(response, 400, { code: 'INVALID_REQUEST' }); return true }
   try {
+    if(input.command==='task.submitPatch') {
+      if(!workspaceAllowed(workspace,workspaceRoot)) throw new Error('WORKSPACE_NOT_ALLOWED')
+      const approver=taskHeader(request,'x-amp-user')
+      if(!approver || !('taskId' in input) || typeof input.taskId!=='string' || !('branchId' in input) ||
+        !('candidateId' in input) || typeof input.candidateId!=='string' || !('draftVersion' in input) ||
+        typeof input.draftVersion!=='string' || !/^[1-9]\d{0,14}$/.test(input.draftVersion)) {
+        send(response,400,{code:'INVALID_REQUEST'})
+        return true
+      }
+      assertBranchCommand(db,workspace,{taskId:input.taskId,branchId:input.branchId})
+      const action=submitPatch(db,workspace,{approver,taskId:input.taskId,candidateId:input.candidateId,version:Number(input.draftVersion)})
+      send(response,200,actionPayload(action))
+      return true
+    }
     if ('branchId' in input) assertBranchCommand(db,workspace,input)
     if (input.command === 'task.create' && 'goal' in input && typeof input.goal === 'string' && input.goal.trim() && input.goal.length <= 10000) {
       send(response, 200, createTask(db, workspace, input.requestId, input.goal))
@@ -91,7 +105,7 @@ export async function handleCommand(db: DatabaseSync, request: IncomingMessage, 
   } catch (error) {
     if (!(error instanceof Error)) throw error
     const code = error instanceof TaskConflictError ? error.code : error.message
-    if (['MCP_ACTION_NOT_PENDING','MCP_SCHEMA_CHANGED','INVALID_TOOL_ARGUMENT','TOOL_NOT_FOUND','REQUEST_CONFLICT', 'QUESTION_NOT_OPEN', 'TASK_NOT_READY', 'TASK_NOT_ACTIVE',
+    if (['PATCH_CHECK_REQUIRED','STALE_CANDIDATE','INVALID_PATCH_SNAPSHOT','MCP_ACTION_NOT_PENDING','MCP_SCHEMA_CHANGED','INVALID_TOOL_ARGUMENT','TOOL_NOT_FOUND','REQUEST_CONFLICT', 'QUESTION_NOT_OPEN', 'TASK_NOT_READY', 'TASK_NOT_ACTIVE',
       'WRITE_REQUIRES_VERIFICATION', 'ACTION_NOT_READY', 'HEAD_CHANGED', 'ACTION_NOT_PENDING', 'FORBIDDEN_APPROVER', 'TARGET_BUSY', 'ACTION_CONFLICT'].includes(code)) {
       send(response, 409, { code })
     } else if (code === 'INVALID_TASK_PACKAGES') {

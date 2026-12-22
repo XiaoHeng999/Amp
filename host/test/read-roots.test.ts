@@ -559,3 +559,25 @@ await test('17.15c1 approved bytes start at offset zero after the same descripto
   assert.deepEqual(readFileSync(join(workspace,draft.path)),action.proposed.bytes)
   assert.equal(approveAction(db,workspace,action.id,'owner').attemptCount,1)
 })
+
+import { startHost } from '../src/server.js'
+await test('17.15d paused draft HTTP submission checks branch and version and survives restart',async t=>{
+  const {propose,run,db,workspace,taskId,conversationId}=await checkedPlan(t)
+  const {details:draft}=await propose(32)
+  await run(1)
+  const branchId=workItems(db,workspace,conversationId)[0]?.branchId
+  const host=await startHost({dataDir:workspace,workspaceRoot:workspace,port:0})
+  try {
+    const post=(fields:object)=>fetch(host.url+'/commands',{method:'POST',
+      headers:{'content-type':'application/json','x-amp-workspace':workspace,'x-amp-user':'owner'},
+      body:JSON.stringify({version:1,requestId:'submit',command:'task.submitPatch',taskId,branchId,
+        candidateId:draft.candidateId,draftVersion:'1',...fields})})
+    assert.equal((await post({branchId:'other'})).status,409)
+    assert.equal((await post({draftVersion:'2'})).status,409)
+    assert.equal((await post({})).status,200)
+    assert.equal((await post({})).status,200)
+    assert.equal(db.prepare('SELECT count(*) n FROM actions').get()?.n,1)
+    assert.equal(workItems(db,workspace,conversationId)[0]?.draft,undefined)
+    assert.equal(readFileSync(join(workspace,draft.path),'utf8'),'batch_size = 32\nlearning_rate = 0.01\n')
+  } finally {await host.close()}
+})

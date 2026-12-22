@@ -36,6 +36,7 @@ export function WorkPlan({workspace,turn,answer,disabled,submit,items,current}:{
     setRows(rows.map((item,k)=>{
       if (i!==k) return item
       const next={...item,...patch}
+      if (!next.patchDraft) delete next.submitForApproval
       if (!next.patchDraft || next.target.trim()!=='src/config.py') delete next.checkId
       return next
     }))
@@ -58,13 +59,13 @@ export function WorkPlan({workspace,turn,answer,disabled,submit,items,current}:{
     {!edit && turn.plan ? <>
       <ol>{turn.plan.steps.map((s,i)=><li key={i}><label><input type="checkbox" aria-label={'选择步骤 '+(i+1)}
         disabled={assigned.includes(i+1)} checked={selected.includes(i+1)}
-        onChange={e=>choose(e.target.checked?[...selected,i+1]:selected.filter(n=>n!==i+1))}/>{s.goal}</label> → {s.target}{s.patchDraft?' · 仅生成补丁草稿':''}{s.checkId?' · 检查学习率 0.001':''}{s.after?' · 依赖 '+s.after:''}
+        onChange={e=>choose(e.target.checked?[...selected,i+1]:selected.filter(n=>n!==i+1))}/>{s.goal}</label> → {s.target}{s.submitForApproval?' · 补丁自动送审':s.patchDraft?' · 仅生成补丁草稿':''}{s.checkId?' · 检查学习率 0.001':''}{s.after?' · 依赖 '+s.after:''}
         {!!s.readRoots?.length && <small className="plan-roots">只读目录（含子目录） {s.readRoots.join('、')}</small>}</li>)}</ol>
       {missing.length>0 && <div className="row">
         <small role="alert">还需选择前置步骤 {missing.join('、')}。</small>
         <button disabled={disabled} onClick={()=>choose(ordered)}>补选前置步骤</button>
       </div>}
-      {selected.length>0 && <small>已选 {selected.length} 项。创建后仍需启动任务，补丁草稿生成后暂停，其他文件单独审批。</small>}
+      {selected.length>0 && <small>已选 {selected.length} 项。创建后仍需启动任务，未勾选自动送审的草稿会暂停，写入前逐项审批。</small>}
       <div className="row">
         <button onClick={()=>setEdit(true)}>编辑新版本</button>
         <button className="primary" disabled={disabled || !selected.length || missing.length>0 || selected.some(i=>assigned.includes(i))}
@@ -94,7 +95,9 @@ export function WorkPlan({workspace,turn,answer,disabled,submit,items,current}:{
               onClick={()=>update(i,{readRoots:r.readRoots?.filter(p=>p!==root) ?? []})}>{root} ×</button>)}
           </div>
           <label className="row"><input type="checkbox" checked={!!r.patchDraft}
-            onChange={e=>update(i,{patchDraft:e.target.checked})}/>仅生成补丁草稿（已有文件，不审批、不写入）</label>
+            onChange={e=>update(i,{patchDraft:e.target.checked})}/>生成补丁草稿（仅已有文件）</label>
+          {r.patchDraft && <label className="row"><input type="checkbox" checked={!!r.submitForApproval}
+            onChange={e=>update(i,{submitForApproval:e.target.checked})}/>生成后自动送审，批准前不写入</label>}
           {r.patchDraft && r.target.trim()==='src/config.py' && <label className="row">
             <input type="checkbox" checked={!!r.checkId} onChange={e=>{
               const next={...r}
