@@ -36,8 +36,8 @@ export function adaptReadTool(dispatcher: ToolDispatcher, gate?: ReturnType<type
   return readTool('read_file', 'Read workspace file', registerReadFile(dispatcher, gate))
 }
 
-export function adaptDirectoryTool(dispatcher: ToolDispatcher): AgentTool {
-  return readTool('list_directory', 'List directory', registerDirectory(dispatcher))
+export function adaptDirectoryTool(dispatcher: ToolDispatcher, name: 'list_directory' | 'search_files' = 'list_directory'): AgentTool {
+  return readTool(name, name === 'search_files' ? 'Search filenames' : 'List directory', registerDirectory(dispatcher, name))
 }
 
 function readTool(name: string, label: string, read: ReturnType<typeof registerReadFile>): AgentTool {

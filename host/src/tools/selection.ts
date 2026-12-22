@@ -1,5 +1,6 @@
 // Keep the model name, Host ID and required permission paired across selection and dispatch.
 export const nativeTools = {
+  search_files: { id: 'workspace.search_files', permission: 'workspace.read' },
   list_directory: { id: 'workspace.list_directory', permission: 'workspace.read' },
   read_file: { id: 'workspace.read_file', permission: 'workspace.read' },
   propose_file: { id: 'workspace.propose_file', permission: 'workspace.propose' },
@@ -9,7 +10,7 @@ export const nativeTools = {
 type NativeName = keyof typeof nativeTools
 
 export function taskToolNames(planned: boolean, explore = false): NativeName[] {
-  if (planned && explore) return ['list_directory', 'read_file', 'propose_file', 'ask_user']
+  if (planned && explore) return ['list_directory', 'search_files', 'read_file', 'propose_file', 'ask_user']
   return planned ? ['read_file', 'propose_file', 'ask_user'] : ['read_file', 'propose_file']
 }
 

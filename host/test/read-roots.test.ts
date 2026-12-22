@@ -180,3 +180,27 @@ await test('17.07a directory pagination crosses Desktop cutoff without unsafe en
   permissions.clear()
   await assert.rejects(pending,/TOOL_FORBIDDEN/)
 })
+
+await test('17.07b literal basename search is scoped, paginated and cancellable', async t => {
+  const { workspace, dispatcher } = discovery(t)
+  const tool = adaptDirectoryTool(dispatcher,'search_files')
+  writeFileSync(join(workspace,'src/config.txt'),'secret')
+  writeFileSync(join(workspace,'src/sub/other'),'config.txt')
+  const page = async (query: string, offset = 0) => {
+    const result = await tool.execute('search',{path:'src',query,offset,limit:1})
+    const [block] = result.content
+    assert.ok(block?.type === 'text')
+    return JSON.parse(block.text) as unknown
+  }
+  assert.deepEqual(await page('config'),{items:[{path:'src/sub/config.txt',directory:false}],truncated:true,nextOffset:1})
+  assert.deepEqual(await page('config',1),{items:[{path:'src/config.txt',directory:false}],truncated:false,nextOffset:null})
+  for (const query of ['sub','*.txt','CONFIG','hard','.env','.pem']) {
+    assert.deepEqual(await page(query),{items:[],truncated:false,nextOffset:null})
+  }
+  for (const query of ['', 'a/b', undefined]) await assert.rejects(page(query as string),/INVALID_TOOL_ARGUMENT/)
+  await assert.rejects(async () => tool.execute('deny',{path:'src-private',query:'config'}),/OUTSIDE_PLAN/)
+  const controller = new AbortController()
+  const pending = tool.execute('cancel',{path:'src',query:'txt'},controller.signal)
+  controller.abort()
+  await assert.rejects(pending,/RUN_NOT_ACTIVE/)
+})

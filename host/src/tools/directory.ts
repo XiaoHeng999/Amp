@@ -34,9 +34,27 @@ async function children(workspace: string, path: string, budget: { remaining: nu
   return items.sort((a,b) => Number(b.directory) - Number(a.directory) || (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))
 }
 
-export function registerDirectory(dispatcher: ToolDispatcher) {
+async function search(workspace: string, path: string, query: string, count: number, signal?: AbortSignal) {
+  const stack = [{ path, directory: true }]
+  const budget = { remaining: 10000 }
+  const matches: Item[] = []
+  while (stack.length && matches.length < count) {
+    const item = stack.pop()
+    if (!item) break
+    if (item.directory) {
+      const entries = await children(workspace, item.path, budget, signal)
+      stack.push(...entries.reverse())
+    } else if (item.path.slice(item.path.lastIndexOf('/') + 1).includes(query)) {
+      matches.push(item)
+    }
+  }
+  return matches
+}
+
+export function registerDirectory(dispatcher: ToolDispatcher, name: 'list_directory' | 'search_files') {
+  const recursive = name === 'search_files'
   const { db, workspace, taskId, runId, currentPermissions } = dispatcher.context
-  const { id, permission } = nativeTools.list_directory
+  const { id, permission } = nativeTools[name]
   function check(path: string) {
     if (!currentPermissions().has(permission)) throw new Error('TOOL_FORBIDDEN')
     if (!validPath(path) || !workScope(db, taskId)?.readRoots.some(root => path === root || path.startsWith(root + '/'))) {
@@ -45,19 +63,24 @@ export function registerDirectory(dispatcher: ToolDispatcher) {
   }
   return dispatcher.register({
     id, permission, environment: 'local',
-    description: 'List immediate children of an authorized workspace-relative directory. Pass nextOffset as offset for more. Default limit 30.',
+    description: recursive
+      ? 'Recursively find files by case-sensitive literal filename substring (no glob) in an authorized workspace-relative directory. Pass nextOffset as offset for more. Default limit 30.'
+      : 'List immediate children of an authorized workspace-relative directory. Pass nextOffset as offset for more. Default limit 30.',
     parameters: {
-      type: 'object', additionalProperties: false, required: ['path'],
+      type: 'object', additionalProperties: false, required: recursive ? ['path', 'query'] : ['path'],
       properties: {
+        ...(recursive ? { query: { type: 'string', minLength: 1, maxLength: 128, pattern: '^[^/]+$' } } : {}),
         path: { type: 'string', minLength: 1, maxLength: 400 },
         offset: { type: 'integer', minimum: 0, maximum: 10000 },
         limit: { type: 'integer', minimum: 1, maximum: 100 },
       },
     },
-    async execute({ path, offset = 0, limit = 30 }, signal) {
+    async execute({ path, query, offset = 0, limit = 30 }, signal) {
       if (typeof path !== 'string' || typeof offset !== 'number' || typeof limit !== 'number') throw new Error('INVALID_TOOL_ARGUMENT')
       check(path)
-      const all = await children(workspace, path, { remaining: 10000 }, signal)
+      const all = recursive
+        ? await search(workspace, path, String(query), offset + limit + 1, signal)
+        : await children(workspace, path, { remaining: 10000 }, signal)
       dispatcher.assertActive(signal)
       check(path)
       const items = all.slice(offset, offset + limit)
