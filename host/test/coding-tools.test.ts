@@ -147,3 +147,36 @@ await test('17.10c Pi adapter returns only the bounded report and observes cance
   await assert.rejects(pending,/RUN_NOT_ACTIVE/)
   assert.equal(db.prepare('SELECT count(*) n FROM actions').get()?.n,0)
 })
+
+import { approveCodingChangeSet, executeCodingChangeSet, runCodingProjectTests } from '../src/domains/coding/coding-change-sets.js'
+import { getTask } from '../src/tasks/task-service.js'
+import { executeStart } from '../src/tasks/execute-start.js'
+import { failRun } from '../src/tasks/resume-service.js'
+
+await test('17.10d only explicit review can follow a real failed project test', async t=>{
+  const {db,workspace,task}=setup(t)
+  const a=task('a')
+  const id=String(db.prepare('SELECT id FROM coding_change_sets WHERE run_id=?').get(a.runId)?.id)
+  approveCodingChangeSet(db,workspace,id,'owner')
+  executeCodingChangeSet(db,workspace,id)
+  await runCodingProjectTests(db,workspace,id,{command:process.execPath,args:['-e',"console.log('FAIL parser');process.exit(1)"]})
+  const snapshot=getTask(db,workspace,a.taskId)
+  assert.ok(snapshot && snapshot.status==='failed')
+  assert.throws(()=>startRun(db,workspace,a.taskId,'user_start'),/TASK_NOT_READY/)
+  const input={packages:['coding']}
+  const config={provider:'openai' as const,model:'gpt-4.1-mini',credentialRef:'OPENAI_API_KEY',maxTurns:2}
+  await assert.rejects(executeStart(db,workspace,snapshot,input,'owner',false,config,[]),/WORKSPACE_NOT_ALLOWED/)
+  await assert.rejects(executeStart(db,workspace,snapshot,{...input,requiredTurns:20},'owner',true,config,[]),/INVALID_TASK_PACKAGES/)
+  for (const packages of ['coding',[],['unknown'],['coding','coding']]) {
+    await assert.rejects(executeStart(db,workspace,snapshot,{packages},'owner',true,config,[]),/INVALID_TASK_PACKAGES/)
+  }
+  const coding=codingTools(db,workspace,a.taskId,defaultRunPermissions)
+  assert.equal(coding.visible(),false)
+  const run=startRun(db,workspace,a.taskId,'coding_report')
+  coding.enable()
+  const [block]=(await adaptReportTool(dispatcherForRun(db,workspace,run.runId)).adapter.execute('read',{})).content
+  assert.ok(block?.type==='text')
+  assert.deepEqual(JSON.parse(block.text),{report:{exitCode:1,failureCount:1,failures:['FAIL parser'],truncated:false}})
+  failRun(db,workspace,run.runId,'unrelated')
+  assert.throws(()=>startRun(db,workspace,a.taskId,'coding_report'),/TASK_NOT_READY/)
+})

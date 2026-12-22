@@ -10,7 +10,16 @@ export function startRun(db: DatabaseSync, workspace: string, taskId: string, re
   db.exec('BEGIN IMMEDIATE')
   try {
     const task = db.prepare('SELECT id, goal, version, status FROM tasks WHERE id = ? AND workspace = ?').get(taskId, workspace)
-    if (!task || (task.status !== 'ready' && task.status !== 'completed')) throw new Error('TASK_NOT_READY')
+    // Only the explicit report request may follow the last failed project test.
+    const review = reason === 'coding_report' && task?.status === 'failed' && db.prepare(`
+      SELECT 1 FROM steps s JOIN runs r ON r.step_id=s.id
+      JOIN coding_change_sets cs ON cs.run_id=r.id AND cs.task_id=s.task_id
+      JOIN coding_test_runs tr ON tr.change_set_id=cs.id
+      WHERE s.task_id=? AND s.status='failed' AND s.checkpoint='test_needs_fix'
+      AND r.status='failed' AND r.result='coding_test_report:' || tr.id
+      AND r.rowid=(SELECT max(rr.rowid) FROM runs rr JOIN steps ss ON ss.id=rr.step_id WHERE ss.task_id=s.task_id)
+    `).get(taskId)
+    if (!task || (task.status !== 'ready' && task.status !== 'completed' && !review)) throw new Error('TASK_NOT_READY')
     const stepId = randomUUID()
     const runId = randomUUID()
     db.prepare('INSERT INTO steps (id, task_id, goal, status) VALUES (?, ?, ?, ?)').run(stepId, taskId, String(task.goal), 'running')
