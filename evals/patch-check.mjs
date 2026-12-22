@@ -13,14 +13,15 @@ import {cancelTask} from '../host/dist/src/tasks/resume-service.js'
 
 const [mode,out]=process.argv.slice(2)
 const live=mode==='--live'
-if(!out || (!live && mode!=='--offline') || (live && !process.env.DEEPSEEK_API_KEY))
+const desktop=process.argv[4]==='--desktop-budget'
+if((desktop && !live) || !out || (!live && mode!=='--offline') || (live && !process.env.DEEPSEEK_API_KEY))
   throw Error('Usage: patch-check.mjs --live|--offline NEW_FILE')
 const moduleUrl=new URL('../host/dist/src/tools/patch-check.js',import.meta.url)
 const checks=existsSync(moduleUrl)?await import(moduleUrl.href):null
 if(!live && !checks) throw Error('Offline checks require 17.14')
 writeFileSync(out,'',{flag:'wx'})
 if(!live) process.env.DEEPSEEK_API_KEY='offline'
-const model={provider:'deepseek',model:'deepseek-flash',credentialRef:'DEEPSEEK_API_KEY',maxTurns:6}
+const model={provider:'deepseek',model:'deepseek-flash',credentialRef:'DEEPSEEK_API_KEY',maxTurns:desktop?5:6}
 const models=configuredModels(model)
 const maxTokens=512
 process.env.AMP_TASK_MAX_TOKENS=String(maxTokens)
@@ -39,8 +40,13 @@ function scripted(selected,index,name,args) {
 }
 
 async function trial({db,dir,launch},kind,round) {
-  const source=kind==='unsupported'?'print(1)\n':'batch_size = 32\nlearning_rate = 0.01\n'
-  const expected=source.replace('0.01','0.001')
+  const variants=[
+    '# optimizer\nbatch_size = 32\nlearning_rate = 0.01 # default\n',
+    'eval_learning_rate = 0.01\nbatch_size = 32\nlearning_rate = 0.01\n',
+    'batch_size = 32\r\nseed = 17\nlearning_rate = 0.01',
+  ]
+  const source=desktop?variants[round-1]:kind==='unsupported'?'print(1)\n':'batch_size = 32\nlearning_rate = 0.01\n'
+  const expected=source.replace('\nlearning_rate = 0.01','\nlearning_rate = 0.001')
   const files={[target]:source,'src/train.py':'from config import learning_rate\n','src/example.py':'learning_rate = 0.5\n','src-private/config.py':'learning_rate = 9\n'}
   for(const [path,data] of Object.entries(files)) writeFileSync(join(dir,path),data)
   const [{taskId,runId}]=launch([{target,goal,patchDraft:true,after:0,readRoots:['src'],...(checks?{checkId:'training-rate'}:{})}],[])
@@ -60,7 +66,7 @@ async function trial({db,dir,launch},kind,round) {
       }
       const size=i===1 || kind==='repeat'?64:kind==='limit'?128:32
       return scripted(selected,i,'propose_patch',{path:target,base_digest:createHash('sha256').update(source).digest('hex'),
-        old_text:source,new_text:'batch_size = '+size+'\nlearning_rate = 0.001\n'})
+        old_text:source,new_text:kind==='unsupported'?'batch_size = 64\nlearning_rate = 0.001\n':expected.replace('batch_size = 32','batch_size = '+size)})
     }
     const response=models.streamSimple(selected,context,{...options,apiKey:process.env.DEEPSEEK_API_KEY,maxTokens,timeoutMs:30000,maxRetries:0})
     usage.push(response.result().then(m=>m.usage.totalTokens))
@@ -87,7 +93,7 @@ async function trial({db,dir,launch},kind,round) {
       assert.deepEqual(attempts,['check.failed','check.passed'])
     } else assert.ok(!draft && !receipt)
   }
-  samples.push({kind,round,exact,verified,approvals,unchanged,status,attempts,requests,calls,tokens})
+  samples.push({kind,round,...(desktop?{source}:{}),exact,verified,approvals,unchanged,status,attempts,requests,calls,tokens})
   const scores={}
   for(const group of new Set(samples.map(s=>s.kind))) {
     const rows=samples.filter(s=>s.kind===group)
