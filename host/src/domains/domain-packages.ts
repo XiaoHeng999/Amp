@@ -55,7 +55,7 @@ export function listTaskTools(db: DatabaseSync, domains: DomainCatalog, tools: T
   const ids = new Set<string>()
   for (const row of enabled) {
     const manifest = domains.resolve(String(row.domain_name))
-    if (!manifest) continue
+    if (!manifest || !domains.inspectEnvironment(manifest.name).available) continue
     for (const id of manifest.tools) ids.add(id)
   }
   return [...ids].map(id => visible.get(id)).filter((tool): tool is CatalogTool => tool !== undefined)

@@ -56,3 +56,52 @@ await test('17.10a bound items, UTF-8 and escaped JSON without leaking raw logs'
     assert.ok(result.report && result.report.failures.length<=10)
   }
 })
+
+import { reportTool } from '../src/tools/selection.js'
+import { codingTools } from '../src/domains/coding/coding-tools.js'
+import { defaultRunPermissions } from '../src/tools/dispatcher.js'
+import { DomainCatalog, enableTaskPackages, executeTaskTool, listTaskTools } from '../src/domains/domain-packages.js'
+import { ToolCatalog } from '../src/tools/catalog.js'
+
+await test('17.10b task package rejects overrides, other tasks, missing environment and revoked grants', async t=>{
+  const {db,workspace,task}=setup(t)
+  const a=task('a'), b=task('b')
+  const permissions = new Set(defaultRunPermissions())
+  const coding=codingTools(db,workspace,a.taskId,()=>permissions)
+  const remote=codingTools(db,workspace,a.taskId,()=>permissions,'remote')
+  assert.equal(coding.visible(),false)
+  await assert.rejects(coding.read({}),/TASK_TOOL_FORBIDDEN/)
+  assert.throws(()=>remote.enable(),/DOMAIN_NOT_AUTHORIZED/)
+  coding.enable()
+  assert.equal(coding.visible(),true)
+  assert.equal(codingTools(db,workspace,b.taskId,()=>permissions).visible(),false)
+  assert.equal(remote.visible(),false)
+  await assert.rejects(remote.read({}),/TASK_TOOL_FORBIDDEN/)
+  await assert.rejects(coding.read({taskId:b.taskId}),/INVALID_TOOL_ARGUMENT/)
+  assert.deepEqual(await coding.read({}),{report:null})
+  const pending=coding.read({})
+  permissions.delete(reportTool.permission)
+  await assert.rejects(pending,/TASK_TOOL_FORBIDDEN/)
+  assert.equal(coding.visible(),false)
+  await assert.rejects(coding.read({}),/TASK_TOOL_FORBIDDEN/)
+  permissions.add(reportTool.permission)
+  db.prepare("DELETE FROM task_domains WHERE task_id=?").run(a.taskId)
+  await assert.rejects(coding.read({}),/TASK_TOOL_FORBIDDEN/)
+})
+
+await test('17.10b a missing dependency after enablement prevents listing and execution', async t=>{
+  const {db,workspace,task}=setup(t)
+  const {taskId}=task('a')
+  const tools=new ToolCatalog()
+  let calls=0
+  tools.register({id:'demo.read',parameters:{},execute:()=>Promise.resolve(++calls)})
+  const domains=new DomainCatalog(tools)
+  domains.register({name:'demo',tools:['demo.read'],requires:['demo'],previewers:[],validators:[],skills:[]})
+  let available=true
+  t.mock.method(domains,'inspectEnvironment',()=>({available,missing:available?[]:['demo']}))
+  enableTaskPackages(db,domains,tools,workspace,taskId,['demo'],defaultRunPermissions,'local')
+  available=false
+  assert.deepEqual(listTaskTools(db,domains,tools,workspace,taskId,defaultRunPermissions,'local'),[])
+  await assert.rejects(executeTaskTool(db,domains,tools,workspace,taskId,'demo.read',{},defaultRunPermissions,'local'),/TASK_TOOL_FORBIDDEN/)
+  assert.equal(calls,0)
+})
