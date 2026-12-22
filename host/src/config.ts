@@ -1,10 +1,11 @@
+import type { McpAccess } from './adapters/mcp-access.js'
 import { parseArgs } from 'node:util'
 import { resolve } from 'node:path'
 import { mkdir } from 'node:fs/promises'
 
 export interface ModelCapabilities { inputs: ('text' | 'image')[]; tools: boolean }
 export interface ModelConfig { provider: 'openai' | 'anthropic' | 'deepseek'; model: string; credentialRef: string; maxTurns: number; capabilities?: ModelCapabilities }
-export interface HostConfig { dataDir: string; port: number; token?: string; workspaceRoot?: string; workspaces?: Map<string,string>; model?: ModelConfig; models?: ModelConfig[] }
+export interface HostConfig { mcp?: McpAccess; dataDir: string; port: number; token?: string; workspaceRoot?: string; workspaces?: Map<string,string>; model?: ModelConfig; models?: ModelConfig[] }
 
 export function resolveModelCredential(config: ModelConfig, environment: NodeJS.ProcessEnv = process.env): string {
   const expected = { openai: 'OPENAI_API_KEY', anthropic: 'ANTHROPIC_API_KEY', deepseek: 'DEEPSEEK_API_KEY' }[config.provider]

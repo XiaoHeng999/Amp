@@ -1,3 +1,4 @@
+import { bindMcp } from './adapters/mcp-access.js'
 import { ChatWorker, recoverChat } from "./conversations/worker.js"
 import { createServer } from 'node:http'
 import { readFileSync } from 'node:fs'
@@ -15,6 +16,7 @@ export async function startHost(config: HostConfig): Promise<{ url: string; clos
   if (typeof metadata !== 'object' || metadata === null || !('version' in metadata) || typeof metadata.version !== 'string') throw new Error('Invalid Host version')
   const health = { service: 'amp-host', version: metadata.version, pid: process.pid, piVersion: pi.version }
   const db = openDatabase(config.dataDir)
+  if (config.mcp) bindMcp(db,config.mcp)
   db.exec('DELETE FROM work_schedule')
   recoverActions(db)
   recoverInterruptedRuns(db)
