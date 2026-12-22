@@ -19,11 +19,15 @@ function setup(t: TestContext) {
 }
 
 await test('17.12a immutable task snapshots, compare-and-swap, restart and cancellation',t=>{
-  const ctx=setup(t).context
+  let ctx=setup(t).context
   const {db,workspace,taskId}=ctx
   const save=(value:string,id:string|null)=>storePatch(ctx,'config.py',Buffer.from('old'),Buffer.from(value),id)
   const a=save('first',null)
   assert.equal(a.version,1)
+  assert.throws(()=>save('second',a.candidateId),/RUN_NOT_ACTIVE/)
+  assert.throws(()=>startRun(db,workspace,taskId,'revise','wrong'),/TASK_NOT_READY/)
+  const revision=startRun(db,workspace,taskId,'revise',a.candidateId)
+  ctx=dispatcherForRun(db,workspace,revision.runId).context
   assert.throws(()=>save('second',null),/STALE_CANDIDATE/)
   assert.throws(()=>save('first',a.candidateId),/DUPLICATE_CANDIDATE/)
   assert.deepEqual(currentPatch(ctx),a)

@@ -50,6 +50,10 @@ export function storePatch(ctx: RunContext,path: string,original: Buffer,propose
       (id,task_id,run_id,target,version,original_id,proposed_id,base_digest,digest,status)
       VALUES (?,?,?,?,?,?,?,?,?,'draft')`).run(candidate.candidateId,taskId,runId,path,candidate.version,
         saveBytes(db,original).id,saveBytes(db,proposed).id,baseDigest,nextDigest)
+    db.prepare("UPDATE runs SET status='waiting',ended_at=?,stop_reason='patch_draft',result=? WHERE id=?")
+      .run(new Date().toISOString(),candidate.candidateId,runId)
+    db.prepare("UPDATE steps SET status='waiting',checkpoint='patch_draft' WHERE id=(SELECT step_id FROM runs WHERE id=?)").run(runId)
+    db.prepare("UPDATE tasks SET status='waiting',version=version+1 WHERE id=?").run(taskId)
     appendTaskEvent(db,taskId,'patch.drafted',JSON.stringify(candidate))
     db.exec('COMMIT')
     return candidate

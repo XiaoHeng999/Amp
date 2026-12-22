@@ -6,7 +6,7 @@ import { acceptsOutput, fixedQuestion } from './fixed-executor.js'
 
 export interface RunResult { taskId: string; stepId: string; runId: string; version: number }
 
-export function startRun(db: DatabaseSync, workspace: string, taskId: string, reason: string): RunResult {
+export function startRun(db: DatabaseSync, workspace: string, taskId: string, reason: string, reviseCandidateId?: string): RunResult {
   db.exec('BEGIN IMMEDIATE')
   try {
     const task = db.prepare('SELECT id, goal, version, status FROM tasks WHERE id = ? AND workspace = ?').get(taskId, workspace)
@@ -19,7 +19,14 @@ export function startRun(db: DatabaseSync, workspace: string, taskId: string, re
       AND r.status='failed' AND r.result='coding_test_report:' || tr.id
       AND r.rowid=(SELECT max(rr.rowid) FROM runs rr JOIN steps ss ON ss.id=rr.step_id WHERE ss.task_id=s.task_id)
     `).get(taskId)
-    if (!task || (task.status !== 'ready' && task.status !== 'completed' && !review)) throw new Error('TASK_NOT_READY')
+    if (reviseCandidateId!==undefined) {
+      const draft=db.prepare(`SELECT r.id,r.step_id FROM patch_candidates p JOIN runs r ON r.id=p.run_id
+        WHERE p.task_id=? AND p.id=? AND p.status='draft' AND r.status='waiting' AND r.stop_reason='patch_draft' AND r.result=p.id`)
+        .get(taskId,reviseCandidateId)
+      if (task?.status!=='waiting' || !draft) throw new Error('TASK_NOT_READY')
+      db.prepare("UPDATE runs SET status='cancelled' WHERE id=?").run(String(draft.id))
+      db.prepare("UPDATE steps SET status='cancelled',checkpoint='patch_revision' WHERE id=?").run(String(draft.step_id))
+    } else if (!task || (task.status !== 'ready' && task.status !== 'completed' && !review)) throw new Error('TASK_NOT_READY')
     const stepId = randomUUID()
     const runId = randomUUID()
     db.prepare('INSERT INTO steps (id, task_id, goal, status) VALUES (?, ?, ?, ?)').run(stepId, taskId, String(task.goal), 'running')
@@ -145,6 +152,7 @@ export function cancelTask(db: DatabaseSync, workspace: string, taskId: string):
       throw new Error('WRITE_REQUIRES_VERIFICATION')
     db.prepare("UPDATE runs SET status='cancelled',ended_at=?,result='task_cancelled' WHERE id IN (SELECT run_id FROM mcp_actions WHERE task_id=? AND status='pending')").run(new Date().toISOString(),taskId)
     db.prepare("UPDATE mcp_actions SET status='cancelled' WHERE task_id=? AND status='pending'").run(taskId)
+    db.prepare("UPDATE runs SET status='cancelled' WHERE status='waiting' AND id IN (SELECT run_id FROM patch_candidates WHERE task_id=? AND status='draft')").run(taskId)
     db.prepare("UPDATE patch_candidates SET status='cancelled' WHERE task_id=? AND status='draft'").run(taskId)
     db.prepare("DELETE FROM target_locks WHERE action_id IN (SELECT id FROM actions WHERE task_id=? AND status='pending')").run(taskId)
     db.prepare("UPDATE actions SET status='expired',result='task_cancelled' WHERE task_id=? AND status='pending'").run(taskId)

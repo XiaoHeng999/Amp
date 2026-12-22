@@ -26,8 +26,11 @@ function selectForStart(input: object, modelConfig: ModelConfig | undefined, mod
 export async function executeStart(db: DatabaseSync, workspace: string, task: TaskSnapshot, input: object,
   actor: string | null, allowed: boolean, modelConfig: ModelConfig | undefined, modelCandidates: ModelConfig[], policy?: ProposalPolicy): Promise<object> {
   const scope=workScope(db,task.id)
+  const revision='reviseCandidateId' in input ? input.reviseCandidateId : undefined
+  if (revision!==undefined && (!scope?.patchDraft || typeof revision!=='string' || !revision)) throw new Error('TASK_NOT_READY')
+  if (scope?.patchDraft && (policy || !actor)) throw new Error('TASK_NOT_READY')
   if (scope) {
-    if (!allowed || !modelConfig || scope.blocked || task.status!=='ready') throw new Error('TASK_NOT_READY')
+    if (!allowed || !modelConfig || scope.blocked || task.status!==(revision?'waiting':'ready')) throw new Error('TASK_NOT_READY')
     projectPath(workspace,scope.target)
   }
   const fixture = /^fixture:write:([^:]+):([A-Za-z0-9+/]*={0,2})$/.exec(task.goal)
@@ -43,7 +46,7 @@ export async function executeStart(db: DatabaseSync, workspace: string, task: Ta
     try { prepared = selectForStart(input,modelConfig,modelCandidates) }
     catch { throw new Error('INVALID_TASK_PACKAGES') }
   }
-  const run = startRun(db, workspace, task.id, coding ? 'coding_report' : 'user_start')
+  const run = startRun(db, workspace, task.id, coding ? 'coding_report' : 'user_start',revision)
   try {
     if (policy && (fixture || (!modelConfig && !modelCandidates.length))) throw new Error('CHECK_REQUIRES_MODEL')
     if (fixture) {
