@@ -1,3 +1,4 @@
+import { rememberPatchBase } from './patch-base.js'
 import { nativeTools } from './selection.js'
 import { canReadPlanFile, workScope } from '../conversations/plans.js'
 import { readSource } from '../conversations/project.js'
@@ -35,6 +36,7 @@ export function registerReadFile(dispatcher: ToolDispatcher, gate?: ReturnType<t
     async execute({ path, start_line: start, end_line: end, summary = false }, signal) {
       if (typeof path !== 'string') throw new Error('INVALID_TOOL_ARGUMENT')
       const scope = checkScope(path)
+      const patch = !gate && scope?.patchDraft && scope.target===path
       const range = start !== undefined || end !== undefined
       if ((summary && range) || ((range || summary) && (!explore || !scope?.readRoots.length))) {
         throw new Error('INVALID_TOOL_ARGUMENT')
@@ -50,11 +52,13 @@ export function registerReadFile(dispatcher: ToolDispatcher, gate?: ReturnType<t
           const ends = lineEnds(text)
           const metadata = { path, bytes, digest, total_lines: ends.length, endsWithNewline: /[\r\n]$/.test(text) }
           if (summary) {
+            if (patch) rememberPatchBase(dispatcher,path,digest)
             appendTaskEvent(db, taskId, 'tool.read_summary', JSON.stringify({ runId, path }))
             return { content: JSON.stringify(metadata), details: { runId, path } }
           }
           if (typeof start !== 'number' || typeof end !== 'number' || end < start) throw new Error('INVALID_LINE_RANGE')
           if (end > ends.length) throw new Error('INVALID_LINE_RANGE')
+          if (patch) rememberPatchBase(dispatcher,path,digest)
           const fragment = text.slice(ends[start - 2] ?? 0, ends[end - 1])
           const content = JSON.stringify({ ...metadata, start_line: start, end_line: end, truncated: start > 1 || end < ends.length, text: fragment })
           appendTaskEvent(db, taskId, 'tool.read_range', JSON.stringify({ runId, path, start, end }))
@@ -62,9 +66,10 @@ export function registerReadFile(dispatcher: ToolDispatcher, gate?: ReturnType<t
         }
       }
       const text = source?.text ?? readWorkspaceFile(workspace, path).toString('utf8')
+      if (patch && source) rememberPatchBase(dispatcher,path,source.digest)
       appendTaskEvent(db, taskId, 'tool.read', `Run ${runId} 读取 ${path}`)
       gate?.recordRead(path)
-      const content = scope || gate ? JSON.stringify({ path, text, endsWithNewline: text.endsWith('\n') }) : text
+      const content = scope || gate ? JSON.stringify({ path, text, ...(patch ? {digest:source?.digest} : {}), endsWithNewline: text.endsWith('\n') }) : text
       return { content, details: { runId, path } }
     },
   })

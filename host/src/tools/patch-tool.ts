@@ -1,0 +1,38 @@
+import { canReadPlanFile, workScope } from '../conversations/plans.js'
+import type { ToolDispatcher } from './dispatcher.js'
+import { verifyPatchBase } from './patch-base.js'
+import { replaceUnique } from './patch-edit.js'
+import { currentPatch, storePatch } from './patch-store.js'
+
+export function registerPatch(dispatcher: ToolDispatcher) {
+  const ctx=dispatcher.context
+  function checkTarget(path:string) {
+    const scope=workScope(ctx.db,ctx.taskId)
+    if (!scope?.patchDraft || scope.blocked || scope.target!==path || !canReadPlanFile(scope,path)) throw new Error('OUTSIDE_PLAN')
+  }
+  return dispatcher.register({
+    id:'workspace.propose_patch',permission:'workspace.propose',environment:'local',
+    description:'Draft one literal replacement in the target. Use the digest from read_file and a unique exact old_text. No write or approval.',
+    parameters:{
+      type:'object',required:['path','base_digest','old_text','new_text'],additionalProperties:false,
+      properties:{
+        path:{type:'string',minLength:1,maxLength:400},
+        base_digest:{type:'string',pattern:'^[a-f0-9]{64}$'},
+        old_text:{type:'string',minLength:1,maxLength:32768},
+        new_text:{type:'string',maxLength:32768},
+      },
+    },
+    async execute({path,base_digest,old_text,new_text},signal) {
+      if (typeof path!=='string' || typeof base_digest!=='string' || typeof old_text!=='string' || typeof new_text!=='string') {
+        throw new Error('INVALID_TOOL_ARGUMENT')
+      }
+      checkTarget(path)
+      const head=currentPatch(ctx)
+      const original=await verifyPatchBase(dispatcher,path,base_digest,signal)
+      checkTarget(path)
+      const proposed=replaceUnique(original,old_text,new_text)
+      const candidate=storePatch(ctx,path,original,proposed,head?.candidateId??null)
+      return {content:JSON.stringify(candidate),details:candidate,terminate:true}
+    },
+  })
+}

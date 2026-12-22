@@ -10,6 +10,7 @@ export function registerProposal(dispatcher: ToolDispatcher, approver: string, g
   const { id, permission } = nativeTools.propose_file
   function checkTarget(path: string) {
     const scope = workScope(db, taskId)
+    if (scope?.patchDraft) throw new Error('PATCH_DRAFT_ONLY')
     if (scope) {
       if (scope.target !== path) throw new Error('OUTSIDE_PLAN')
       projectPath(workspace, path)

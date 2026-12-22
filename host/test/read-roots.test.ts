@@ -335,3 +335,48 @@ await test('17.09d partial reads enforce path and permissions before returning d
   }
   assert.equal(getEvents(db,workspace,taskId,0)?.some(e=>e.kind.startsWith('tool.read')),false)
 })
+
+import { registerReadFile } from '../src/tools/read-file.js'
+import { registerPatch } from '../src/tools/patch-tool.js'
+import { currentPatch,patchBytes } from '../src/tools/patch-store.js'
+import { readFileSync } from 'node:fs'
+
+await test('17.12d only a fresh target read can create a scoped patch, leaving approvals and files unchanged',async t=>{
+  const {db,workspace,submit,conversationId}=setup(t)
+  const path='src/sub/config.txt'
+  const draft={...step,target:path,readRoots:['src'],patchDraft:true}
+  assert.throws(()=>parseSteps([{...draft,patchDraft:'true'}]),/INVALID_PLAN/)
+  assert.throws(()=>submit({intent:'plan',steps:[{...draft,target:'source.txt'}]}),/INVALID_PLAN/)
+  assert.throws(()=>submit({intent:'plan',steps:[{...draft,target:'src/missing'}]}),/INVALID_TARGET/)
+  const planId=submit({intent:'plan',steps:[draft]})
+  submit({intent:'execute',launch:{planId,positions:[1]}})
+  const task=workItems(db,workspace,conversationId)[0]
+  assert.ok(task)
+  const {taskId}=task
+  const {runId}=startRun(db,workspace,taskId,'model')
+  const dispatcher=dispatcherForRun(db,workspace,runId)
+  const read=registerReadFile(dispatcher)
+  const patch=registerPatch(dispatcher)
+  const file=join(workspace,path)
+  const content='\uFEFFbatch_size = 32\r\nlearning_rate = 0.01'
+  writeFileSync(file,content)
+  const digest=createHash('sha256').update(content).digest('hex')
+  const input={path,base_digest:digest,old_text:'learning_rate = 0.01',new_text:'learning_rate = 0.001'}
+  await assert.rejects(patch.dispatch('no-read',input),/PATCH_READ_REQUIRED/)
+  await assert.rejects(patch.dispatch('sibling',{...input,path:'src/other'}),/OUTSIDE_PLAN/)
+  await assert.rejects(piProposeTool(db,workspace,runId,'owner').execute('bypass',{path,content:'bad'}),/PATCH_DRAFT_ONLY/)
+  assert.match((await read.dispatch('full',{path})).content,new RegExp(digest))
+  writeFileSync(file,content+'!')
+  await assert.rejects(patch.dispatch('stale',input),/STALE_PATCH_BASE/)
+  writeFileSync(file,content)
+  await assert.rejects(patch.dispatch('reuse',input),/PATCH_READ_REQUIRED/)
+  await read.dispatch('range',{path,start_line:2,end_line:2})
+  await assert.rejects(patch.dispatch('ambiguous',{...input,old_text:'='}),/PATCH_AMBIGUOUS/)
+  assert.equal(currentPatch(dispatcher.context),null)
+  const first=await patch.dispatch('good',input)
+  const bytes=patchBytes(dispatcher.context,first.details.candidateId)
+  assert.deepEqual(bytes.original,Buffer.from(content))
+  assert.deepEqual(bytes.proposed,Buffer.from(content.replace('0.01','0.001')))
+  assert.equal(readFileSync(file,'utf8'),content)
+  assert.equal(db.prepare('SELECT count(*) n FROM actions').get()?.n,0)
+})
