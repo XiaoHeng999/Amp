@@ -11,6 +11,23 @@ export function openDatabase(dataDir: string): DatabaseSync {
     db.exec('BEGIN IMMEDIATE')
     migrateThrough38(db)
     migrateConversations(db)
+    if (!db.prepare('SELECT 1 FROM schema_migrations WHERE version=62').get()) {
+      db.exec(`
+        ALTER TABLE mcp_actions RENAME TO mcp_actions_v26;
+        CREATE TABLE mcp_actions (
+          id TEXT PRIMARY KEY, task_id TEXT NOT NULL REFERENCES tasks(id),
+          run_id TEXT NOT NULL REFERENCES runs(id), tool_id TEXT NOT NULL,
+          input_json TEXT NOT NULL, schema_json TEXT NOT NULL, approver TEXT NOT NULL,
+          status TEXT NOT NULL CHECK(status IN ('pending','intent','completed','verify','rejected','cancelled')),
+          result_json TEXT
+        );
+        INSERT INTO mcp_actions SELECT * FROM mcp_actions_v26;
+        DROP TABLE mcp_actions_v26;
+        UPDATE mcp_actions SET status='cancelled' WHERE status='pending';
+        CREATE INDEX mcp_actions_run ON mcp_actions(run_id,status);
+        INSERT INTO schema_migrations(version) VALUES(62);
+      `)
+    }
     db.exec('COMMIT')
     return db
   } catch (error) {

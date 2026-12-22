@@ -74,7 +74,7 @@ export type McpInvocation = { status: 'completed'; result: unknown } | { status:
 
 export async function invokeMcpTool(db: DatabaseSync, catalog: ToolCatalog, workspace: string, taskId: string, runId: string, toolId: string, input: Record<string, unknown>, approver: string, currentPermissions: () => ReadonlySet<string>): Promise<McpInvocation> {
   const run = db.prepare(`SELECT 1 FROM runs r JOIN steps s ON s.id = r.step_id JOIN tasks t ON t.id = s.task_id
-    WHERE r.id = ? AND t.id = ? AND t.workspace = ? AND r.status = 'running'`).get(runId, taskId, workspace)
+    WHERE r.id = ? AND t.id = ? AND t.workspace = ? AND r.status = 'running' AND t.status='running'`).get(runId, taskId, workspace)
   if (!run) throw new Error('RUN_NOT_ACTIVE')
   const tool = catalog.assertExecutable(toolId, input, currentPermissions, 'mcp')
   if (tool.permission !== 'write') {
@@ -84,25 +84,63 @@ export async function invokeMcpTool(db: DatabaseSync, catalog: ToolCatalog, work
   }
   if (!approver.trim()) throw new Error('INVALID_APPROVER')
   const actionId = randomUUID()
-  db.prepare("INSERT INTO mcp_actions (id, task_id, run_id, tool_id, input_json, schema_json, approver, status) VALUES (?, ?, ?, ?, ?, ?, ?, 'pending')").run(actionId, taskId, runId, toolId, JSON.stringify(input), JSON.stringify(tool.parameters), approver)
-  appendTaskEvent(db, taskId, 'mcp.pending', `动作 ${actionId} 等待审批：${toolId}`)
+  db.exec('BEGIN IMMEDIATE')
+  try {
+    const claimed = db.prepare("UPDATE runs SET status='waiting',result='mcp_approval',stop_reason='approval' WHERE id=? AND status='running'").run(runId)
+    if (!claimed.changes) throw new Error('RUN_NOT_ACTIVE')
+    db.prepare("INSERT INTO mcp_actions (id, task_id, run_id, tool_id, input_json, schema_json, approver, status) VALUES (?, ?, ?, ?, ?, ?, ?, 'pending')").run(actionId, taskId, runId, toolId, JSON.stringify(input), JSON.stringify(tool.parameters), approver)
+    db.prepare("UPDATE steps SET status='waiting',checkpoint='mcp_approval' WHERE id=(SELECT step_id FROM runs WHERE id=?)").run(runId)
+    db.prepare("UPDATE tasks SET status='waiting',version=version+1 WHERE id=?").run(taskId)
+    appendTaskEvent(db, taskId, 'mcp.pending', `动作 ${actionId} 等待审批：${toolId}`)
+    db.exec('COMMIT')
+  } catch (error) { db.exec('ROLLBACK'); throw error }
   return { status: 'pending', actionId }
+}
+
+export function reviewMcpAction(db: DatabaseSync, workspace: string, actionId: string, actor: string) {
+  const row = db.prepare(`SELECT a.*,r.step_id FROM mcp_actions a JOIN tasks t ON t.id=a.task_id
+    JOIN runs r ON r.id=a.run_id JOIN steps s ON s.id=r.step_id AND s.task_id=t.id
+    WHERE a.id=? AND t.workspace=?`).get(actionId,workspace)
+  if (!row) throw new Error('MCP_ACTION_NOT_FOUND')
+  if (row.approver !== actor) throw new Error('FORBIDDEN_APPROVER')
+  return {actionId,taskId:String(row.task_id),runId:String(row.run_id),stepId:String(row.step_id),
+    toolId:String(row.tool_id),input:JSON.parse(String(row.input_json)) as unknown,
+    schema:String(row.schema_json),status:String(row.status)}
+}
+
+function finishMcpAction(db: DatabaseSync, row: ReturnType<typeof reviewMcpAction>, status:'completed'|'rejected', result?:unknown) {
+  const state = status==='completed'?'completed':'failed'
+  db.exec('BEGIN IMMEDIATE')
+  try {
+    const changed=db.prepare('UPDATE mcp_actions SET status=?,result_json=? WHERE id=? AND status=?')
+      .run(status,JSON.stringify(result??null),row.actionId,status==='completed'?'intent':'pending')
+    if (!changed.changes) throw new Error('MCP_ACTION_NOT_PENDING')
+    db.prepare('UPDATE runs SET status=?,ended_at=?,result=? WHERE id=?').run(state,new Date().toISOString(),'mcp_'+status,row.runId)
+    db.prepare('UPDATE steps SET status=?,checkpoint=? WHERE id=?').run(state,'mcp_'+status,row.stepId)
+    db.prepare('UPDATE tasks SET status=?,version=version+1 WHERE id=?').run(state,row.taskId)
+    appendTaskEvent(db,row.taskId,'mcp.'+status,row.actionId)
+    db.exec('COMMIT')
+  } catch (error) { db.exec('ROLLBACK'); throw error }
+}
+
+export function rejectMcpAction(db: DatabaseSync, workspace: string, actionId: string, actor: string) {
+  finishMcpAction(db,reviewMcpAction(db,workspace,actionId,actor),'rejected')
 }
 
 export async function approveMcpAction(db: DatabaseSync, catalog: ToolCatalog, workspace: string, actionId: string, actor: string, currentPermissions: () => ReadonlySet<string>, timeoutMs = 30_000): Promise<unknown> {
   if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1) throw new Error('INVALID_MCP_TIMEOUT')
-  const row = db.prepare(`SELECT a.* FROM mcp_actions a JOIN tasks t ON t.id = a.task_id
-    WHERE a.id = ? AND t.workspace = ?`).get(actionId, workspace)
-  if (!row) throw new Error('MCP_ACTION_NOT_FOUND')
+  const row = reviewMcpAction(db,workspace,actionId,actor)
   if (row.status !== 'pending') throw new Error('MCP_ACTION_NOT_PENDING')
-  if (row.approver !== actor) throw new Error('FORBIDDEN_APPROVER')
-  const input: unknown = JSON.parse(String(row.input_json))
+  const input = row.input
   if (typeof input !== 'object' || input === null || Array.isArray(input)) throw new Error('INVALID_MCP_ACTION')
   const args: Record<string, unknown> = Object.fromEntries(Object.entries(input))
-  const toolId = String(row.tool_id)
+  const toolId = row.toolId
   const tool = catalog.assertExecutable(toolId, args, currentPermissions, 'mcp')
-  if (tool.permission !== 'write' || JSON.stringify(tool.parameters) !== row.schema_json) throw new Error('MCP_SCHEMA_CHANGED')
-  db.prepare("UPDATE mcp_actions SET status = 'intent' WHERE id = ? AND status = 'pending'").run(actionId)
+  if (tool.permission !== 'write' || JSON.stringify(tool.parameters) !== row.schema) throw new Error('MCP_SCHEMA_CHANGED')
+  const claimed=db.prepare(`UPDATE mcp_actions SET status='intent' WHERE id=? AND status='pending'
+    AND EXISTS (SELECT 1 FROM runs WHERE id=? AND status='waiting' AND result='mcp_approval')
+    AND EXISTS (SELECT 1 FROM tasks WHERE id=? AND status='waiting')`).run(actionId,row.runId,row.taskId)
+  if (!claimed.changes) throw new Error('MCP_ACTION_NOT_PENDING')
   try {
     let timer: NodeJS.Timeout | undefined
     const timeout = new Promise<never>((_resolve, reject) => { timer = setTimeout(() => { reject(new Error('MCP_TIMEOUT')) }, timeoutMs) })
@@ -112,8 +150,7 @@ export async function approveMcpAction(db: DatabaseSync, catalog: ToolCatalog, w
       result = await Promise.race([call ? call(args) : catalog.execute(toolId, args, currentPermissions, 'mcp'), timeout])
     }
     finally { if (timer) clearTimeout(timer) }
-    db.prepare("UPDATE mcp_actions SET status = 'completed', result_json = ? WHERE id = ?").run(JSON.stringify(result ?? null), actionId)
-    appendTaskEvent(db, String(row.task_id), 'mcp.completed', `动作 ${actionId} 已完成`)
+    finishMcpAction(db,row,'completed',result)
     return result
   } catch (error) {
     db.prepare("UPDATE mcp_actions SET status = 'verify' WHERE id = ?").run(actionId)

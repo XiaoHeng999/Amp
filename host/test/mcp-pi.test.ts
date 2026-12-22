@@ -111,3 +111,55 @@ await test('17.11c fixed checker remains isolated from all MCP grants',async t=>
   assert.deepEqual(run.offered,[['propose_file']])
   assert.deepEqual(ctx.calls,[])
 })
+
+import { invokeMcpTool, approveMcpAction, reviewMcpAction, rejectMcpAction } from '../src/adapters/mcp.js'
+import { cancelTask, recoverInterruptedRuns } from '../src/tasks/resume-service.js'
+
+for (const decision of ['approve','reject','cancel','revoke','refresh','interrupted'] as const) {
+  await test('17.11d1 MCP write lifecycle · '+decision,async t=>{
+    const {db,workspace,taskId,runId,catalog,grants,connection,calls}=await setup(t)
+    const id='mcp.demo.save'
+    const permissions=()=>new Set(grants.has(id)?['write']:[])
+    const result=await invokeMcpTool(db,catalog,workspace,taskId,runId,id,{key:'doc'},'owner',permissions)
+    assert.ok(result.status==='pending')
+    const {actionId}=result
+    const approve=()=>approveMcpAction(db,catalog,workspace,actionId,'owner',permissions)
+    const status=()=>reviewMcpAction(db,workspace,actionId,'owner').status
+    assert.equal(status(),'pending')
+    assert.throws(()=>reviewMcpAction(db,workspace+'x',actionId,'owner'),/MCP_ACTION_NOT_FOUND/)
+    assert.throws(()=>rejectMcpAction(db,workspace,actionId,'other'),/FORBIDDEN_APPROVER/)
+    await assert.rejects(approveMcpAction(db,catalog,workspace,actionId,'other',permissions),/FORBIDDEN_APPROVER/)
+    assert.equal(calls.length,0)
+    if (decision==='approve') {
+      const first=approve()
+      await assert.rejects(approve(),/MCP_ACTION_NOT_PENDING/)
+      await first
+      assert.equal(status(),'completed')
+      assert.deepEqual(calls,['save'])
+      return
+    }
+    if (decision==='cancel') {
+      cancelTask(db,workspace,taskId)
+      assert.equal(status(),'cancelled')
+    } else if (decision==='interrupted') {
+      db.prepare("UPDATE mcp_actions SET status='intent' WHERE id=?").run(actionId)
+      recoverInterruptedRuns(db)
+      assert.equal(status(),'verify')
+      assert.throws(()=>cancelTask(db,workspace,taskId),/WRITE_REQUIRES_VERIFICATION/)
+    } else {
+      if (decision==='refresh') {
+        connection.server.listTools=()=>Promise.resolve([{name:'save',parameters:{key:'string' as const},write:false}])
+        await refreshMcpTools(catalog,connection)
+        await assert.rejects(approve(),/TOOL_FORBIDDEN|MCP_SCHEMA_CHANGED/)
+      }
+      if (decision==='revoke') {
+        grants.clear()
+        await assert.rejects(approve(),/TOOL_FORBIDDEN/)
+      }
+      rejectMcpAction(db,workspace,actionId,'owner')
+      assert.equal(status(),'rejected')
+    }
+    await assert.rejects(approve(),/MCP_ACTION_NOT_PENDING/)
+    assert.deepEqual(calls,[])
+  })
+}
