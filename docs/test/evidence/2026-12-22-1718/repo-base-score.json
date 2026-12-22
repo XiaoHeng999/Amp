@@ -1,0 +1,66 @@
+[
+  {
+    "key": "pallets__flask-5014",
+    "located": true,
+    "proposed": false,
+    "applied": false,
+    "resolved": false,
+    "reason": "budget_exhausted"
+  },
+  {
+    "key": "sympy__sympy-19637",
+    "located": true,
+    "proposed": false,
+    "applied": false,
+    "resolved": false,
+    "reason": "budget_exhausted"
+  },
+  {
+    "key": "sympy__sympy-23262",
+    "located": false,
+    "proposed": false,
+    "applied": false,
+    "resolved": false,
+    "reason": "budget_exhausted"
+  },
+  {
+    "key": "sympy__sympy-24562",
+    "located": true,
+    "proposed": false,
+    "applied": false,
+    "resolved": false,
+    "reason": "budget_exhausted"
+  },
+  {
+    "key": "sympy__sympy-24661",
+    "located": true,
+    "proposed": false,
+    "applied": false,
+    "resolved": false,
+    "reason": "budget_exhausted"
+  },
+  {
+    "key": "sympy__sympy-24539",
+    "located": false,
+    "proposed": false,
+    "applied": false,
+    "resolved": false,
+    "reason": "budget_exhausted"
+  },
+  {
+    "key": "sympy__sympy-24443",
+    "located": true,
+    "proposed": false,
+    "applied": false,
+    "resolved": false,
+    "reason": "budget_exhausted"
+  },
+  {
+    "key": "sympy__sympy-24213",
+    "located": true,
+    "proposed": false,
+    "applied": false,
+    "resolved": false,
+    "reason": "budget_exhausted"
+  }
+]
