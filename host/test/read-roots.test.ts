@@ -237,3 +237,31 @@ await test('17.08b text search respects directory grants and never creates full-
   read.clear()
   await assert.rejects(revoked,/TOOL_FORBIDDEN/)
 })
+
+await test('17.09a inclusive ranges preserve mixed line endings, empty lines and final bytes', async t => {
+  const {workspace,dispatcher} = discovery(t)
+  const {db,taskId,runId} = dispatcher.context
+  const read = piReadTool(db,workspace,taskId,runId)
+  const path = 'src/sub/config.txt'
+  const range = async (start_line:number,end_line:number) => {
+    const [block] = (await read.execute('range',{path,start_line,end_line})).content
+    assert.ok(block?.type==='text')
+    const data = JSON.parse(block.text) as {path:string;start_line:number;end_line:number;text:string}
+    assert.equal(data.path,path)
+    assert.equal(data.start_line,start_line)
+    assert.equal(data.end_line,end_line)
+    return data.text
+  }
+  writeFileSync(join(workspace,path),'甲🌳\r\n\r\nx\ry\n尾')
+  assert.equal(await range(1,2),'甲🌳\r\n\r\n')
+  assert.equal(await range(2,4),'\r\nx\ry\n')
+  assert.equal(await range(5,5),'尾')
+  for (const input of [{start_line:1},{end_line:2},{start_line:3,end_line:2},{start_line:2,end_line:6},
+    {start_line:0,end_line:1},{start_line:1.5,end_line:2}]) {
+    await assert.rejects(async()=>read.execute('invalid',{path,...input}),/INVALID_LINE_RANGE|INVALID_TOOL_ARGUMENT/)
+  }
+  writeFileSync(join(workspace,path),'one\n')
+  await assert.rejects(range(2,2),/INVALID_LINE_RANGE/)
+  writeFileSync(join(workspace,path),'')
+  await assert.rejects(range(1,1),/INVALID_LINE_RANGE/)
+})
