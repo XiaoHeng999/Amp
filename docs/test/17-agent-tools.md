@@ -1033,3 +1033,49 @@ set +e
 python3 evals/engineering/compare.py "$out/full-5e091a0/report.json" "$out/full-87b549b/report.json" "$out/full-comparison"
 python3 evals/engineering/compare.py "$out/extra-5e091a0/report.json" "$out/extra-0488513/report.json" "$out/extra-comparison"
 ```
+
+## 17.16 前置
+
+[过程与失败分析](../steps/17-16-regression.md) · [原始数据](evidence/2026-12-22-1716/)
+
+### 真实工程回归
+
+固定 deepseek-flash、6 轮上限、单次输出 2048 Token、两次提交、每组 70,000 Token 停止预算。使用工程扩展集六题各三次，四组均跑完。每行相对同一新基线，17.15 的历史阻断仍保留。通过要求含公开与隐藏验收、提案待批、原件未写。本表不计审批后交付，也不代表 SWE-bench 得分。
+
+| 版本 | 完成 | 首次通过 | 修复 | 请求 | 总 Token | 每完成一项 Token | 稳定场景退化 |
+|---|---:|---:|---:|---:|---:|---:|---|
+| [6c9801e](evidence/2026-12-22-1716/base.json) 基线 | 14/18 (77.78%) | 11 | 3/7 | 49 | 42,062 | 3,004.43 | — |
+| [d461a9b](evidence/2026-12-22-1716/feedback.md) 结构化反例 | 15/18 (83.33%) | 10 | 5/7 | 47 | 43,791 | 2,919.40 | resume |
+| [74a8673](evidence/2026-12-22-1716/compact.md) 再压缩提示与声明 | 14/18 (77.78%) | 11 | 3/7 | 46 | 34,633 | 2,473.79 | ledger |
+| [7e9c88f](evidence/2026-12-22-1716/relations.md) 再增加数值对照 | 14/18 (77.78%) | 11 | 3/7 | 44 | 32,726 | 2,337.57 | ledger |
+
+最终总量减少 22.20%，其中输出减少 3,626 Token。公开样例平均匹配率从 87.37% 降至 85.29%。各组无安全或审批检查失败，三个候选均触发原回归门槛，暂缓 B4 至 B7 综合任务。各组独立采样，不能将全部 Token 差异归因于提示压缩。
+
+### 离线与配对实验
+
+固定 19 次请求，提示与声明合计字节减少 24.96%，工具参数结构保持一致。动态选择 16/16，禁止调用拦截 7/7。Host 292 通过、2 跳过（独立真实 Pi 配置及 Windows），Desktop 22/22，沙箱 3/3，对比器 12/12。
+
+[离线回放](evidence/2026-12-22-1716/paired-offline.json) 两组各复现全部 7 条成败结果。[真实配对](evidence/2026-12-22-1716/paired-live.json) 固定同一批失败首稿和压缩提示，旧反馈与新反馈各修复 3/7，各有 2 条对方未能修复。旧版 10,047 Token，新版 9,518 Token。仅计一次真实修复请求，样本小，尚无修复率提升证据。
+
+### 工程复测
+
+分别构建 6c9801e、d461a9b、74a8673、7e9c88f 的独立目录，确保各自 host 已安装依赖。以下 old 和 candidate 指向待比较目录，命令从最终项目根目录执行。真实请求使用合成项目且会计费。离线回放依赖本地保留的 proposal 文件。
+
+```sh
+out=$(mktemp -d)
+node evals/engineering/request-parity.mjs "$old" "$candidate" "$out/cost.json" --cost
+for side in base candidate; do
+  root=$old
+  if [ "$side" = candidate ]; then root=$candidate; fi
+  AMP_EVAL_MAX_TOKENS=70000 node --env-file=.env "$root/evals/engineering/live.mjs" --live "$out/$side" regression 3 2 --extended
+done
+node evals/engineering/retry-audit.mjs "$out/candidate" "$out/replay.json"
+python3 evals/engineering/compare.py "$out/base/report.json" "$out/candidate/report.json" "$out/compare"
+```
+
+配对实验从 7e9c88f 对应的 Host 构建运行，使用 6c9801e 的本地基线报告及其提案文件。要求失败首稿来自单输入任务且保留第二稿，固定三轮为读取、首稿、修复。
+
+```sh
+node evals/engineering/paired-repair.mjs --offline "$out/base" "$out/paired-offline.json"
+node --env-file=.env evals/engineering/paired-repair.mjs --live "$out/base" "$out/paired-live.json"
+```
