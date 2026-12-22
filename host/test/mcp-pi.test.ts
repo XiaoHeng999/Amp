@@ -196,3 +196,47 @@ for (const decision of ['approve','reject'] as const) {
     } finally { await host.close() }
   })
 }
+
+import { adaptMcpTools, selectMcpDeclarations } from '../src/adapters/mcp-pi.js'
+import { dispatcherForRun } from '../src/tools/dispatcher.js'
+
+await test('17.11e select a stable bounded declaration set and exclude writes from file plans',async t=>{
+  const {db,workspace,taskId,grants,catalog}=await setup(t)
+  for(let n=0;n<40;n++){
+    const id='mcp.demo.lookup'+n
+    grants.set(id,'read')
+    const parameters:Record<string,'string'>=Object.fromEntries(Array.from({length:10},(_,i)=>['field'+i,'string' as const]))
+    catalog.register({id,permission:'read',environment:'mcp',parameters,execute:()=>Promise.resolve('ok')})
+  }
+  const all=taskMcpTools(db,workspace,taskId)
+  const selected=selectMcpDeclarations(all,false)
+  assert.ok(selected.length>1 && selected.length<12)
+  assert.ok(selected.every(tool=>tool.mode==='read'))
+  assert.equal(selected[0]?.name,'mcp_demo_lookup')
+  assert.ok(Buffer.byteLength(JSON.stringify(selected.map(({name,description,parameters})=>({name,description,parameters}))))<=4096)
+})
+
+await test('17.11e large results are marked, transport errors sanitized, aborted reads fail closed',async t=>{
+  const {db,workspace,runId,catalog,connection}=await setup(t)
+  let count=0
+  connection.server.callTool=()=>{
+    count++
+    if(count===1) return Promise.resolve('🌳"'.repeat(9000))
+    if(count===2) return Promise.reject(new Error('private-token'))
+    return new Promise(()=>{})
+  }
+  await refreshMcpTools(catalog,connection)
+  const read=adaptMcpTools(dispatcherForRun(db,workspace,runId),'owner',false)[0]?.adapter
+  assert.ok(read)
+  await assert.rejects(read.execute('big',{key:'x'.repeat(8192)}),/MCP_INPUT_LIMIT/)
+  const [block]=(await read.execute('read',{key:'x'})).content
+  assert.ok(block?.type==='text')
+  assert.match(block.text,/"truncated":true/)
+  assert.ok(Buffer.byteLength(block.text)<=8192)
+  await assert.rejects(read.execute('error',{key:'x'}),{message:'MCP_READ_FAILED'})
+  const controller=new AbortController()
+  const pending=read.execute('abort',{key:'x'},controller.signal)
+  controller.abort()
+  await assert.rejects(pending,/RUN_NOT_ACTIVE/)
+  assert.equal(count,3)
+})

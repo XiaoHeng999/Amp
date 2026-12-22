@@ -72,16 +72,31 @@ export async function refreshMcpTools(catalog: ToolCatalog, connection: McpConne
 
 export type McpInvocation = { status: 'completed'; result: unknown } | { status: 'pending'; actionId: string }
 
-export async function invokeMcpTool(db: DatabaseSync, catalog: ToolCatalog, workspace: string, taskId: string, runId: string, toolId: string, input: Record<string, unknown>, approver: string, currentPermissions: () => ReadonlySet<string>): Promise<McpInvocation> {
+export async function invokeMcpTool(db: DatabaseSync, catalog: ToolCatalog, workspace: string, taskId: string, runId: string, toolId: string, input: Record<string, unknown>, approver: string, currentPermissions: () => ReadonlySet<string>, signal?: AbortSignal): Promise<McpInvocation> {
   const run = db.prepare(`SELECT 1 FROM runs r JOIN steps s ON s.id = r.step_id JOIN tasks t ON t.id = s.task_id
     WHERE r.id = ? AND t.id = ? AND t.workspace = ? AND r.status = 'running' AND t.status='running'`).get(runId, taskId, workspace)
-  if (!run) throw new Error('RUN_NOT_ACTIVE')
+  if (!run || signal?.aborted) throw new Error('RUN_NOT_ACTIVE')
+  if (Buffer.byteLength(JSON.stringify(input))>8192) throw new Error('MCP_INPUT_LIMIT')
   const tool = catalog.assertExecutable(toolId, input, currentPermissions, 'mcp')
-  if (tool.permission !== 'write') {
-    const result = await catalog.execute(toolId, input, currentPermissions, 'mcp')
+  if (tool.permission === 'read') {
+    const deadline=AbortSignal.timeout(30000)
+    const stop=signal ? AbortSignal.any([signal,deadline]) : deadline
+    let result:unknown
+    let abort:(()=>void) | undefined
+    const cancelled=new Promise<never>((_,reject)=>{
+      abort=()=>reject(new Error(deadline.aborted?'MCP_TIMEOUT':'RUN_NOT_ACTIVE'))
+      stop.addEventListener('abort',abort,{once:true})
+    })
+    try {
+      const remote=catalog.execute(toolId,input,currentPermissions,'mcp').catch(()=>{throw new Error('MCP_READ_FAILED')})
+      result=await Promise.race([remote,cancelled])
+    } finally { if (abort) stop.removeEventListener('abort',abort) }
+    if (signal?.aborted) throw new Error('RUN_NOT_ACTIVE')
+    if (catalog.resolve(toolId)!==tool || !currentPermissions().has('read')) throw new Error('TOOL_FORBIDDEN')
     appendTaskEvent(db, taskId, 'mcp.read', `Run ${runId} 调用 ${toolId}`)
     return { status: 'completed', result }
   }
+  if (tool.permission!=='write') throw new Error('TOOL_FORBIDDEN')
   if (!approver.trim()) throw new Error('INVALID_APPROVER')
   const actionId = randomUUID()
   db.exec('BEGIN IMMEDIATE')
