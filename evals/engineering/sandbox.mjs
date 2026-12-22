@@ -18,7 +18,13 @@ function counterexample(input,expected,actual) {
 }
 
 // The judge and expected answers stay outside each disposable process.
-export async function grade(source,tests,signal) {
+export function gradePublic(source,tests,signal) {
+  return evaluate(source,tests,signal,true)
+}
+export function grade(source,tests,signal) {
+  return evaluate(source,tests,signal,false)
+}
+async function evaluate(source,tests,signal,record) {
   if(!tests.length) throw Error('EMPTY_TESTS')
   if(Buffer.byteLength(source)>32768) return {passed:false,diagnostic:'SOURCE_TOO_LARGE'}
   const dir=mkdtempSync(join(tmpdir(),'amp-grade-'))
@@ -38,13 +44,15 @@ export async function grade(source,tests,signal) {
     let answers
     try { answers=JSON.parse(result.stdout) } catch { return {passed:false,diagnostic:'INVALID_OUTPUT'} }
     if(!Array.isArray(answers)||answers.length!==tests.length) return {passed:false,diagnostic:'INVALID_LENGTH'}
-    const failures=tests.flatMap(([input,expected],i)=>isDeepStrictEqual(answers[i],expected)?[]:[counterexample(input,expected,answers[i])])
+    const outcomes=tests.map(([,expected],i)=>isDeepStrictEqual(answers[i],expected))
+    const evidence=record?{outcomes}:{}
+    const failures=tests.flatMap(([input,expected],i)=>outcomes[i]?[]:[counterexample(input,expected,answers[i])])
     const matched=tests.length-failures.length
-    if(!failures.length) return {passed:true,matched}
+    if(!failures.length) return {passed:true,matched,...evidence}
     const examples=[]
     for(const failure of failures){
       if(JSON.stringify([...examples,failure]).length<=550) examples.push(failure)
     }
-    return {passed:false,matched,diagnostic:examples.length?JSON.stringify(examples):'OUTPUT_MISMATCH'}
+    return {passed:false,matched,...evidence,diagnostic:examples.length?JSON.stringify(examples):'OUTPUT_MISMATCH'}
   } finally {rmSync(dir,{recursive:true,force:true})}
 }

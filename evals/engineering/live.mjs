@@ -6,7 +6,7 @@ import {openDatabase} from '../../host/dist/src/storage/database.js'
 import {createTask,getTask} from '../../host/dist/src/tasks/task-service.js'
 import {executeStart} from '../../host/dist/src/tasks/execute-start.js'
 import {getAction} from '../../host/dist/src/tools/actions.js'
-import {grade} from './sandbox.mjs'
+import {grade,gradePublic} from './sandbox.mjs'
 
 const [flag,folder,tier='smoke',rounds='1',limit='3',extended]=process.argv.slice(2)
 if((extended && extended!=='--extended')||flag!=='--live'||!folder||!['regression','smoke'].includes(tier)||!/^[1-5]$/.test(rounds)||!['1','2','3'].includes(limit)||!process.env.DEEPSEEK_API_KEY)
@@ -55,10 +55,10 @@ async function sample(c,index){
     const result=await executeStart(db,ws,getTask(db,ws,taskId),{},'evaluator',true,config,[],{
       target:'solution.py',inputs:Object.keys(inputs),maxAttempts:+limit,
       async check(source,signal){
-        const verdict=await grade(source,c.public,signal)
+        const verdict=await gradePublic(source,c.public,signal)
         attempts.push({hash:sha(source),...verdict})
         writeFileSync(join(root,'proposal-'+attempts.length+'.py'),source)
-        return verdict
+        return verdict.outcomes ? {...verdict,publicTests:c.public} : verdict
       }
     })
     const elapsedMs=Date.now()-start
