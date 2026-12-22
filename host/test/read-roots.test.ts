@@ -440,7 +440,11 @@ await test('17.14c reject skipped, stale, arbitrary and repeated checks, retry o
   await propose(32)
   assert.equal(currentCheck(dispatcher.context),null)
   assert.equal((await run(2)).details.passed,true)
-  assert.equal(workItems(db,workspace,conversationId)[0]?.draft?.version,2)
+  const saved=workItems(db,workspace,conversationId)[0]?.draft
+  assert.equal(saved?.version,2)
+  assert.deepEqual(saved?.check,{version:1,attempt:2})
+  db.prepare('UPDATE patch_checks SET check_version=0').run()
+  assert.equal(workItems(db,workspace,conversationId)[0]?.draft?.check,null)
   assert.equal(db.prepare('SELECT count(*) n FROM actions').get()?.n,0)
 })
 

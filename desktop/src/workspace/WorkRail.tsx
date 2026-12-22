@@ -121,6 +121,8 @@ function Run({item,workspace,refresh,available,reply,guides}:{guides:Map<string,
     {item.draft && <section>
       <strong>补丁草稿 v{item.draft.version}</strong>
       <small title={item.draft.digest}> · SHA-256 {item.draft.digest.slice(0,12)}…</small>
+      {item.draft.check && <p>学习率检查通过 · 规则 v{item.draft.check.version} · 第 {item.draft.check.attempt} 次检查</p>}
+      {item.draft.check===null && <p>此草稿缺少当前规则的有效检查记录。</p>}
       <DraftPreview key={item.branchId+item.draft.candidateId} workspace={workspace} taskId={taskId} branchId={item.branchId} draft={item.draft}/>
       <p>任务已暂停，未发起审批，原文件未改动。取消任务会撤销草稿。</p>
     </section>}

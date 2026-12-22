@@ -100,7 +100,8 @@ function turn(value: unknown): Turn {
         if (roots !== undefined && (!Array.isArray(roots) || roots.length > 6 ||
           !roots.every((path: unknown): path is string => typeof path === 'string' && path.length > 0))) return invalid()
         if(s.patchDraft!==undefined && typeof s.patchDraft!=='boolean') return invalid()
-        return {...(s.patchDraft?{patchDraft:true}:{}),goal:s.goal,target:s.target,after:sequence(s.after),...(roots?.length ? {readRoots:roots} : {})}
+        if(s.checkId!==undefined && (s.checkId!=='training-rate' || !s.patchDraft || s.target!=='src/config.py')) return invalid()
+        return {...(s.checkId?{checkId:'training-rate' as const}:{}),...(s.patchDraft?{patchDraft:true}:{}),goal:s.goal,target:s.target,after:sequence(s.after),...(roots?.length ? {readRoots:roots} : {})}
       })
       return {...base,sources,plan:{steps,version:sequence(value.plan.version)}}
     }
@@ -162,7 +163,11 @@ function conversationResult(value: unknown): ConversationResult {
     const d=item.draft
     if(d!==undefined && (!record(d) || typeof d.digest!=='string' || !/^[a-f0-9]{64}$/.test(d.digest) ||
       !sequence(d.version) || item.status!=='waiting')) return invalid()
-    const draft=record(d) && typeof d.digest==='string' ? {candidateId:identifier(d.candidateId),version:sequence(d.version),digest:d.digest}:undefined
+    const c=record(d)?d.check:undefined
+    if(c!=null && (!record(c) || !sequence(c.version) || !sequence(c.attempt) || sequence(c.attempt)>2)) return invalid()
+    const check=record(c)?{version:sequence(c.version),attempt:sequence(c.attempt)}:null
+    const draft=record(d) && typeof d.digest==='string' ? {candidateId:identifier(d.candidateId),version:sequence(d.version),
+      digest:d.digest,...(c===undefined?{}:{check})}:undefined
     const g=item.guidance
     const guidance=record(g)&&typeof g.text==='string'&&typeof g.applied==='boolean'?{text:g.text,applied:g.applied,missed:g.missed===true}:undefined
     return {...(draft?{draft}:{}),...(guidance?{guidance}:{}),branchId:identifier(item.branchId),scheduled:item.scheduled===true,taskId:identifier(item.taskId),messageId:item.messageId,planId:item.planId,turnId:item.turnId,title:item.title,status:item.status,blocked:item.blocked,

@@ -1,4 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite'
+import { currentCheck } from '../tools/patch-check.js'
 import { currentPatch } from '../tools/patch-store.js'
 import { previewPatch } from '../tools/patch-preview.js'
 import { canReadPlanFile, workScope } from './plans.js'
@@ -35,7 +36,10 @@ export function workItems(db:DatabaseSync,workspace:string,conversationId:string
     const guidance=db.prepare('SELECT * FROM work_guidance WHERE task_id=? ORDER BY rowid DESC LIMIT 1').get(taskId)
     const scheduled=!!db.prepare("SELECT 1 FROM work_schedule WHERE task_id=?").get(taskId)
     const draft=scope?.patchDraft && row.status==='waiting' ? currentPatch({db,workspace,taskId}) : null
-    return {taskId,...(draft?{draft:{candidateId:draft.candidateId,version:draft.version,digest:draft.digest}}:{}),branchId:conversation.branchId,scheduled,...(guidance?{guidance:{text:String(guidance.body),applied:!!guidance.applied_run,missed:!!guidance.missed}}:{}),status:String(row.status),title:scope?.target ?? String(row.goal).slice(0,100),
+    const verified=draft && scope?.checkId ? currentCheck({db,workspace,taskId}) : null
+    const check=verified?.passed && verified.candidateId===draft?.candidateId ?
+      {version:verified.checkVersion,attempt:verified.attempt}:null
+    return {taskId,...(draft?{draft:{candidateId:draft.candidateId,version:draft.version,digest:draft.digest,...(scope?.checkId?{check}:{})}}:{}),branchId:conversation.branchId,scheduled,...(guidance?{guidance:{text:String(guidance.body),applied:!!guidance.applied_run,missed:!!guidance.missed}}:{}),status:String(row.status),title:scope?.target ?? String(row.goal).slice(0,100),
       messageId:row.origin?String(db.prepare("SELECT id FROM messages WHERE turn_id=? AND role='user'").get(row.origin)?.id ?? ''):'',
       turnId:String(row.origin ?? ''),planId:String(row.plan_id ?? ''),position:Number(row.position),
       blocked:scope?.blocked ?? false,reads:Number(row.reads),calls:Number(row.calls),elapsedMs:Math.max(0,Math.round(Number(row.elapsed)))}

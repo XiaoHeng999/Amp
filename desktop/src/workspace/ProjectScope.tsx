@@ -68,7 +68,7 @@ export function Evidence({turn}:{turn:Turn}) {
   return <div className="source-note">
     <strong>{intents[turn.intent]}</strong>
     {turn.plan && <details><summary>V{turn.plan.version} · {turn.plan.steps.length} 个步骤</summary>
-      {turn.plan.steps.map((s,i)=><p key={i}>{i+1}. {s.goal} → {s.target}{s.patchDraft?' · 仅生成补丁草稿':''}{s.after?' · 依赖 '+s.after:''}{s.readRoots?.length?' · 只读目录（含子目录） '+s.readRoots.join('、'):''}</p>)}</details>}
+      {turn.plan.steps.map((s,i)=><p key={i}>{i+1}. {s.goal} → {s.target}{s.patchDraft?' · 仅生成补丁草稿':''}{s.checkId?' · 检查学习率 0.001':''}{s.after?' · 依赖 '+s.after:''}{s.readRoots?.length?' · 只读目录（含子目录） '+s.readRoots.join('、'):''}</p>)}</details>}
     {turn.sources?.map(s=><small key={s.path} title={s.digest}>{s.path} · {turn.plan?'已列入范围':s.digest?
       s.bytes+' B · '+s.elapsedMs+' ms · '+s.digest.slice(0,10):'未完成读取'}</small>)}
   </div>

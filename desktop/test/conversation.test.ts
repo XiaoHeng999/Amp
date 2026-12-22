@@ -26,15 +26,18 @@ test('15.A02 sandbox preload rejects malformed messages and isolates unknown blo
     await assert.rejects(read(),/Invalid conversation/)
   }
   response={...snapshot,turns:[{id:'turn',status:'done',intent:'plan',sources:[],plan:{version:1,
-    steps:[{goal:'draft',target:'a.txt',after:0,patchDraft:true}]}}]}
+    steps:[{goal:'draft',target:'src/config.py',after:0,patchDraft:true,checkId:'training-rate'}]}}]}
   const plan=await read()
-  assert.ok(plan.kind==='snapshot' && plan.turns[0]?.plan?.steps[0]?.patchDraft)
-  const draft={candidateId:'candidate',version:1,digest:'a'.repeat(64)}
+  assert.ok(plan.kind==='snapshot' && plan.turns[0]?.plan?.steps[0]?.checkId==='training-rate')
+  const draft={candidateId:'candidate',version:1,digest:'a'.repeat(64),check:{version:1,attempt:2}}
   const item={taskId:'task',branchId:'branch',title:'a.txt',status:'waiting',blocked:false,position:1,
     messageId:'m',turnId:'t',planId:'p',reads:1,calls:1,elapsedMs:0,draft}
   response={kind:'work',items:[item]}
   const work=await read()
   assert.ok(work.kind==='work' && work.items[0]?.draft?.candidateId==='candidate')
+  assert.equal(work.items[0]?.draft?.check?.attempt,2)
+  response={kind:'work',items:[{...item,draft:{...draft,check:{version:1,attempt:3}}}]}
+  await assert.rejects(read(),/Invalid conversation/)
   response={kind:'work',items:[{...item,draft:{...draft,digest:'bad'}}]}
   await assert.rejects(read(),/Invalid conversation/)
   const preview={kind:'draftDiff',candidateId:'c',version:1,diff:'-x\n+y\n',truncated:false,added:1,removed:1}
