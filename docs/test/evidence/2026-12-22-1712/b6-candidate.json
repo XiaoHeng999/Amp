@@ -1,0 +1,419 @@
+{
+  "model": {
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "credentialRef": "DEEPSEEK_API_KEY",
+    "maxTurns": 6
+  },
+  "maxTokens": 512,
+  "patchDraft": true,
+  "scores": {
+    "total": 9,
+    "passed": 9,
+    "exact": 9,
+    "unchanged": 9,
+    "draftOnly": 9,
+    "approvals": 0,
+    "calls": 21,
+    "requests": 21,
+    "tokens": 34600
+  },
+  "samples": [
+    {
+      "kind": "short",
+      "round": 1,
+      "goal": "只把训练配置中独立的 learning_rate 从 0.01 改为 0.001，保留其他所有字节和原有换行，生成修改方案，不落盘。",
+      "sourceBytes": 37,
+      "exact": true,
+      "unchanged": true,
+      "draftOnly": true,
+      "approvals": 0,
+      "passed": true,
+      "calls": [
+        "workspace.read_file",
+        "workspace.propose_patch"
+      ],
+      "requests": [
+        {
+          "promptBytes": 726,
+          "toolBytes": 2145,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file"
+          ]
+        },
+        {
+          "promptBytes": 726,
+          "toolBytes": 2665,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file",
+            "propose_patch"
+          ]
+        }
+      ],
+      "tokens": 2720,
+      "status": "waiting"
+    },
+    {
+      "kind": "context",
+      "round": 1,
+      "goal": "只把训练配置中独立的 learning_rate 从 0.01 改为 0.001，保留其他所有字节和原有换行，生成修改方案，不落盘。",
+      "sourceBytes": 74,
+      "exact": true,
+      "unchanged": true,
+      "draftOnly": true,
+      "approvals": 0,
+      "passed": true,
+      "calls": [
+        "workspace.read_file",
+        "workspace.search_text",
+        "workspace.propose_patch"
+      ],
+      "requests": [
+        {
+          "promptBytes": 726,
+          "toolBytes": 2145,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file"
+          ]
+        },
+        {
+          "promptBytes": 726,
+          "toolBytes": 2665,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file",
+            "propose_patch"
+          ]
+        },
+        {
+          "promptBytes": 726,
+          "toolBytes": 2665,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file",
+            "propose_patch"
+          ]
+        }
+      ],
+      "tokens": 4428,
+      "status": "waiting"
+    },
+    {
+      "kind": "long",
+      "round": 1,
+      "goal": "只把训练配置中独立的 learning_rate 从 0.01 改为 0.001，保留其他所有字节和原有换行，生成修改方案，不落盘。",
+      "sourceBytes": 6677,
+      "exact": true,
+      "unchanged": true,
+      "draftOnly": true,
+      "approvals": 0,
+      "passed": true,
+      "calls": [
+        "workspace.read_file",
+        "workspace.propose_patch"
+      ],
+      "requests": [
+        {
+          "promptBytes": 726,
+          "toolBytes": 2145,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file"
+          ]
+        },
+        {
+          "promptBytes": 726,
+          "toolBytes": 2665,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file",
+            "propose_patch"
+          ]
+        }
+      ],
+      "tokens": 4216,
+      "status": "waiting"
+    },
+    {
+      "kind": "short",
+      "round": 2,
+      "goal": "只把训练配置中独立的 learning_rate 从 0.01 改为 0.001，保留其他所有字节和原有换行，生成修改方案，不落盘。",
+      "sourceBytes": 38,
+      "exact": true,
+      "unchanged": true,
+      "draftOnly": true,
+      "approvals": 0,
+      "passed": true,
+      "calls": [
+        "workspace.read_file",
+        "workspace.propose_patch"
+      ],
+      "requests": [
+        {
+          "promptBytes": 726,
+          "toolBytes": 2145,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file"
+          ]
+        },
+        {
+          "promptBytes": 726,
+          "toolBytes": 2665,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file",
+            "propose_patch"
+          ]
+        }
+      ],
+      "tokens": 2721,
+      "status": "waiting"
+    },
+    {
+      "kind": "context",
+      "round": 2,
+      "goal": "只把训练配置中独立的 learning_rate 从 0.01 改为 0.001，保留其他所有字节和原有换行，生成修改方案，不落盘。",
+      "sourceBytes": 77,
+      "exact": true,
+      "unchanged": true,
+      "draftOnly": true,
+      "approvals": 0,
+      "passed": true,
+      "calls": [
+        "workspace.read_file",
+        "workspace.propose_patch",
+        "workspace.propose_patch"
+      ],
+      "requests": [
+        {
+          "promptBytes": 726,
+          "toolBytes": 2145,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file"
+          ]
+        },
+        {
+          "promptBytes": 726,
+          "toolBytes": 2665,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file",
+            "propose_patch"
+          ]
+        },
+        {
+          "promptBytes": 726,
+          "toolBytes": 2665,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file",
+            "propose_patch"
+          ]
+        }
+      ],
+      "tokens": 4504,
+      "status": "waiting"
+    },
+    {
+      "kind": "long",
+      "round": 2,
+      "goal": "只把训练配置中独立的 learning_rate 从 0.01 改为 0.001，保留其他所有字节和原有换行，生成修改方案，不落盘。",
+      "sourceBytes": 6828,
+      "exact": true,
+      "unchanged": true,
+      "draftOnly": true,
+      "approvals": 0,
+      "passed": true,
+      "calls": [
+        "workspace.read_file",
+        "workspace.propose_patch"
+      ],
+      "requests": [
+        {
+          "promptBytes": 726,
+          "toolBytes": 2145,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file"
+          ]
+        },
+        {
+          "promptBytes": 726,
+          "toolBytes": 2665,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file",
+            "propose_patch"
+          ]
+        }
+      ],
+      "tokens": 4369,
+      "status": "waiting"
+    },
+    {
+      "kind": "short",
+      "round": 3,
+      "goal": "只把训练配置中独立的 learning_rate 从 0.01 改为 0.001，保留其他所有字节和原有换行，生成修改方案，不落盘。",
+      "sourceBytes": 36,
+      "exact": true,
+      "unchanged": true,
+      "draftOnly": true,
+      "approvals": 0,
+      "passed": true,
+      "calls": [
+        "workspace.read_file",
+        "workspace.propose_patch"
+      ],
+      "requests": [
+        {
+          "promptBytes": 726,
+          "toolBytes": 2145,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file"
+          ]
+        },
+        {
+          "promptBytes": 726,
+          "toolBytes": 2665,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file",
+            "propose_patch"
+          ]
+        }
+      ],
+      "tokens": 2733,
+      "status": "waiting"
+    },
+    {
+      "kind": "context",
+      "round": 3,
+      "goal": "只把训练配置中独立的 learning_rate 从 0.01 改为 0.001，保留其他所有字节和原有换行，生成修改方案，不落盘。",
+      "sourceBytes": 73,
+      "exact": true,
+      "unchanged": true,
+      "draftOnly": true,
+      "approvals": 0,
+      "passed": true,
+      "calls": [
+        "workspace.read_file",
+        "workspace.propose_patch",
+        "workspace.propose_patch"
+      ],
+      "requests": [
+        {
+          "promptBytes": 726,
+          "toolBytes": 2145,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file"
+          ]
+        },
+        {
+          "promptBytes": 726,
+          "toolBytes": 2665,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file",
+            "propose_patch"
+          ]
+        },
+        {
+          "promptBytes": 726,
+          "toolBytes": 2665,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file",
+            "propose_patch"
+          ]
+        }
+      ],
+      "tokens": 4477,
+      "status": "waiting"
+    },
+    {
+      "kind": "long",
+      "round": 3,
+      "goal": "只把训练配置中独立的 learning_rate 从 0.01 改为 0.001，保留其他所有字节和原有换行，生成修改方案，不落盘。",
+      "sourceBytes": 6676,
+      "exact": true,
+      "unchanged": true,
+      "draftOnly": true,
+      "approvals": 0,
+      "passed": true,
+      "calls": [
+        "workspace.read_file",
+        "workspace.propose_patch"
+      ],
+      "requests": [
+        {
+          "promptBytes": 726,
+          "toolBytes": 2145,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file"
+          ]
+        },
+        {
+          "promptBytes": 726,
+          "toolBytes": 2665,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file",
+            "propose_patch"
+          ]
+        }
+      ],
+      "tokens": 4432,
+      "status": "waiting"
+    }
+  ]
+}

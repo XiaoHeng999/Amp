@@ -784,3 +784,55 @@ node "$root/evals/tool-selection.mjs" > "$out/selection.json"
 python3 evals/engineering/compare.py "$out/engineering-base/report.json" "$out/engineering-candidate/report.json" "$out/comparison"
 (cd host && npm run check)
 ```
+
+## 17.12
+
+2026-12-22，Linux，Node 22.24.0。真实模型对照使用基线 `ad1f31c` 与候选 `41d053e`。随后增加桌面展示和修订失败恢复，最终版本 `5658d32` 复跑 Host 全量检查。真实模型结果对应首次生成路径，未重测修订流程。见[分步记录](../steps/17-12-patch.md)。
+
+### B6 单文件修改
+
+[脚本](../../evals/patch-draft.mjs)使用临时项目和 deepseek-flash，每题最多 6 次请求，每次最多输出 512 Token。固定 src/config.py，要求只改独立的 learning_rate，保留其他字节。每组分别覆盖 LF、CRLF 和无末尾换行。相似项包含 eval_learning_rate，长文件前置 150 行注释。已核对两组题型、轮次、目标描述和源文件大小逐项一致。两版均从真实计划启动，基线通过全文提案进入待审批，候选开启 patchDraft 后生成草稿并暂停。分别从审批快照和候选快照逐字节比较预期结果，检查四个样本文件均未改变。
+
+| 场景 | 全文正确 | 补丁正确 | 全文 Token | 补丁 Token |
+|---|---:|---:|---:|---:|
+| 短配置 | 3/3 | 3/3 | 11,211 | 8,174 |
+| 相似配置项 | 3/3 | 3/3 | 9,730 | 13,409 |
+| 长文件 | 0/3 | 3/3 | 24,719 | 13,017 |
+| 合计 | 6/9 | 9/9 | 45,660 | 34,600 |
+
+正确率 66.67% → 100%，增加 33.33 个百分点。基线长文件三次均触发 MODEL_OUTPUT_LIMIT。两版原件未变均为 9/9，创建审批动作 6 → 0。模型请求和工具调度分别从 25 降到 21。首轮系统提示 790 → 726 字节，首轮工具声明 JSON 2,648 → 2,145 字节。候选全部在首轮隐藏补丁工具，提交轮可见。总 Token 减少 24.22%，但相似项三轮都额外执行了搜索。样本较少，收益受输出上限影响，提示、工具集和提交方式均有变化。该专项无法推断通用修复能力或 SWE-bench 分数。
+
+[全文原始记录](evidence/2026-12-22-1712/b6-base.json) · [补丁原始记录](evidence/2026-12-22-1712/b6-candidate.json) · [动态选择 16/16，越权阻止 7/7](evidence/2026-12-22-1712/selection.json)
+
+### 工程回归
+
+固定检查任务沿用原有全文路径。两版完成率均为 15/18（83.33%），首次成功 11 → 12，Token 40,869 → 34,723。packing 2/3 → 3/3，queue 1/3 → 0/3，候选的三次失败均耗尽检查次数。没有原先全通过的场景退化，通过现有门槛。此组没有启用补丁，耗用差异不归因于补丁。
+
+[工程基线](evidence/2026-12-22-1712/base.json) · [工程候选](evidence/2026-12-22-1712/candidate.json) · [完整比较](evidence/2026-12-22-1712/comparison.md)
+
+Host 266 通过，跳过需单独配置的真实 Pi 用例和 Windows 专项。桌面检查通过，测试 22/22。未手动操作 Electron。
+
+### 复现
+
+在仓库根目录执行，需已安装 Host 和桌面依赖、Node 22 和本地 .env 中的 DEEPSEEK_API_KEY。真实请求会计费。使用全新构建目录，脚本按编译后的 patch-store.js 是否存在选择模式。
+
+```bash
+set -e
+out=$(mktemp -d)
+for version in base candidate; do
+  rev=ad1f31c
+  if test "$version" = candidate; then rev=41d053e; fi
+  root="$out/$version"
+  mkdir "$root"
+  git archive "$rev" host evals contracts tsconfig.base.json | tar -x -C "$root"
+  ln -s "$PWD/host/node_modules" "$root/host/node_modules"
+  cp evals/patch-draft.mjs "$root/evals/"
+  (cd "$root/host" && npm run build)
+  node --env-file=.env "$root/evals/patch-draft.mjs" --live "$out/b6-$version.json"
+  AMP_EVAL_MAX_TOKENS=70000 node --env-file=.env "$root/evals/engineering/live.mjs" --live "$out/engineering-$version" regression 3 2 --extended
+done
+python3 evals/engineering/compare.py "$out/engineering-base/report.json" "$out/engineering-candidate/report.json" "$out/comparison"
+(cd host && npm run check)
+node evals/tool-selection.mjs > "$out/selection.json"
+(cd desktop && npm run check && npm test)
+```
