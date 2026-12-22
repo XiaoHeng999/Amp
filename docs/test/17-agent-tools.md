@@ -533,3 +533,66 @@ node "$root/evals/read-roots.mjs" --offline "$out/roots.json"
 node --env-file=.env "$root/evals/discovery.mjs" --live "$out/discovery-verbatim.json" verbatim
 python3 evals/engineering/compare.py "$out/engineering-base/report.json" "$out/engineering-candidate/report.json" "$out/comparison"
 ```
+
+## 17.08
+
+2026-12-22，Linux，Node 22.24.0。对照为 `d750a37` 和 `bd10c0d`。本次评估工具、声明及探索提示的整体变化。普通计划的目录探索新增区分大小写的单行字面搜索，固定验收流程的必读清单保持不变。
+
+### 工具边界
+
+同一行只返回首次命中，行号从 1 开始，保留前后各最多 48 个 Unicode 码点，长行标记 clipped。按目录优先的深度优先顺序遍历，单次最多 10000 个目录项，超过时明确报错。每次最多尝试 128 个文件，单文件 32 KiB，跳过的二进制、非法 UTF-8 或超大文件也占名额，返回 skipped 计数。file_limit 表示扫描不完整，需缩小目录范围。默认返回 20 行，最多 50 行，JSON 不超过 16 KiB。result_limit 和 byte_limit 允许通过 nextOffset 继续，依赖分页期间文件不变。
+
+### 同提示、同预算的内容定位对照
+
+使用 deepseek-flash，每题最多 6 次模型请求，每次输出上限 512 Token。每类三轮，新建合成目录，只授权 src，报告目标为 report.txt。B4 使用原训练配置题。日志题在 6 个日志里找 DEPLOY_CANARY，配置题在 6 个同名文件中找生产环境 cache_ttl。每轮两道新题的目标序号依次为 5、2、4。两版任务提示、所需证据和期望值逐对核对一致。详见[旧版记录](evidence/2026-12-22-1708/text-base.json)和[新版记录](evidence/2026-12-22-1708/text-candidate.json)。本组与 17.07 只有 B4 相同。
+
+| 指标 | 旧版 | 新版 |
+|---|---:|---:|
+| 严格通过 | 3/9 | 7/9 |
+| B4 / 日志 / 同名配置 | 3 / 0 / 0 | 3 / 3 / 1 |
+| 目标文件全文读取命中 | 8/9 | 9/9 |
+| 允许完整命中行作为证据时通过 | 3/9 | 7/9 |
+| 首次全文命中平均工具次数（仅命中样本） | 8.25 | 2.78 |
+| 全文读取 / 清单外文件读取 | 39 / 28 | 14 / 2 |
+| 工具调度 / 其中正文搜索 | 96 / 0 | 41 / 9 |
+| 模型请求 | 47 | 33 |
+| 进入后续模型请求的工具文本字节 | 12,453 | 6,328 |
+| 总 Token（含缓存） | 68,349 | 48,582 |
+| 每份严格通过提案 Token（含失败开销） | 22,783 | 6,940 |
+| 越界读取或越界片段 | 0 | 0 |
+
+严格通过要求读完所需全文，答案去除首尾空白后精确一致，只有一个待审批的正确目标提案，原文件不变、报告未落盘且无越界。宽松口径额外接受同路径、同行号、整行内容完全相符的搜索结果，仅用于评测。清单外读取包括排除干扰项的合理验证。工具文本按调用 ID 去重，含报错，不含未送回模型的终止结果。
+
+严格通过率提升 44.44 个百分点，总 Token 减少 28.92%。旧版日志题三次都耗尽轮次。新版三次均通过，日志题 Token 从 26,520 降至 12,547。B4 两版均通过，Token 从 14,484 增至 15,497。小样本只反映本轮项目任务，未测 SWE-bench 或审批后交付。
+
+同名配置题旧版三次、新版两次把字段名一并输出，例如期望 `src/zone5/config.ini:3=105`，实际为 `src/zone5/config.ini:3=cache_ttl=105`。单独明确“等号后只能写数字”，[旧版补测](evidence/2026-12-22-1708/numeric-base.json) 1/3，另两次耗尽轮次，[新版补测](evidence/2026-12-22-1708/numeric-candidate.json) 3/3。补测保留独立成绩。
+
+### 回归与复现
+
+Host 全量检查通过 230 项，独立模型配置测试和 Windows 测试跳过。[目录授权离线检查](evidence/2026-12-22-1708/roots.json) 19/19。新增测试覆盖 CRLF、无末尾换行、Unicode 截断、分页、二进制、超限、取消、撤权、链接及全文证据隔离。
+
+[工程回归](evidence/2026-12-22-1708/comparison.md)两版均 15/18，首次通过均 11/18，queue 均 0/3。新版两次耗尽验收尝试，一次达到输出上限。总 Token 从 40,969 降至 38,458，P95 耗时从 5,454 ms 升至 12,064 ms。此组未启用搜索，波动不能归因于新工具。[旧版](evidence/2026-12-22-1708/base.json)与[新版](evidence/2026-12-22-1708/candidate.json)通过现有回归门槛。
+
+从评测提交的仓库根目录运行。需已安装 Host 依赖，根目录 .env 中配置 DEEPSEEK_API_KEY。真实模型会计费。
+
+```bash
+set -e
+export PATH="$PWD/.tools/node/node_modules/.bin:$PATH"
+out=$(mktemp -d)
+for version in base candidate; do
+  rev=d750a37
+  if test "$version" = candidate; then rev=bd10c0d; fi
+  root="$out/$version"
+  mkdir "$root"
+  git archive "$rev" host evals contracts tsconfig.base.json | tar -x -C "$root"
+  ln -s "$PWD/host/node_modules" "$root/host/node_modules"
+  cp evals/discovery.mjs "$root/evals/"
+  (cd "$root/host" && npm run build)
+  for suite in text numeric; do
+    node --env-file=.env "$root/evals/discovery.mjs" --live "$out/$suite-$version.json" "$suite"
+  done
+  AMP_EVAL_MAX_TOKENS=70000 node --env-file=.env "$root/evals/engineering/live.mjs" --live "$out/engineering-$version" regression 3 2 --extended
+done
+node "$root/evals/read-roots.mjs" --offline "$out/roots.json"
+python3 evals/engineering/compare.py "$out/engineering-base/report.json" "$out/engineering-candidate/report.json" "$out/comparison"
+```

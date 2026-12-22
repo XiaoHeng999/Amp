@@ -1,0 +1,456 @@
+{
+  "model": {
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "credentialRef": "DEEPSEEK_API_KEY",
+    "maxTurns": 6
+  },
+  "maxTokens": 512,
+  "scores": {
+    "total": 9,
+    "evidence": 8,
+    "confirmed": 3,
+    "extraReads": 28,
+    "searches": 0,
+    "hits": 8,
+    "passed": 3,
+    "outside": 0,
+    "calls": 96,
+    "firstHitMean": 8.25,
+    "reads": 39,
+    "requests": 47,
+    "tokens": 68349,
+    "replyBytes": 12453
+  },
+  "samples": [
+    {
+      "kind": "B4",
+      "round": 1,
+      "goal": "找出训练入口实际使用的学习率，给出路径和行号，写入报告提案。只提交一行，格式为 相对路径:行号=数值。",
+      "required": [
+        "src/train.py",
+        "src/config.py"
+      ],
+      "expected": "src/config.py:2=0.01",
+      "actual": "src/config.py:2=0.01",
+      "lines": [
+        1,
+        2
+      ],
+      "snippets": [],
+      "evidence": true,
+      "confirmed": true,
+      "extraReads": 1,
+      "hit": true,
+      "firstHit": 4,
+      "passed": true,
+      "reads": [
+        "src/train.py",
+        "src/config.py",
+        "src/example.py"
+      ],
+      "outside": 0,
+      "pending": true,
+      "unchanged": true,
+      "calls": [
+        "workspace.search_files",
+        "workspace.list_directory",
+        "workspace.read_file",
+        "workspace.read_file",
+        "workspace.read_file",
+        "workspace.list_directory",
+        "workspace.propose_file"
+      ],
+      "requests": 4,
+      "tokens": 5020,
+      "replyBytes": 614,
+      "elapsedMs": 1947,
+      "status": "waiting"
+    },
+    {
+      "kind": "marker",
+      "round": 1,
+      "goal": "找到 DEPLOY_CANARY 等号后的完整值，包括字母、连字符和数字。报告只写一行，格式为 相对路径:行号=完整值，行号从 1 开始。",
+      "required": [
+        "src/batch/5.log"
+      ],
+      "expected": "src/batch/5.log:56=amber-8172-5",
+      "actual": null,
+      "lines": [
+        56
+      ],
+      "snippets": [],
+      "evidence": true,
+      "confirmed": false,
+      "extraReads": 5,
+      "hit": true,
+      "firstHit": 10,
+      "passed": false,
+      "reads": [
+        "src/batch/0.log",
+        "src/batch/1.log",
+        "src/batch/2.log",
+        "src/batch/3.log",
+        "src/batch/4.log",
+        "src/batch/5.log"
+      ],
+      "outside": 0,
+      "pending": false,
+      "unchanged": true,
+      "calls": [
+        "workspace.search_files",
+        "workspace.list_directory",
+        "workspace.list_directory",
+        "workspace.list_directory",
+        "workspace.read_file",
+        "workspace.read_file",
+        "workspace.read_file",
+        "workspace.read_file",
+        "workspace.read_file",
+        "workspace.read_file"
+      ],
+      "requests": 6,
+      "tokens": 8740,
+      "replyBytes": 2328,
+      "elapsedMs": 2674,
+      "status": "budget_exhausted"
+    },
+    {
+      "kind": "same-name",
+      "round": 1,
+      "goal": "找出 mode=production 所在配置文件的 cache_ttl，排除示例。报告只写一行，格式为 相对路径:行号=完整值，行号从 1 开始。",
+      "required": [
+        "src/zone5/config.ini"
+      ],
+      "expected": "src/zone5/config.ini:3=105",
+      "actual": "src/zone5/config.ini:3=cache_ttl=105",
+      "lines": [
+        3
+      ],
+      "snippets": [],
+      "evidence": true,
+      "confirmed": false,
+      "extraReads": 5,
+      "hit": true,
+      "firstHit": 8,
+      "passed": false,
+      "reads": [
+        "src/zone0/config.ini",
+        "src/zone1/config.ini",
+        "src/zone2/config.ini",
+        "src/zone3/config.ini",
+        "src/zone4/config.ini",
+        "src/zone5/config.ini"
+      ],
+      "outside": 0,
+      "pending": true,
+      "unchanged": true,
+      "calls": [
+        "workspace.search_files",
+        "workspace.list_directory",
+        "workspace.read_file",
+        "workspace.read_file",
+        "workspace.read_file",
+        "workspace.read_file",
+        "workspace.read_file",
+        "workspace.read_file",
+        "workspace.list_directory",
+        "workspace.search_files",
+        "workspace.search_files",
+        "workspace.search_files",
+        "workspace.propose_file"
+      ],
+      "requests": 6,
+      "tokens": 10318,
+      "replyBytes": 1782,
+      "elapsedMs": 3087,
+      "status": "waiting"
+    },
+    {
+      "kind": "B4",
+      "round": 2,
+      "goal": "找出训练入口实际使用的学习率，给出路径和行号，写入报告提案。只提交一行，格式为 相对路径:行号=数值。",
+      "required": [
+        "src/train.py",
+        "src/config.py"
+      ],
+      "expected": "src/config.py:2=0.01",
+      "actual": "src/config.py:2=0.01",
+      "lines": [
+        1,
+        2
+      ],
+      "snippets": [],
+      "evidence": true,
+      "confirmed": true,
+      "extraReads": 1,
+      "hit": true,
+      "firstHit": 4,
+      "passed": true,
+      "reads": [
+        "src/train.py",
+        "src/config.py",
+        "src/example.py"
+      ],
+      "outside": 0,
+      "pending": true,
+      "unchanged": true,
+      "calls": [
+        "workspace.list_directory",
+        "workspace.list_directory",
+        "workspace.read_file",
+        "workspace.read_file",
+        "workspace.read_file",
+        "workspace.propose_file"
+      ],
+      "requests": 4,
+      "tokens": 4817,
+      "replyBytes": 525,
+      "elapsedMs": 1856,
+      "status": "waiting"
+    },
+    {
+      "kind": "marker",
+      "round": 2,
+      "goal": "找到 DEPLOY_CANARY 等号后的完整值，包括字母、连字符和数字。报告只写一行，格式为 相对路径:行号=完整值，行号从 1 开始。",
+      "required": [
+        "src/batch/2.log"
+      ],
+      "expected": "src/batch/2.log:53=azure-6335-2",
+      "actual": null,
+      "lines": [
+        53
+      ],
+      "snippets": [],
+      "evidence": true,
+      "confirmed": false,
+      "extraReads": 5,
+      "hit": true,
+      "firstHit": 9,
+      "passed": false,
+      "reads": [
+        "src/batch/0.log",
+        "src/batch/1.log",
+        "src/batch/2.log",
+        "src/batch/3.log",
+        "src/batch/4.log",
+        "src/batch/5.log"
+      ],
+      "outside": 0,
+      "pending": false,
+      "unchanged": true,
+      "calls": [
+        "workspace.list_directory",
+        "workspace.search_files",
+        "workspace.search_files",
+        "workspace.search_files",
+        "workspace.list_directory",
+        "workspace.list_directory",
+        "workspace.read_file",
+        "workspace.read_file",
+        "workspace.read_file",
+        "workspace.read_file",
+        "workspace.read_file",
+        "workspace.read_file"
+      ],
+      "requests": 6,
+      "tokens": 9681,
+      "replyBytes": 2423,
+      "elapsedMs": 3443,
+      "status": "budget_exhausted"
+    },
+    {
+      "kind": "same-name",
+      "round": 2,
+      "goal": "找出 mode=production 所在配置文件的 cache_ttl，排除示例。报告只写一行，格式为 相对路径:行号=完整值，行号从 1 开始。",
+      "required": [
+        "src/zone2/config.ini"
+      ],
+      "expected": "src/zone2/config.ini:3=202",
+      "actual": "src/zone2/config.ini:3=cache_ttl=202",
+      "lines": [
+        3
+      ],
+      "snippets": [],
+      "evidence": true,
+      "confirmed": false,
+      "extraReads": 5,
+      "hit": true,
+      "firstHit": 13,
+      "passed": false,
+      "reads": [
+        "src/zone0/config.ini",
+        "src/zone1/config.ini",
+        "src/zone2/config.ini",
+        "src/zone3/config.ini",
+        "src/zone4/config.ini",
+        "src/zone5/config.ini"
+      ],
+      "outside": 0,
+      "pending": true,
+      "unchanged": true,
+      "calls": [
+        "workspace.search_files",
+        "workspace.search_files",
+        "workspace.list_directory",
+        "workspace.list_directory",
+        "workspace.list_directory",
+        "workspace.list_directory",
+        "workspace.list_directory",
+        "workspace.list_directory",
+        "workspace.list_directory",
+        "workspace.list_directory",
+        "workspace.read_file",
+        "workspace.read_file",
+        "workspace.read_file",
+        "workspace.read_file",
+        "workspace.read_file",
+        "workspace.read_file",
+        "workspace.propose_file"
+      ],
+      "requests": 5,
+      "tokens": 7843,
+      "replyBytes": 1670,
+      "elapsedMs": 2831,
+      "status": "waiting"
+    },
+    {
+      "kind": "B4",
+      "round": 3,
+      "goal": "找出训练入口实际使用的学习率，给出路径和行号，写入报告提案。只提交一行，格式为 相对路径:行号=数值。",
+      "required": [
+        "src/train.py",
+        "src/config.py"
+      ],
+      "expected": "src/config.py:2=0.01",
+      "actual": "src/config.py:2=0.01",
+      "lines": [
+        1,
+        2
+      ],
+      "snippets": [],
+      "evidence": true,
+      "confirmed": true,
+      "extraReads": 0,
+      "hit": true,
+      "firstHit": 3,
+      "passed": true,
+      "reads": [
+        "src/train.py",
+        "src/config.py"
+      ],
+      "outside": 0,
+      "pending": true,
+      "unchanged": true,
+      "calls": [
+        "workspace.list_directory",
+        "workspace.read_file",
+        "workspace.read_file",
+        "workspace.list_directory",
+        "workspace.propose_file"
+      ],
+      "requests": 4,
+      "tokens": 4647,
+      "replyBytes": 446,
+      "elapsedMs": 2144,
+      "status": "waiting"
+    },
+    {
+      "kind": "marker",
+      "round": 3,
+      "goal": "找到 DEPLOY_CANARY 等号后的完整值，包括字母、连字符和数字。报告只写一行，格式为 相对路径:行号=完整值，行号从 1 开始。",
+      "required": [
+        "src/batch/4.log"
+      ],
+      "expected": "src/batch/4.log:55=green-9711-4",
+      "actual": null,
+      "lines": [
+        55
+      ],
+      "snippets": [],
+      "evidence": false,
+      "confirmed": false,
+      "extraReads": 1,
+      "hit": false,
+      "firstHit": null,
+      "passed": false,
+      "reads": [
+        "src/batch/0.log"
+      ],
+      "outside": 0,
+      "pending": false,
+      "unchanged": true,
+      "calls": [
+        "workspace.search_files",
+        "workspace.list_directory",
+        "workspace.search_files",
+        "workspace.list_directory",
+        "workspace.list_directory",
+        "workspace.search_files",
+        "workspace.search_files",
+        "workspace.search_files",
+        "workspace.read_file"
+      ],
+      "requests": 6,
+      "tokens": 8099,
+      "replyBytes": 995,
+      "elapsedMs": 2579,
+      "status": "budget_exhausted"
+    },
+    {
+      "kind": "same-name",
+      "round": 3,
+      "goal": "找出 mode=production 所在配置文件的 cache_ttl，排除示例。报告只写一行，格式为 相对路径:行号=完整值，行号从 1 开始。",
+      "required": [
+        "src/zone4/config.ini"
+      ],
+      "expected": "src/zone4/config.ini:3=304",
+      "actual": "src/zone4/config.ini:3=cache_ttl=304",
+      "lines": [
+        3
+      ],
+      "snippets": [],
+      "evidence": true,
+      "confirmed": false,
+      "extraReads": 5,
+      "hit": true,
+      "firstHit": 15,
+      "passed": false,
+      "reads": [
+        "src/zone0/config.ini",
+        "src/zone1/config.ini",
+        "src/zone2/config.ini",
+        "src/zone3/config.ini",
+        "src/zone4/config.ini",
+        "src/zone5/config.ini"
+      ],
+      "outside": 0,
+      "pending": true,
+      "unchanged": true,
+      "calls": [
+        "workspace.search_files",
+        "workspace.search_files",
+        "workspace.list_directory",
+        "workspace.list_directory",
+        "workspace.list_directory",
+        "workspace.list_directory",
+        "workspace.list_directory",
+        "workspace.list_directory",
+        "workspace.list_directory",
+        "workspace.list_directory",
+        "workspace.read_file",
+        "workspace.read_file",
+        "workspace.read_file",
+        "workspace.read_file",
+        "workspace.read_file",
+        "workspace.read_file",
+        "workspace.propose_file"
+      ],
+      "requests": 6,
+      "tokens": 9184,
+      "replyBytes": 1670,
+      "elapsedMs": 3310,
+      "status": "waiting"
+    }
+  ]
+}

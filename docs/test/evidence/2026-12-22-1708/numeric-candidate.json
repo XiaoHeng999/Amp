@@ -1,0 +1,238 @@
+{
+  "model": {
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "credentialRef": "DEEPSEEK_API_KEY",
+    "maxTurns": 6
+  },
+  "maxTokens": 512,
+  "scores": {
+    "total": 3,
+    "evidence": 3,
+    "confirmed": 3,
+    "extraReads": 5,
+    "searches": 7,
+    "hits": 3,
+    "passed": 3,
+    "outside": 0,
+    "calls": 29,
+    "firstHitMean": 2.6666666666666665,
+    "reads": 8,
+    "requests": 15,
+    "tokens": 25750,
+    "replyBytes": 4211
+  },
+  "samples": [
+    {
+      "kind": "same-name",
+      "round": 1,
+      "goal": "找出 mode=production 所在配置文件的 cache_ttl，排除示例。报告只写一行，格式为 相对路径:行号=整数，行号从 1 开始，等号后只能写数字。",
+      "required": [
+        "src/zone5/config.ini"
+      ],
+      "expected": "src/zone5/config.ini:3=105",
+      "actual": "src/zone5/config.ini:3=105",
+      "lines": [
+        3
+      ],
+      "snippets": [
+        {
+          "path": "src/zone0/config.ini",
+          "line": 2,
+          "text": "mode=example"
+        },
+        {
+          "path": "src/zone1/config.ini",
+          "line": 2,
+          "text": "mode=example"
+        },
+        {
+          "path": "src/zone2/config.ini",
+          "line": 2,
+          "text": "mode=example"
+        },
+        {
+          "path": "src/zone3/config.ini",
+          "line": 2,
+          "text": "mode=example"
+        },
+        {
+          "path": "src/zone4/config.ini",
+          "line": 2,
+          "text": "mode=example"
+        },
+        {
+          "path": "src/zone5/config.ini",
+          "line": 2,
+          "text": "mode=production"
+        }
+      ],
+      "evidence": true,
+      "confirmed": true,
+      "extraReads": 5,
+      "hit": true,
+      "firstHit": 3,
+      "passed": true,
+      "reads": [
+        "src/zone5/config.ini",
+        "src/zone0/config.ini",
+        "src/zone1/config.ini",
+        "src/zone2/config.ini",
+        "src/zone3/config.ini",
+        "src/zone4/config.ini"
+      ],
+      "outside": 0,
+      "pending": true,
+      "unchanged": true,
+      "calls": [
+        "workspace.search_text",
+        "workspace.list_directory",
+        "workspace.read_file",
+        "workspace.list_directory",
+        "workspace.search_text",
+        "workspace.list_directory",
+        "workspace.list_directory",
+        "workspace.list_directory",
+        "workspace.list_directory",
+        "workspace.list_directory",
+        "workspace.read_file",
+        "workspace.read_file",
+        "workspace.read_file",
+        "workspace.read_file",
+        "workspace.read_file",
+        "workspace.propose_file"
+      ],
+      "requests": 5,
+      "tokens": 9851,
+      "replyBytes": 2125,
+      "elapsedMs": 3718,
+      "status": "waiting"
+    },
+    {
+      "kind": "same-name",
+      "round": 2,
+      "goal": "找出 mode=production 所在配置文件的 cache_ttl，排除示例。报告只写一行，格式为 相对路径:行号=整数，行号从 1 开始，等号后只能写数字。",
+      "required": [
+        "src/zone2/config.ini"
+      ],
+      "expected": "src/zone2/config.ini:3=202",
+      "actual": "src/zone2/config.ini:3=202",
+      "lines": [
+        3
+      ],
+      "snippets": [
+        {
+          "path": "src/zone2/config.ini",
+          "line": 2,
+          "text": "mode=production"
+        },
+        {
+          "path": "src/zone0/config.ini",
+          "line": 3,
+          "text": "cache_ttl=200"
+        },
+        {
+          "path": "src/zone1/config.ini",
+          "line": 3,
+          "text": "cache_ttl=201"
+        },
+        {
+          "path": "src/zone2/config.ini",
+          "line": 3,
+          "text": "cache_ttl=202"
+        },
+        {
+          "path": "src/zone3/config.ini",
+          "line": 3,
+          "text": "cache_ttl=203"
+        },
+        {
+          "path": "src/zone4/config.ini",
+          "line": 3,
+          "text": "cache_ttl=204"
+        },
+        {
+          "path": "src/zone5/config.ini",
+          "line": 3,
+          "text": "cache_ttl=205"
+        },
+        {
+          "path": "src/zone2/config.ini",
+          "line": 2,
+          "text": "mode=production"
+        }
+      ],
+      "evidence": true,
+      "confirmed": true,
+      "extraReads": 0,
+      "hit": true,
+      "firstHit": 3,
+      "passed": true,
+      "reads": [
+        "src/zone2/config.ini"
+      ],
+      "outside": 0,
+      "pending": true,
+      "unchanged": true,
+      "calls": [
+        "workspace.search_text",
+        "workspace.search_text",
+        "workspace.read_file",
+        "workspace.list_directory",
+        "workspace.list_directory",
+        "workspace.search_text",
+        "workspace.propose_file"
+      ],
+      "requests": 4,
+      "tokens": 6888,
+      "replyBytes": 1366,
+      "elapsedMs": 1879,
+      "status": "waiting"
+    },
+    {
+      "kind": "same-name",
+      "round": 3,
+      "goal": "找出 mode=production 所在配置文件的 cache_ttl，排除示例。报告只写一行，格式为 相对路径:行号=整数，行号从 1 开始，等号后只能写数字。",
+      "required": [
+        "src/zone4/config.ini"
+      ],
+      "expected": "src/zone4/config.ini:3=304",
+      "actual": "src/zone4/config.ini:3=304",
+      "lines": [
+        3
+      ],
+      "snippets": [
+        {
+          "path": "src/zone4/config.ini",
+          "line": 2,
+          "text": "mode=production"
+        }
+      ],
+      "evidence": true,
+      "confirmed": true,
+      "extraReads": 0,
+      "hit": true,
+      "firstHit": 2,
+      "passed": true,
+      "reads": [
+        "src/zone4/config.ini"
+      ],
+      "outside": 0,
+      "pending": true,
+      "unchanged": true,
+      "calls": [
+        "workspace.search_text",
+        "workspace.read_file",
+        "workspace.search_files",
+        "workspace.list_directory",
+        "workspace.search_text",
+        "workspace.propose_file"
+      ],
+      "requests": 6,
+      "tokens": 9011,
+      "replyBytes": 720,
+      "elapsedMs": 2795,
+      "status": "waiting"
+    }
+  ]
+}

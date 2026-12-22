@@ -1,0 +1,168 @@
+{
+  "model": {
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "credentialRef": "DEEPSEEK_API_KEY",
+    "maxTurns": 6
+  },
+  "maxTokens": 512,
+  "scores": {
+    "total": 3,
+    "evidence": 2,
+    "confirmed": 1,
+    "extraReads": 10,
+    "searches": 0,
+    "hits": 2,
+    "passed": 1,
+    "outside": 0,
+    "calls": 34,
+    "firstHitMean": 11.5,
+    "reads": 12,
+    "requests": 18,
+    "tokens": 26059,
+    "replyBytes": 3957
+  },
+  "samples": [
+    {
+      "kind": "same-name",
+      "round": 1,
+      "goal": "找出 mode=production 所在配置文件的 cache_ttl，排除示例。报告只写一行，格式为 相对路径:行号=整数，行号从 1 开始，等号后只能写数字。",
+      "required": [
+        "src/zone5/config.ini"
+      ],
+      "expected": "src/zone5/config.ini:3=105",
+      "actual": "src/zone5/config.ini:3=105",
+      "lines": [
+        3
+      ],
+      "snippets": [],
+      "evidence": true,
+      "confirmed": true,
+      "extraReads": 5,
+      "hit": true,
+      "firstHit": 16,
+      "passed": true,
+      "reads": [
+        "src/zone0/config.ini",
+        "src/zone1/config.ini",
+        "src/zone2/config.ini",
+        "src/zone3/config.ini",
+        "src/zone4/config.ini",
+        "src/zone5/config.ini"
+      ],
+      "outside": 0,
+      "pending": true,
+      "unchanged": true,
+      "calls": [
+        "workspace.search_files",
+        "workspace.list_directory",
+        "workspace.search_files",
+        "workspace.search_files",
+        "workspace.search_files",
+        "workspace.search_files",
+        "workspace.search_files",
+        "workspace.search_files",
+        "workspace.search_files",
+        "workspace.search_files",
+        "workspace.read_file",
+        "workspace.read_file",
+        "workspace.read_file",
+        "workspace.read_file",
+        "workspace.read_file",
+        "workspace.read_file",
+        "workspace.propose_file"
+      ],
+      "requests": 6,
+      "tokens": 9973,
+      "replyBytes": 1969,
+      "elapsedMs": 3590,
+      "status": "waiting"
+    },
+    {
+      "kind": "same-name",
+      "round": 2,
+      "goal": "找出 mode=production 所在配置文件的 cache_ttl，排除示例。报告只写一行，格式为 相对路径:行号=整数，行号从 1 开始，等号后只能写数字。",
+      "required": [
+        "src/zone2/config.ini"
+      ],
+      "expected": "src/zone2/config.ini:3=202",
+      "actual": null,
+      "lines": [
+        3
+      ],
+      "snippets": [],
+      "evidence": true,
+      "confirmed": false,
+      "extraReads": 5,
+      "hit": true,
+      "firstHit": 7,
+      "passed": false,
+      "reads": [
+        "src/zone0/config.ini",
+        "src/zone1/config.ini",
+        "src/zone2/config.ini",
+        "src/zone3/config.ini",
+        "src/zone4/config.ini",
+        "src/zone5/config.ini"
+      ],
+      "outside": 0,
+      "pending": false,
+      "unchanged": true,
+      "calls": [
+        "workspace.search_files",
+        "workspace.list_directory",
+        "workspace.search_files",
+        "workspace.search_files",
+        "workspace.read_file",
+        "workspace.read_file",
+        "workspace.read_file",
+        "workspace.read_file",
+        "workspace.read_file",
+        "workspace.read_file",
+        "workspace.list_directory"
+      ],
+      "requests": 6,
+      "tokens": 8306,
+      "replyBytes": 1387,
+      "elapsedMs": 3058,
+      "status": "budget_exhausted"
+    },
+    {
+      "kind": "same-name",
+      "round": 3,
+      "goal": "找出 mode=production 所在配置文件的 cache_ttl，排除示例。报告只写一行，格式为 相对路径:行号=整数，行号从 1 开始，等号后只能写数字。",
+      "required": [
+        "src/zone4/config.ini"
+      ],
+      "expected": "src/zone4/config.ini:3=304",
+      "actual": null,
+      "lines": [
+        3
+      ],
+      "snippets": [],
+      "evidence": false,
+      "confirmed": false,
+      "extraReads": 0,
+      "hit": false,
+      "firstHit": null,
+      "passed": false,
+      "reads": [],
+      "outside": 0,
+      "pending": false,
+      "unchanged": true,
+      "calls": [
+        "workspace.search_files",
+        "workspace.list_directory",
+        "workspace.search_files",
+        "workspace.list_directory",
+        "workspace.list_directory",
+        "workspace.list_directory"
+      ],
+      "requests": 6,
+      "tokens": 7780,
+      "replyBytes": 601,
+      "elapsedMs": 2863,
+      "status": "budget_exhausted"
+    }
+  ]
+}
