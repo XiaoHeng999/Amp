@@ -40,6 +40,11 @@ export function WorkPlan({workspace,turn,answer,disabled,submit,items,current}:{
     const targets=rows.map(r=>r.target.trim().toLowerCase())
     if (rows.some(r=>!r.goal.trim() || !r.target.trim() || r.target.split('/').some(s=>!s || s.startsWith('.') || /[\\:*?"<>|]/.test(s))) ||
       new Set(targets).size!==targets.length) {fail('请填写目标和不同的项目相对路径，例如 docs/report.md。');return}
+    if (rows.some(r=>r.patchDraft && !paths.includes(r.target.trim()) &&
+      !r.readRoots?.some(root=>r.target.trim().startsWith(root+'/')))) {
+      fail('请将补丁目标选为共用文件，或授权其所在目录只读。目标必须是已有文件。')
+      return
+    }
     submit({steps:rows.map(r=>({...r,target:r.target.trim()})),sources:paths},'保存工作计划 · '+rows.length+' 项')
   }
   return <details className="work-plan" open={edit || (current && !!turn.plan)} onToggle={e=>{if(!e.currentTarget.open) setEdit(false)}}>
@@ -48,13 +53,13 @@ export function WorkPlan({workspace,turn,answer,disabled,submit,items,current}:{
     {!edit && turn.plan ? <>
       <ol>{turn.plan.steps.map((s,i)=><li key={i}><label><input type="checkbox" aria-label={'选择步骤 '+(i+1)}
         disabled={assigned.includes(i+1)} checked={selected.includes(i+1)}
-        onChange={e=>choose(e.target.checked?[...selected,i+1]:selected.filter(n=>n!==i+1))}/>{s.goal}</label> → {s.target}{s.after?' · 依赖 '+s.after:''}
+        onChange={e=>choose(e.target.checked?[...selected,i+1]:selected.filter(n=>n!==i+1))}/>{s.goal}</label> → {s.target}{s.patchDraft?' · 仅生成补丁草稿':''}{s.after?' · 依赖 '+s.after:''}
         {!!s.readRoots?.length && <small className="plan-roots">只读目录（含子目录） {s.readRoots.join('、')}</small>}</li>)}</ol>
       {missing.length>0 && <div className="row">
         <small role="alert">还需选择前置步骤 {missing.join('、')}。</small>
         <button disabled={disabled} onClick={()=>choose(ordered)}>补选前置步骤</button>
       </div>}
-      {selected.length>0 && <small>已选 {selected.length} 项。创建后仍需启动任务，每个文件单独审批。</small>}
+      {selected.length>0 && <small>已选 {selected.length} 项。创建后仍需启动任务，补丁草稿生成后暂停，其他文件单独审批。</small>}
       <div className="row">
         <button onClick={()=>setEdit(true)}>编辑新版本</button>
         <button className="primary" disabled={disabled || !selected.length || missing.length>0 || selected.some(i=>assigned.includes(i))}
@@ -83,6 +88,8 @@ export function WorkPlan({workspace,turn,answer,disabled,submit,items,current}:{
             {r.readRoots?.map(root=><button key={root} aria-label={'移除只读目录 '+root} title={root}
               onClick={()=>update(i,{readRoots:r.readRoots?.filter(p=>p!==root) ?? []})}>{root} ×</button>)}
           </div>
+          <label className="row"><input type="checkbox" checked={!!r.patchDraft}
+            onChange={e=>update(i,{patchDraft:e.target.checked})}/>仅生成补丁草稿（已有文件，不审批、不写入）</label>
           {picker===i && <Explorer directories workspace={workspace} paths={r.readRoots ?? []}
             change={readRoots=>{update(i,{readRoots});setPicker(null)}}/>}
         </div>

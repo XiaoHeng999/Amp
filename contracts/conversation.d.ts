@@ -24,6 +24,7 @@ export interface Submit {
   parts: TextPart[]
 }
 export interface WorkItem {
+  draft?:{candidateId:string;version:number;digest:string}
   branchId:string
   taskId:string;turnId:string;messageId:string;planId:string;title:string;status:string;position:number
   scheduled?:boolean

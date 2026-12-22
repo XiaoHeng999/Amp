@@ -93,6 +93,11 @@ function Run({item,workspace,refresh,available,reply,guides}:{guides:Map<string,
     {item.planId && ['failed','cancelled'].includes(item.status) &&
       <button onClick={()=>links.insert('请重新规划：'+(task?.goal??item.title)+'\n'+(guide||item.guidance?.text||''),true)}>带入草稿重新规划</button>}
     <div className="work-goal">{task?.goal}</div>
+    {item.draft && <section>
+      <strong>补丁草稿 v{item.draft.version}</strong>
+      <small title={item.draft.digest}> · SHA-256 {item.draft.digest.slice(0,12)}…</small>
+      <p>任务已暂停，未发起审批，原文件未改动。取消任务会撤销草稿。</p>
+    </section>}
     <small>读取 {item.reads} 次 · 模型请求 {item.calls} 次 · {(item.elapsedMs/1000).toFixed(1)} 秒</small>
     {task?.status==='ready' && <button className="primary" disabled={busy || item.blocked || !available}
       onClick={()=>act('task.start',{taskId})}>启动此任务</button>}

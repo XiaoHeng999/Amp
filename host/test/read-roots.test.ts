@@ -374,6 +374,9 @@ await test('17.12d only a fresh target read can create a scoped patch, leaving a
   await assert.rejects(patch.dispatch('ambiguous',{...input,old_text:'='}),/PATCH_AMBIGUOUS/)
   assert.equal(currentPatch(dispatcher.context),null)
   const first=await patch.dispatch('good',input)
+  assert.deepEqual(workItems(db,workspace,conversationId)[0]?.draft,{
+    candidateId:first.details.candidateId,version:1,digest:first.details.digest,
+  })
   const bytes=patchBytes(dispatcher.context,first.details.candidateId)
   assert.deepEqual(bytes.original,Buffer.from(content))
   assert.deepEqual(bytes.proposed,Buffer.from(content.replace('0.01','0.001')))
