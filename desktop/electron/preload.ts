@@ -99,7 +99,8 @@ function turn(value: unknown): Turn {
         const roots = s.readRoots
         if (roots !== undefined && (!Array.isArray(roots) || roots.length > 6 ||
           !roots.every((path: unknown): path is string => typeof path === 'string' && path.length > 0))) return invalid()
-        return {goal:s.goal,target:s.target,after:sequence(s.after),...(roots?.length ? {readRoots:roots} : {})}
+        if(s.patchDraft!==undefined && typeof s.patchDraft!=='boolean') return invalid()
+        return {...(s.patchDraft?{patchDraft:true}:{}),goal:s.goal,target:s.target,after:sequence(s.after),...(roots?.length ? {readRoots:roots} : {})}
       })
       return {...base,sources,plan:{steps,version:sequence(value.plan.version)}}
     }
@@ -152,9 +153,13 @@ function conversationResult(value: unknown): ConversationResult {
   if(kind==='work' && Array.isArray(value.items)) return {kind,items:value.items.map((item:unknown)=>{
     if (!record(item) || typeof item.title!=='string' || typeof item.status!=='string' || typeof item.blocked!=='boolean' ||
       typeof item.messageId!=='string' || typeof item.planId!=='string' || typeof item.turnId!=='string') return invalid()
+    const d=item.draft
+    if(d!==undefined && (!record(d) || typeof d.digest!=='string' || !/^[a-f0-9]{64}$/.test(d.digest) ||
+      !sequence(d.version) || item.status!=='waiting')) return invalid()
+    const draft=record(d) && typeof d.digest==='string' ? {candidateId:identifier(d.candidateId),version:sequence(d.version),digest:d.digest}:undefined
     const g=item.guidance
     const guidance=record(g)&&typeof g.text==='string'&&typeof g.applied==='boolean'?{text:g.text,applied:g.applied,missed:g.missed===true}:undefined
-    return {...(guidance?{guidance}:{}),branchId:identifier(item.branchId),scheduled:item.scheduled===true,taskId:identifier(item.taskId),messageId:item.messageId,planId:item.planId,turnId:item.turnId,title:item.title,status:item.status,blocked:item.blocked,
+    return {...(draft?{draft}:{}),...(guidance?{guidance}:{}),branchId:identifier(item.branchId),scheduled:item.scheduled===true,taskId:identifier(item.taskId),messageId:item.messageId,planId:item.planId,turnId:item.turnId,title:item.title,status:item.status,blocked:item.blocked,
       position:sequence(item.position),reads:sequence(item.reads),calls:sequence(item.calls),elapsedMs:sequence(item.elapsedMs)}
   })}
   if(kind==='files' && Array.isArray(value.items)) return {kind,items:value.items.map((item:unknown)=>{

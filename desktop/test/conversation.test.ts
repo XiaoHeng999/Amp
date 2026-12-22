@@ -25,6 +25,18 @@ test('15.A02 sandbox preload rejects malformed messages and isolates unknown blo
     response = {...snapshot,messages:[{...snapshot.messages[0],...patch}]}
     await assert.rejects(read(),/Invalid conversation/)
   }
+  response={...snapshot,turns:[{id:'turn',status:'done',intent:'plan',sources:[],plan:{version:1,
+    steps:[{goal:'draft',target:'a.txt',after:0,patchDraft:true}]}}]}
+  const plan=await read()
+  assert.ok(plan.kind==='snapshot' && plan.turns[0]?.plan?.steps[0]?.patchDraft)
+  const draft={candidateId:'candidate',version:1,digest:'a'.repeat(64)}
+  const item={taskId:'task',branchId:'branch',title:'a.txt',status:'waiting',blocked:false,position:1,
+    messageId:'m',turnId:'t',planId:'p',reads:1,calls:1,elapsedMs:0,draft}
+  response={kind:'work',items:[item]}
+  const work=await read()
+  assert.ok(work.kind==='work' && work.items[0]?.draft?.candidateId==='candidate')
+  response={kind:'work',items:[{...item,draft:{...draft,digest:'bad'}}]}
+  await assert.rejects(read(),/Invalid conversation/)
   response = fixture.events
   assert.equal((await api.conversation('root',{version:1,command:'conversation.events',conversationId:'c',after:1,limit:1})).kind,'events')
 }).catch((error:unknown) => {throw error})
