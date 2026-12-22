@@ -1134,3 +1134,79 @@ node evals/tool-chain.mjs --offline "$out/chain-offline.json"
 node --env-file=.env evals/tool-chain.mjs --live "$out/chain-live.json"
 node evals/engineering/repair-metrics.mjs docs/test/evidence/2026-12-22-repair
 ```
+
+## 17.17 规则核对、预算和跨文件验收
+
+[分步说明](../steps/17-17-order.md) · [完整工程报告](evidence/2026-12-22-order/comparison.md) · [逐例统计](evidence/2026-12-22-order/metrics.json) · [原始数据](evidence/2026-12-22-order/)
+
+### 公开反例与排序规则
+
+基线 c70dc44，候选 5b9e489。deepseek-flash，扩展六题各三次、每任务最多六轮、单次 2048 输出 Token、两次提案、组预算 70,000 Token。候选在 32 个预设排序组合里寻找唯一符合全部公开样例的假设。只在失败后追加提示。没有读取隐藏验收，也不改变通过判据。此前 17.16 的 16/18 属于另一轮独立采样。
+
+| 指标 | 新跑基线 | 候选 |
+|---|---:|---:|
+| 完成 | 14/18 (77.78%) | 17/18 (94.44%) |
+| 首次完成 | 12 | 12 |
+| 二稿修复 | 2/6 | 5/6 |
+| queue | 0/3 | 3/3 |
+| ledger | 2/3 | 2/3 |
+| 原通过改坏 | 31/114 | 0/94 |
+| 公开样例平均匹配率 | 87.55% | 96.75% |
+| 请求 | 48 | 45 |
+| 总 Token | 36,711 | 33,679 |
+| 每完成一项 Token | 2,622.21 | 1,981.12 |
+
+完成率增加 16.67 个百分点，原比较器通过。其余四题两版均 3/3。[固定首稿](evidence/2026-12-22-order/paired-live.json) 使用 17.16 候选的全部六份失败首稿，读取与首稿由脚本注入，每版每份一次真实修复，交替请求顺序。只有三个 queue 请求的反馈发生改变，各新增 194 字节。总修复 4/6 → 5/6，Token 7,515 → 7,527。queue 前两份转成功，第三份转失败。小样本且规则族特定，不能推断已稳定掌握通用排序推理。
+
+### 综合任务与预算
+
+沿用 17.16 双计划临时工作区、每阶段单次输出 512 Token。五轮新跑两组，六轮原版引用上轮结果。候选阶段提示对应 3d5d636，实测后补入仅在额外输入或非完整读取时触发的保护提示。三组均脚本审批。
+
+| 每阶段轮数 | 交付 | 目录列举 | 读取 | 请求 | 总 Token |
+|---|---:|---:|---:|---:|---:|
+| [五轮基线](evidence/2026-12-22-order/chain5-base.json) | 2/3 | 5 | 11 | 22 | 32,384 |
+| [五轮候选](evidence/2026-12-22-order/chain5-candidate.json) | 3/3 | 0 | 9 | 26 | 34,441 |
+| [六轮历史](evidence/2026-12-22-repair/chain-live.json) | 3/3 | 3 | 11 | 27 | 37,431 |
+| [六轮候选](evidence/2026-12-22-order/chain6-candidate.json) | 3/3 | 1 | 9 | 25 | 33,133 |
+
+五轮基线第一组未能进入补丁阶段。五轮总消耗增加 6.35%，按交付数分摊从 16,192 降至 11,480 Token。六轮对比总量减少 11.48%。离线注入错误首稿后修复交付 3/3。
+
+### 外部引导子集
+
+[原始测试结果](evidence/2026-12-22-order/swe-score.json) · [基线请求](evidence/2026-12-22-order/swe-base.json) · [候选请求](evidence/2026-12-22-order/swe-candidate.json)
+
+复用 [agent07 手选缓存](2026-12-18-agent-07.md#公开题与仓库修复)的原件和测试环境。两版各独立生成一次草稿，输入含定位好的文件片段。仅挂载候选文件进行隔离 pytest，不执行审批写入。每题六轮上限、单次输出 2048 Token。原件必须复现目标失败且指定回归全部通过。
+
+| 题号 | 指定回归用例数 | c70dc44 | 3d5d636 |
+|---|---:|---|---|
+| Flask 5014 | 59 | 通过 | 通过 |
+| SymPy 19637 | 40 | 通过 | 通过 |
+| SymPy 23262 | 61 | 通过 | 通过 |
+| SymPy 24562 | 105 | 目标失败 | 目标失败 |
+
+两组均 3/4，指定回归各 265/265，Token 14,412 → 13,981。仅限手选、已定位的 SWE-bench Verified 子集。未运行官方全量评测。
+
+### 联合检查与交付
+
+[离线](evidence/2026-12-22-order/joint-offline.json) 故意不一致的补丁组 3/3 被拒绝，纠正后交付 3/3。[真实模型](evidence/2026-12-22-order/joint-live.json) 两个独立草稿任务分别最多五轮，每次输出上限 512 Token。草稿 6/6，联合验收、一次审批后交付均 3/3，合计 14 次请求、17,936 Token。协调器负责组装，模型没有额外写权限。提案事务会回滚，文件执行仍按 08.05 保留冲突前的写入结果。
+
+最终 Host 302 项通过，真实 Pi 配置、Windows 两项跳过。沙箱 4/4，比较器 12/12，动态选择 16/16，禁止调用拦截 7/7。
+
+### 复现入口
+
+先构建对应版本的 Host。真实调用会计费。对照使用同一份评测脚本搭配不同版本的 host/dist。工程基线及候选分别运行 live.mjs，按 17.16 的方式调用 compare.py。配对需要本地历史提案，外部子集需要包含已打测试补丁的源码树、原件及 venv 的 agent07 缓存。
+
+```sh
+out=$(mktemp -d)
+node evals/engineering/repair-metrics.mjs docs/test/evidence/2026-12-22-order
+AMP_EVAL_MAX_TOKENS=70000 node --env-file=.env evals/engineering/live.mjs --live "$out/full" regression 3 2 --extended
+node --env-file=.env evals/engineering/paired-repair.mjs --live evals/reports/repair-candidate "$out/pairs.json" --order
+node --env-file=.env evals/tool-chain.mjs --live "$out/chain5.json" --desktop-budget
+node --env-file=.env evals/tool-chain.mjs --live "$out/chain6.json"
+node evals/joint-patches.mjs --offline "$out/offline.json"
+node --env-file=.env evals/joint-patches.mjs --live "$out/joint.json"
+# old 为带相同评测脚本的基线独立目录
+node --env-file=.env "$old/evals/swe-guided.mjs" --live evals/reports/agent07 "$out/old"
+node --env-file=.env evals/swe-guided.mjs --live evals/reports/agent07 "$out/new"
+python3 evals/swe-guided-score.py evals/reports/agent07 "$out/old" "$out/new" "$out/swe.json"
+```
