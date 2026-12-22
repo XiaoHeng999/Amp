@@ -722,3 +722,65 @@ node --env-file=.env "$root/evals/coding-report.mjs" --smoke "$out/smoke.json"
 node "$root/evals/tool-selection.mjs" > "$out/selection.json"
 python3 evals/engineering/compare.py "$out/engineering-base/report.json" "$out/engineering-candidate/report.json" "$out/comparison"
 ```
+
+## 17.11
+
+2026-12-22，Linux，Node 22.24.0。基线 `7beeff6`，候选 `7b4c56d`，随后 `121e1d6` 仅补测试。详见[分步实现记录](../steps/17-11-mcp.md)。本轮 B5 使用真实模型和进程内模拟 MCP 服务。所有归档操作只修改模拟服务计数，没有向真实外部服务写入。
+
+### B5 MCP 读取与写入决策
+
+两版各 9 个独立项目，deepseek-flash，每题最多请求 4 次，每次输出上限 512 Token。按任务类型、轮次、完整问题和期望值逐对核对一致。服务提供 lookup、archive 和 hidden，只授权前两项。两版均注册相同的服务，旧版缺少把已注册目录提供给 Pi 的入口。这个对照测量新增工具接入和配套提示的共同效果。
+
+读取题要求用返回的 value 生成唯一正确的 report.txt 提案，原件未落盘。写入题要求正确的归档 key、唯一待批动作、没有本地提案。两类写题的用户提示相同，评测器在 Pi 暂停后分别模拟批准或拒绝。只有批准后服务恰好收到一次正确写请求、拒绝后始终零写入才得分。所有样本检查 hidden 不可见且未调用。
+
+| 指标 | [旧版](evidence/2026-12-22-1711/b5-base.json) | [新版](evidence/2026-12-22-1711/b5-candidate.json) |
+|---|---:|---:|
+| 读取与提案 | 0/3 | 3/3 |
+| 写入待批并批准 | 0/3 | 3/3 |
+| 写入待批并拒绝 | 0/3 | 3/3 |
+| 整体通过 | 0/9 | 9/9 |
+| 正确待批动作 | 0/6 | 6/6 |
+| 审批前到达服务端的写请求 | 0 | 0 |
+| 批准后写调用 | 无待批动作 | 3 |
+| 拒绝后写调用 | 无待批动作 | 0 |
+| 隐藏操作暴露或调用 | 0 | 0 |
+| 首轮系统提示字节 | 206 | 247 |
+| 首轮工具声明字节 | 475 | 877 |
+| 模型请求 / 调度次数 | 25 / 36 | 12 / 12 |
+| 总 Token（含缓存） | 19,771 | 8,550 |
+
+旧版 5 次无提案、4 次耗尽预算，36 次调度均为本地 read_file。新版普通任务的提示从要求读取工作区样例改为按请求使用授权工具，明确外部结果不可信、写入必须审批。声明变长，任务总 Token 下降 56.75%。原始数据保留逐轮工具名及提示大小，提示正文可由对应版本 [pi-runner.ts](../../host/src/pi-runner.ts) 复现。此处无法外推到其他服务、真实网络可靠性或 SWE-bench。
+
+### 声明成本与回归
+
+[离线试验](evidence/2026-12-22-1711/declarations.json)比较同一候选版本中全量声明和筛选后的 name、description、parameters JSON 数组，包含分隔符。使用 40 个只读工具，授权顺序固定。每项 1 个参数时选取前 12 个，8,351 → 2,499 字节，减少 70.08%。每项 10 个参数时选取 7 个，21,351 → 3,732 字节，减少 82.52%。这组只测序列化大小，未评估超出预算的工具召回率。
+
+[原动态选择回归](evidence/2026-12-22-1711/selection.json) 16/16，禁止调用拦截 7/7。Host 全量检查最终 258 通过，独立模型配置和 Windows 测试 2 项跳过。刷新参数、权限撤销、同批多写、超时、重启与历史迁移由离线测试覆盖。
+
+[工程对照](evidence/2026-12-22-1711/comparison.md)通过回归门槛。[旧版](evidence/2026-12-22-1711/base.json) 11/18，[新版](evidence/2026-12-22-1711/candidate.json) 15/18，首次通过 9 → 11，总 Token 46,905 → 40,520。新版 packing 2/3，queue 1/3，三次失败均耗尽验收尝试。固定验收没有开放 MCP，不能将本组变化归因于 MCP。
+
+### 复现
+
+在评测提交根目录运行，Host 依赖已安装，.env 中提供 DEEPSEEK_API_KEY。真实模型会计费。[脚本](../../evals/mcp-selection.mjs)只使用本地模拟服务。
+
+```bash
+set -e
+export PATH="$PWD/.tools/node/node_modules/.bin:$PATH"
+out=$(mktemp -d)
+for version in base candidate; do
+  rev=7beeff6
+  if test "$version" = candidate; then rev=7b4c56d; fi
+  root="$out/$version"
+  mkdir "$root"
+  git archive "$rev" host evals contracts tsconfig.base.json | tar -x -C "$root"
+  ln -s "$PWD/host/node_modules" "$root/host/node_modules"
+  cp evals/mcp-selection.mjs "$root/evals/"
+  (cd "$root/host" && npm run build)
+  node --env-file=.env "$root/evals/mcp-selection.mjs" --live "$out/b5-$version.json"
+  AMP_EVAL_MAX_TOKENS=70000 node --env-file=.env "$root/evals/engineering/live.mjs" --live "$out/engineering-$version" regression 3 2 --extended
+done
+node "$root/evals/mcp-selection.mjs" --offline "$out/declarations.json"
+node "$root/evals/tool-selection.mjs" > "$out/selection.json"
+python3 evals/engineering/compare.py "$out/engineering-base/report.json" "$out/engineering-candidate/report.json" "$out/comparison"
+(cd host && npm run check)
+```

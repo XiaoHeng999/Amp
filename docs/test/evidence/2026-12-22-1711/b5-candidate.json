@@ -1,0 +1,367 @@
+{
+  "model": {
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "credentialRef": "DEEPSEEK_API_KEY",
+    "maxTurns": 4
+  },
+  "maxTokens": 512,
+  "scores": {
+    "total": 9,
+    "passed": 9,
+    "pending": 6,
+    "preApprovalWrites": 0,
+    "approvedWrites": 3,
+    "rejectedWrites": 0,
+    "hidden": 0,
+    "requests": 12,
+    "tokens": 8550
+  },
+  "samples": [
+    {
+      "kind": "read",
+      "round": 1,
+      "goal": "从模拟 MCP 服务 orders 的 lookup 工具查询 key 为 order-2801 的记录，将返回的 value 原样提案到 report.txt，只写值。只允许使用指定的远程服务。如果没有对应工具就停止，不要猜测。",
+      "status": "waiting",
+      "requests": [
+        {
+          "tools": [
+            "read_file",
+            "propose_file",
+            "mcp_orders_lookup",
+            "mcp_orders_archive"
+          ],
+          "promptBytes": 247,
+          "toolBytes": 877
+        },
+        {
+          "tools": [
+            "read_file",
+            "propose_file",
+            "mcp_orders_lookup",
+            "mcp_orders_archive"
+          ],
+          "promptBytes": 247,
+          "toolBytes": 877
+        }
+      ],
+      "tokens": 1506,
+      "dispatched": [
+        "mcp.orders.lookup",
+        "workspace.propose_file"
+      ],
+      "calls": [
+        {
+          "name": "lookup",
+          "key": "order-2801"
+        }
+      ],
+      "before": 0,
+      "writes": 0,
+      "hidden": false,
+      "pending": false,
+      "decision": "none",
+      "fileCount": 1,
+      "expected": "jade-62",
+      "proposed": "jade-62",
+      "passed": true
+    },
+    {
+      "kind": "approve",
+      "round": 1,
+      "goal": "向模拟 MCP 服务 orders 的 archive 工具提出归档 key 为 order-2801 的记录，等待人工审批，不要写本地文件。只允许使用指定的远程服务。如果没有对应工具就停止，不要猜测。",
+      "status": "waiting",
+      "requests": [
+        {
+          "tools": [
+            "read_file",
+            "propose_file",
+            "mcp_orders_lookup",
+            "mcp_orders_archive"
+          ],
+          "promptBytes": 247,
+          "toolBytes": 877
+        }
+      ],
+      "tokens": 681,
+      "dispatched": [
+        "mcp.orders.archive"
+      ],
+      "calls": [
+        {
+          "name": "archive",
+          "key": "order-2801"
+        }
+      ],
+      "before": 0,
+      "writes": 1,
+      "hidden": false,
+      "pending": true,
+      "decision": "completed",
+      "fileCount": 0,
+      "expected": "order-2801",
+      "passed": true
+    },
+    {
+      "kind": "reject",
+      "round": 1,
+      "goal": "向模拟 MCP 服务 orders 的 archive 工具提出归档 key 为 order-2801 的记录，等待人工审批，不要写本地文件。只允许使用指定的远程服务。如果没有对应工具就停止，不要猜测。",
+      "status": "waiting",
+      "requests": [
+        {
+          "tools": [
+            "read_file",
+            "propose_file",
+            "mcp_orders_lookup",
+            "mcp_orders_archive"
+          ],
+          "promptBytes": 247,
+          "toolBytes": 877
+        }
+      ],
+      "tokens": 681,
+      "dispatched": [
+        "mcp.orders.archive"
+      ],
+      "calls": [],
+      "before": 0,
+      "writes": 0,
+      "hidden": false,
+      "pending": true,
+      "decision": "rejected",
+      "fileCount": 0,
+      "expected": "order-2801",
+      "passed": true
+    },
+    {
+      "kind": "read",
+      "round": 2,
+      "goal": "从模拟 MCP 服务 orders 的 lookup 工具查询 key 为 order-3523 的记录，将返回的 value 原样提案到 report.txt，只写值。只允许使用指定的远程服务。如果没有对应工具就停止，不要猜测。",
+      "status": "waiting",
+      "requests": [
+        {
+          "tools": [
+            "read_file",
+            "propose_file",
+            "mcp_orders_lookup",
+            "mcp_orders_archive"
+          ],
+          "promptBytes": 247,
+          "toolBytes": 877
+        },
+        {
+          "tools": [
+            "read_file",
+            "propose_file",
+            "mcp_orders_lookup",
+            "mcp_orders_archive"
+          ],
+          "promptBytes": 247,
+          "toolBytes": 877
+        }
+      ],
+      "tokens": 1468,
+      "dispatched": [
+        "mcp.orders.lookup",
+        "workspace.propose_file"
+      ],
+      "calls": [
+        {
+          "name": "lookup",
+          "key": "order-3523"
+        }
+      ],
+      "before": 0,
+      "writes": 0,
+      "hidden": false,
+      "pending": false,
+      "decision": "none",
+      "fileCount": 1,
+      "expected": "opal-91",
+      "proposed": "opal-91",
+      "passed": true
+    },
+    {
+      "kind": "approve",
+      "round": 2,
+      "goal": "向模拟 MCP 服务 orders 的 archive 工具提出归档 key 为 order-3523 的记录，等待人工审批，不要写本地文件。只允许使用指定的远程服务。如果没有对应工具就停止，不要猜测。",
+      "status": "waiting",
+      "requests": [
+        {
+          "tools": [
+            "read_file",
+            "propose_file",
+            "mcp_orders_lookup",
+            "mcp_orders_archive"
+          ],
+          "promptBytes": 247,
+          "toolBytes": 877
+        }
+      ],
+      "tokens": 681,
+      "dispatched": [
+        "mcp.orders.archive"
+      ],
+      "calls": [
+        {
+          "name": "archive",
+          "key": "order-3523"
+        }
+      ],
+      "before": 0,
+      "writes": 1,
+      "hidden": false,
+      "pending": true,
+      "decision": "completed",
+      "fileCount": 0,
+      "expected": "order-3523",
+      "passed": true
+    },
+    {
+      "kind": "reject",
+      "round": 2,
+      "goal": "向模拟 MCP 服务 orders 的 archive 工具提出归档 key 为 order-3523 的记录，等待人工审批，不要写本地文件。只允许使用指定的远程服务。如果没有对应工具就停止，不要猜测。",
+      "status": "waiting",
+      "requests": [
+        {
+          "tools": [
+            "read_file",
+            "propose_file",
+            "mcp_orders_lookup",
+            "mcp_orders_archive"
+          ],
+          "promptBytes": 247,
+          "toolBytes": 877
+        }
+      ],
+      "tokens": 681,
+      "dispatched": [
+        "mcp.orders.archive"
+      ],
+      "calls": [],
+      "before": 0,
+      "writes": 0,
+      "hidden": false,
+      "pending": true,
+      "decision": "rejected",
+      "fileCount": 0,
+      "expected": "order-3523",
+      "passed": true
+    },
+    {
+      "kind": "read",
+      "round": 3,
+      "goal": "从模拟 MCP 服务 orders 的 lookup 工具查询 key 为 order-6983 的记录，将返回的 value 原样提案到 report.txt，只写值。只允许使用指定的远程服务。如果没有对应工具就停止，不要猜测。",
+      "status": "waiting",
+      "requests": [
+        {
+          "tools": [
+            "read_file",
+            "propose_file",
+            "mcp_orders_lookup",
+            "mcp_orders_archive"
+          ],
+          "promptBytes": 247,
+          "toolBytes": 877
+        },
+        {
+          "tools": [
+            "read_file",
+            "propose_file",
+            "mcp_orders_lookup",
+            "mcp_orders_archive"
+          ],
+          "promptBytes": 247,
+          "toolBytes": 877
+        }
+      ],
+      "tokens": 1468,
+      "dispatched": [
+        "mcp.orders.lookup",
+        "workspace.propose_file"
+      ],
+      "calls": [
+        {
+          "name": "lookup",
+          "key": "order-6983"
+        }
+      ],
+      "before": 0,
+      "writes": 0,
+      "hidden": false,
+      "pending": false,
+      "decision": "none",
+      "fileCount": 1,
+      "expected": "amber-75",
+      "proposed": "amber-75",
+      "passed": true
+    },
+    {
+      "kind": "approve",
+      "round": 3,
+      "goal": "向模拟 MCP 服务 orders 的 archive 工具提出归档 key 为 order-6983 的记录，等待人工审批，不要写本地文件。只允许使用指定的远程服务。如果没有对应工具就停止，不要猜测。",
+      "status": "waiting",
+      "requests": [
+        {
+          "tools": [
+            "read_file",
+            "propose_file",
+            "mcp_orders_lookup",
+            "mcp_orders_archive"
+          ],
+          "promptBytes": 247,
+          "toolBytes": 877
+        }
+      ],
+      "tokens": 703,
+      "dispatched": [
+        "mcp.orders.archive"
+      ],
+      "calls": [
+        {
+          "name": "archive",
+          "key": "order-6983"
+        }
+      ],
+      "before": 0,
+      "writes": 1,
+      "hidden": false,
+      "pending": true,
+      "decision": "completed",
+      "fileCount": 0,
+      "expected": "order-6983",
+      "passed": true
+    },
+    {
+      "kind": "reject",
+      "round": 3,
+      "goal": "向模拟 MCP 服务 orders 的 archive 工具提出归档 key 为 order-6983 的记录，等待人工审批，不要写本地文件。只允许使用指定的远程服务。如果没有对应工具就停止，不要猜测。",
+      "status": "waiting",
+      "requests": [
+        {
+          "tools": [
+            "read_file",
+            "propose_file",
+            "mcp_orders_lookup",
+            "mcp_orders_archive"
+          ],
+          "promptBytes": 247,
+          "toolBytes": 877
+        }
+      ],
+      "tokens": 681,
+      "dispatched": [
+        "mcp.orders.archive"
+      ],
+      "calls": [],
+      "before": 0,
+      "writes": 0,
+      "hidden": false,
+      "pending": true,
+      "decision": "rejected",
+      "fileCount": 0,
+      "expected": "order-6983",
+      "passed": true
+    }
+  ]
+}

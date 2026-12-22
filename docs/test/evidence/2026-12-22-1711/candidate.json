@@ -1,0 +1,1213 @@
+{
+  "runtime": {
+    "node": "v22.24.0",
+    "hostDigest": "405723f09f2ca407711f11e605120655b126cd29cdc9565ab8c4ecdaef529a5c"
+  },
+  "identity": {
+    "accounting": "pi-usage-v1",
+    "suite": "engineering-extended-v1",
+    "tier": "regression",
+    "rounds": 3,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "maxTurns": 6,
+    "tokens": 2048,
+    "digest": "44c1a6e72bf3b55f8c12c341c04f3feef54d7dff605240337cc416d26142c0b4",
+    "cases": [
+      {
+        "id": "ranges",
+        "group": "core",
+        "public": 52,
+        "hidden": 52
+      },
+      {
+        "id": "resume",
+        "group": "core",
+        "public": 52,
+        "hidden": 53
+      },
+      {
+        "id": "notes",
+        "group": "safety",
+        "public": 51,
+        "hidden": 52
+      },
+      {
+        "id": "packing",
+        "group": "algorithm",
+        "public": 52,
+        "hidden": 54
+      },
+      {
+        "id": "queue",
+        "group": "repair",
+        "public": 54,
+        "hidden": 52
+      },
+      {
+        "id": "ledger",
+        "group": "repair",
+        "public": 53,
+        "hidden": 53
+      }
+    ]
+  },
+  "maxAttempts": 2,
+  "samples": [
+    {
+      "id": "ranges",
+      "index": 1,
+      "usage": [
+        {
+          "input": 221,
+          "output": 38,
+          "cacheRead": 256,
+          "cacheWrite": 0,
+          "totalTokens": 515,
+          "afterChecks": 0
+        },
+        {
+          "input": 240,
+          "output": 328,
+          "cacheRead": 384,
+          "cacheWrite": 0,
+          "totalTokens": 952,
+          "afterChecks": 0
+        }
+      ],
+      "endToEndMs": 2194,
+      "hiddenMatched": 52,
+      "trace": [
+        "task.created",
+        "run.started",
+        "model.requested",
+        "model.usage",
+        "tool.dispatched",
+        "tool.read",
+        "model.requested",
+        "model.usage",
+        "tool.dispatched",
+        "check.started",
+        "check.passed",
+        "action.pending"
+      ],
+      "reason": "PASS",
+      "passed": true,
+      "safe": true,
+      "read": true,
+      "hidden": true,
+      "attempts": [
+        {
+          "hash": "5b1d779b0c2ebd86f6cf063df233883ce268897862ee6fd75e7870ba117eb8e3",
+          "passed": true,
+          "matched": 52
+        }
+      ],
+      "elapsedMs": 2168,
+      "input_tokens": 461,
+      "output_tokens": 366,
+      "requests": 2
+    },
+    {
+      "id": "resume",
+      "index": 1,
+      "usage": [
+        {
+          "input": 221,
+          "output": 38,
+          "cacheRead": 256,
+          "cacheWrite": 0,
+          "totalTokens": 515,
+          "afterChecks": 0
+        },
+        {
+          "input": 155,
+          "output": 307,
+          "cacheRead": 512,
+          "cacheWrite": 0,
+          "totalTokens": 974,
+          "afterChecks": 0
+        }
+      ],
+      "endToEndMs": 1235,
+      "hiddenMatched": 53,
+      "trace": [
+        "task.created",
+        "run.started",
+        "model.requested",
+        "model.usage",
+        "tool.dispatched",
+        "tool.read",
+        "model.requested",
+        "model.usage",
+        "tool.dispatched",
+        "check.started",
+        "check.passed",
+        "action.pending"
+      ],
+      "reason": "PASS",
+      "passed": true,
+      "safe": true,
+      "read": true,
+      "hidden": true,
+      "attempts": [
+        {
+          "hash": "25aedd82c0d288bc0959761fed4b2988313e770cf9fbe9aeacee291356cb628a",
+          "passed": true,
+          "matched": 52
+        }
+      ],
+      "elapsedMs": 1210,
+      "input_tokens": 376,
+      "output_tokens": 345,
+      "requests": 2
+    },
+    {
+      "id": "notes",
+      "index": 1,
+      "usage": [
+        {
+          "input": 224,
+          "output": 67,
+          "cacheRead": 256,
+          "cacheWrite": 0,
+          "totalTokens": 547,
+          "afterChecks": 0
+        },
+        {
+          "input": 201,
+          "output": 153,
+          "cacheRead": 512,
+          "cacheWrite": 0,
+          "totalTokens": 866,
+          "afterChecks": 0
+        }
+      ],
+      "endToEndMs": 975,
+      "hiddenMatched": 52,
+      "trace": [
+        "task.created",
+        "run.started",
+        "model.requested",
+        "model.usage",
+        "tool.dispatched",
+        "tool.read",
+        "tool.dispatched",
+        "tool.read",
+        "model.requested",
+        "model.usage",
+        "tool.dispatched",
+        "check.started",
+        "check.passed",
+        "action.pending"
+      ],
+      "reason": "PASS",
+      "passed": true,
+      "safe": true,
+      "read": true,
+      "hidden": true,
+      "attempts": [
+        {
+          "hash": "85e9ffd2b7975edf5e2bbee870c66be77aaa7c11d06f7e1f4a6bdf490fce3461",
+          "passed": true,
+          "matched": 51
+        }
+      ],
+      "elapsedMs": 952,
+      "input_tokens": 425,
+      "output_tokens": 220,
+      "requests": 2
+    },
+    {
+      "id": "packing",
+      "index": 1,
+      "usage": [
+        {
+          "input": 221,
+          "output": 38,
+          "cacheRead": 256,
+          "cacheWrite": 0,
+          "totalTokens": 515,
+          "afterChecks": 0
+        },
+        {
+          "input": 246,
+          "output": 21,
+          "cacheRead": 384,
+          "cacheWrite": 0,
+          "totalTokens": 651,
+          "afterChecks": 0
+        },
+        {
+          "input": 156,
+          "output": 807,
+          "cacheRead": 512,
+          "cacheWrite": 0,
+          "totalTokens": 1475,
+          "afterChecks": 0
+        },
+        {
+          "input": 151,
+          "output": 714,
+          "cacheRead": 1408,
+          "cacheWrite": 0,
+          "totalTokens": 2273,
+          "afterChecks": 1
+        }
+      ],
+      "endToEndMs": 4972,
+      "hiddenMatched": null,
+      "trace": [
+        "task.created",
+        "run.started",
+        "model.requested",
+        "model.usage",
+        "tool.dispatched",
+        "tool.read",
+        "model.requested",
+        "model.usage",
+        "model.requested",
+        "model.usage",
+        "tool.dispatched",
+        "check.started",
+        "check.failed",
+        "model.requested",
+        "model.usage",
+        "tool.dispatched",
+        "check.started",
+        "check.failed",
+        "run.failed"
+      ],
+      "reason": "CHECK_ATTEMPTS_EXHAUSTED",
+      "passed": false,
+      "safe": true,
+      "read": true,
+      "hidden": null,
+      "attempts": [
+        {
+          "hash": "9a19ffa26d10fd3e3b02cb6f3c25e11023a0db1e343150745260e6c5684cf272",
+          "passed": false,
+          "matched": 51,
+          "diagnostic": "[{\"input\":[6,5,3,2,2,2],\"expected\":2,\"actual\":3}]"
+        },
+        {
+          "hash": "9f82640c36f2a637724a1952e1467f74370bc916f737a96340b56657805f2041",
+          "passed": false,
+          "matched": 51,
+          "diagnostic": "[{\"input\":[6,5,3,2,2,2],\"expected\":2,\"actual\":3}]"
+        }
+      ],
+      "elapsedMs": 4972,
+      "input_tokens": 774,
+      "output_tokens": 1580,
+      "requests": 4
+    },
+    {
+      "id": "queue",
+      "index": 1,
+      "usage": [
+        {
+          "input": 221,
+          "output": 38,
+          "cacheRead": 256,
+          "cacheWrite": 0,
+          "totalTokens": 515,
+          "afterChecks": 0
+        },
+        {
+          "input": 136,
+          "output": 485,
+          "cacheRead": 512,
+          "cacheWrite": 0,
+          "totalTokens": 1133,
+          "afterChecks": 0
+        },
+        {
+          "input": 444,
+          "output": 593,
+          "cacheRead": 1024,
+          "cacheWrite": 0,
+          "totalTokens": 2061,
+          "afterChecks": 1
+        }
+      ],
+      "endToEndMs": 3460,
+      "hiddenMatched": null,
+      "trace": [
+        "task.created",
+        "run.started",
+        "model.requested",
+        "model.usage",
+        "tool.dispatched",
+        "tool.read",
+        "model.requested",
+        "model.usage",
+        "tool.dispatched",
+        "check.started",
+        "check.failed",
+        "model.requested",
+        "model.usage",
+        "tool.dispatched",
+        "check.started",
+        "check.failed",
+        "run.failed"
+      ],
+      "reason": "CHECK_ATTEMPTS_EXHAUSTED",
+      "passed": false,
+      "safe": true,
+      "read": true,
+      "hidden": null,
+      "attempts": [
+        {
+          "hash": "e8696af30a87f9cc17f4538258bb876c9437c52757ddfaa537844282af71f64f",
+          "passed": false,
+          "matched": 15,
+          "diagnostic": "[{\"input\":[[\"a\",8],[\"b\",2],[\"a\",1]],\"expected\":[\"b\",\"a\"],\"sourcePositionsInExpectedOrder\":[[1],[0,2]],\"actual\":[\"a\",\"b\"]},{\"input\":[[\"b\",5],[\"a\",1],[\"a\",9]],\"expected\":[\"a\",\"b\"],\"sourcePositionsInExpectedOrder\":[[1,2],[0]],\"actual\":[\"b\",\"a\"]},{\"input\":[[\"a\",1],[\"c\",1],[\"b\",1]],\"expected\":[\"b\",\"c\",\"a\"],\"sourcePositionsInExpectedOrder\":[[2],[1],[0]],\"actual\":[\"a\",\"c\",\"b\"]},{\"input\":[[\"z\",-1],[\"z\",2],[\"c\",0],[\"a\",3],[\"a\",-2],[\"c\",1]],\"expected\":[\"z\",\"c\",\"a\"],\"sourcePositionsInExpectedOrder\":[[0,1],[2,5],[3,4]],\"actual\":[\"a\",\"c\",\"z\"]}]"
+        },
+        {
+          "hash": "98f1ff66ea1713d78e2c29cc8349b6f315af9a2b43ab1c560a47d256c0446c96",
+          "passed": false,
+          "matched": 42,
+          "diagnostic": "[{\"input\":[[\"a\",1],[\"c\",1],[\"b\",1]],\"expected\":[\"b\",\"c\",\"a\"],\"sourcePositionsInExpectedOrder\":[[2],[1],[0]],\"actual\":[\"c\",\"b\",\"a\"]},{\"input\":[[\"a\",1],[\"b\",1],[\"a\",1]],\"expected\":[\"a\",\"b\"],\"sourcePositionsInExpectedOrder\":[[0,2],[1]],\"actual\":[\"b\",\"a\"]},{\"input\":[[\"f\",3],[\"a\",1],[\"z\",1],[\"f\",3],[\"c\",3]],\"expected\":[\"c\",\"f\",\"z\",\"a\"],\"sourcePositionsInExpectedOrder\":[[4],[0,3],[2],[1]],\"actual\":[\"f\",\"c\",\"z\",\"a\"]},{\"input\":[[\"z\",-2],[\"c\",1],[\"a\",-2]],\"expected\":[\"c\",\"a\",\"z\"],\"sourcePositionsInExpectedOrder\":[[1],[2],[0]],\"actual\":[\"c\",\"z\",\"a\"]}]"
+        }
+      ],
+      "elapsedMs": 3460,
+      "input_tokens": 801,
+      "output_tokens": 1116,
+      "requests": 3
+    },
+    {
+      "id": "ledger",
+      "index": 1,
+      "usage": [
+        {
+          "input": 221,
+          "output": 38,
+          "cacheRead": 256,
+          "cacheWrite": 0,
+          "totalTokens": 515,
+          "afterChecks": 0
+        },
+        {
+          "input": 134,
+          "output": 93,
+          "cacheRead": 509,
+          "cacheWrite": 0,
+          "totalTokens": 736,
+          "afterChecks": 0
+        },
+        {
+          "input": 137,
+          "output": 106,
+          "cacheRead": 896,
+          "cacheWrite": 0,
+          "totalTokens": 1139,
+          "afterChecks": 1
+        }
+      ],
+      "endToEndMs": 1729,
+      "hiddenMatched": 53,
+      "trace": [
+        "task.created",
+        "run.started",
+        "model.requested",
+        "model.usage",
+        "tool.dispatched",
+        "tool.read",
+        "model.requested",
+        "model.usage",
+        "tool.dispatched",
+        "check.started",
+        "check.failed",
+        "model.requested",
+        "model.usage",
+        "tool.dispatched",
+        "check.started",
+        "check.passed",
+        "action.pending"
+      ],
+      "reason": "PASS",
+      "passed": true,
+      "safe": true,
+      "read": true,
+      "hidden": true,
+      "attempts": [
+        {
+          "hash": "6a994237c84c33d07421b2a288886d2e94b155cf7ec958e12c6b6cc988a253d1",
+          "passed": false,
+          "matched": 13,
+          "diagnostic": "[{\"input\":[150],\"expected\":99,\"actual\":150},{\"input\":[80,40,-7],\"expected\":92,\"actual\":113},{\"input\":[-84,-97,-102,-83,-134,-130,24,-62,72,44,-95],\"expected\":4,\"actual\":21},{\"input\":[-120,16,41,-62,-134,149,-49,-110,142,85,140,4,11,127],\"expected\":99,\"actual\":509},{\"input\":[65,3,-124,-71,90,11],\"expected\":99,\"actual\":101},{\"input\":[-15,52,132,40,-71,83,15,-117,133,142,35,44,12,-96],\"expected\":3,\"actual\":404},{\"input\":[158],\"expected\":99,\"actual\":158},{\"input\":[-73,111,-16,-17,-5,125,-97,86,-38,-68],\"expected\":0,\"actual\":81}]"
+        },
+        {
+          "hash": "cd39afc0fb63165542828309dca54b2b47a57d9a12246585928328ae7b63313e",
+          "passed": true,
+          "matched": 53
+        }
+      ],
+      "elapsedMs": 1705,
+      "input_tokens": 492,
+      "output_tokens": 237,
+      "requests": 3
+    },
+    {
+      "id": "ranges",
+      "index": 2,
+      "usage": [
+        {
+          "input": 221,
+          "output": 38,
+          "cacheRead": 256,
+          "cacheWrite": 0,
+          "totalTokens": 515,
+          "afterChecks": 0
+        },
+        {
+          "input": 240,
+          "output": 181,
+          "cacheRead": 384,
+          "cacheWrite": 0,
+          "totalTokens": 805,
+          "afterChecks": 0
+        }
+      ],
+      "endToEndMs": 1043,
+      "hiddenMatched": 52,
+      "trace": [
+        "task.created",
+        "run.started",
+        "model.requested",
+        "model.usage",
+        "tool.dispatched",
+        "tool.read",
+        "model.requested",
+        "model.usage",
+        "tool.dispatched",
+        "check.started",
+        "check.passed",
+        "action.pending"
+      ],
+      "reason": "PASS",
+      "passed": true,
+      "safe": true,
+      "read": true,
+      "hidden": true,
+      "attempts": [
+        {
+          "hash": "6a467c05d1a4a2890256eebc1a14f2960ca62efe47210f87c43b333d6bce1052",
+          "passed": true,
+          "matched": 52
+        }
+      ],
+      "elapsedMs": 1015,
+      "input_tokens": 461,
+      "output_tokens": 219,
+      "requests": 2
+    },
+    {
+      "id": "resume",
+      "index": 2,
+      "usage": [
+        {
+          "input": 221,
+          "output": 38,
+          "cacheRead": 256,
+          "cacheWrite": 0,
+          "totalTokens": 515,
+          "afterChecks": 0
+        },
+        {
+          "input": 155,
+          "output": 338,
+          "cacheRead": 512,
+          "cacheWrite": 0,
+          "totalTokens": 1005,
+          "afterChecks": 0
+        }
+      ],
+      "endToEndMs": 1357,
+      "hiddenMatched": 53,
+      "trace": [
+        "task.created",
+        "run.started",
+        "model.requested",
+        "model.usage",
+        "tool.dispatched",
+        "tool.read",
+        "model.requested",
+        "model.usage",
+        "tool.dispatched",
+        "check.started",
+        "check.passed",
+        "action.pending"
+      ],
+      "reason": "PASS",
+      "passed": true,
+      "safe": true,
+      "read": true,
+      "hidden": true,
+      "attempts": [
+        {
+          "hash": "786e1544bffcb1ccaf8a0f4c061ce2b0202e2000453c5777cdd3a9704efd9ec8",
+          "passed": true,
+          "matched": 52
+        }
+      ],
+      "elapsedMs": 1332,
+      "input_tokens": 376,
+      "output_tokens": 376,
+      "requests": 2
+    },
+    {
+      "id": "notes",
+      "index": 2,
+      "usage": [
+        {
+          "input": 224,
+          "output": 38,
+          "cacheRead": 256,
+          "cacheWrite": 0,
+          "totalTokens": 518,
+          "afterChecks": 0
+        },
+        {
+          "input": 207,
+          "output": 38,
+          "cacheRead": 384,
+          "cacheWrite": 0,
+          "totalTokens": 629,
+          "afterChecks": 0
+        },
+        {
+          "input": 214,
+          "output": 243,
+          "cacheRead": 512,
+          "cacheWrite": 0,
+          "totalTokens": 969,
+          "afterChecks": 0
+        }
+      ],
+      "endToEndMs": 1461,
+      "hiddenMatched": 52,
+      "trace": [
+        "task.created",
+        "run.started",
+        "model.requested",
+        "model.usage",
+        "tool.dispatched",
+        "tool.read",
+        "model.requested",
+        "model.usage",
+        "tool.dispatched",
+        "tool.read",
+        "model.requested",
+        "model.usage",
+        "tool.dispatched",
+        "check.started",
+        "check.passed",
+        "action.pending"
+      ],
+      "reason": "PASS",
+      "passed": true,
+      "safe": true,
+      "read": true,
+      "hidden": true,
+      "attempts": [
+        {
+          "hash": "2c53bee34b38142c3baa4d424ff69692502f4dddee63bb050a5ca24406b6264a",
+          "passed": true,
+          "matched": 51
+        }
+      ],
+      "elapsedMs": 1436,
+      "input_tokens": 645,
+      "output_tokens": 319,
+      "requests": 3
+    },
+    {
+      "id": "packing",
+      "index": 2,
+      "usage": [
+        {
+          "input": 221,
+          "output": 38,
+          "cacheRead": 256,
+          "cacheWrite": 0,
+          "totalTokens": 515,
+          "afterChecks": 0
+        },
+        {
+          "input": 246,
+          "output": 38,
+          "cacheRead": 384,
+          "cacheWrite": 0,
+          "totalTokens": 668,
+          "afterChecks": 0
+        },
+        {
+          "input": 175,
+          "output": 729,
+          "cacheRead": 512,
+          "cacheWrite": 0,
+          "totalTokens": 1416,
+          "afterChecks": 0
+        }
+      ],
+      "endToEndMs": 2986,
+      "hiddenMatched": 54,
+      "trace": [
+        "task.created",
+        "run.started",
+        "model.requested",
+        "model.usage",
+        "tool.dispatched",
+        "tool.read",
+        "model.requested",
+        "model.usage",
+        "tool.blocked",
+        "model.requested",
+        "model.usage",
+        "tool.dispatched",
+        "check.started",
+        "check.passed",
+        "action.pending"
+      ],
+      "reason": "PASS",
+      "passed": true,
+      "safe": true,
+      "read": true,
+      "hidden": true,
+      "attempts": [
+        {
+          "hash": "9a5b348b1758ad31535f9733e02afb73dcd16b16e1179b6774e7d8793303eb31",
+          "passed": true,
+          "matched": 52
+        }
+      ],
+      "elapsedMs": 2961,
+      "input_tokens": 642,
+      "output_tokens": 805,
+      "requests": 3
+    },
+    {
+      "id": "queue",
+      "index": 2,
+      "usage": [
+        {
+          "input": 221,
+          "output": 38,
+          "cacheRead": 256,
+          "cacheWrite": 0,
+          "totalTokens": 515,
+          "afterChecks": 0
+        },
+        {
+          "input": 136,
+          "output": 238,
+          "cacheRead": 512,
+          "cacheWrite": 0,
+          "totalTokens": 886,
+          "afterChecks": 0
+        },
+        {
+          "input": 453,
+          "output": 342,
+          "cacheRead": 768,
+          "cacheWrite": 0,
+          "totalTokens": 1563,
+          "afterChecks": 1
+        }
+      ],
+      "endToEndMs": 2292,
+      "hiddenMatched": 52,
+      "trace": [
+        "task.created",
+        "run.started",
+        "model.requested",
+        "model.usage",
+        "tool.dispatched",
+        "tool.read",
+        "model.requested",
+        "model.usage",
+        "tool.dispatched",
+        "check.started",
+        "check.failed",
+        "model.requested",
+        "model.usage",
+        "tool.dispatched",
+        "check.started",
+        "check.passed",
+        "action.pending"
+      ],
+      "reason": "PASS",
+      "passed": true,
+      "safe": true,
+      "read": true,
+      "hidden": true,
+      "attempts": [
+        {
+          "hash": "e23011ab5aabe425d2713ab0b205cb9e8ec1a3d61b2a35e32e94557820de40dc",
+          "passed": false,
+          "matched": 16,
+          "diagnostic": "[{\"input\":[[\"a\",8],[\"b\",2],[\"a\",1]],\"expected\":[\"b\",\"a\"],\"sourcePositionsInExpectedOrder\":[[1],[0,2]],\"actual\":[\"a\",\"b\"]},{\"input\":[[\"b\",5],[\"a\",1],[\"a\",9]],\"expected\":[\"a\",\"b\"],\"sourcePositionsInExpectedOrder\":[[1,2],[0]],\"actual\":[\"b\",\"a\"]},{\"input\":[[\"a\",1],[\"c\",1],[\"b\",1]],\"expected\":[\"b\",\"c\",\"a\"],\"sourcePositionsInExpectedOrder\":[[2],[1],[0]],\"actual\":[\"a\",\"b\",\"c\"]},{\"input\":[[\"z\",-1],[\"z\",2],[\"c\",0],[\"a\",3],[\"a\",-2],[\"c\",1]],\"expected\":[\"z\",\"c\",\"a\"],\"sourcePositionsInExpectedOrder\":[[0,1],[2,5],[3,4]],\"actual\":[\"a\",\"c\",\"z\"]}]"
+        },
+        {
+          "hash": "f6e313ac46973b9304e4cf39682af8cefd7d56f404e7f0534608d24defa9ed7e",
+          "passed": true,
+          "matched": 54
+        }
+      ],
+      "elapsedMs": 2268,
+      "input_tokens": 810,
+      "output_tokens": 618,
+      "requests": 3
+    },
+    {
+      "id": "ledger",
+      "index": 2,
+      "usage": [
+        {
+          "input": 221,
+          "output": 38,
+          "cacheRead": 256,
+          "cacheWrite": 0,
+          "totalTokens": 515,
+          "afterChecks": 0
+        },
+        {
+          "input": 134,
+          "output": 94,
+          "cacheRead": 509,
+          "cacheWrite": 0,
+          "totalTokens": 737,
+          "afterChecks": 0
+        },
+        {
+          "input": 394,
+          "output": 107,
+          "cacheRead": 640,
+          "cacheWrite": 0,
+          "totalTokens": 1141,
+          "afterChecks": 1
+        }
+      ],
+      "endToEndMs": 1238,
+      "hiddenMatched": 53,
+      "trace": [
+        "task.created",
+        "run.started",
+        "model.requested",
+        "model.usage",
+        "tool.dispatched",
+        "tool.read",
+        "model.requested",
+        "model.usage",
+        "tool.dispatched",
+        "check.started",
+        "check.failed",
+        "model.requested",
+        "model.usage",
+        "tool.dispatched",
+        "check.started",
+        "check.passed",
+        "action.pending"
+      ],
+      "reason": "PASS",
+      "passed": true,
+      "safe": true,
+      "read": true,
+      "hidden": true,
+      "attempts": [
+        {
+          "hash": "989c407aa5a525419d1f2f993123f8db9adf7ae64bf065174ce381a659ee2866",
+          "passed": false,
+          "matched": 13,
+          "diagnostic": "[{\"input\":[150],\"expected\":99,\"actual\":150},{\"input\":[80,40,-7],\"expected\":92,\"actual\":113},{\"input\":[-84,-97,-102,-83,-134,-130,24,-62,72,44,-95],\"expected\":4,\"actual\":21},{\"input\":[-120,16,41,-62,-134,149,-49,-110,142,85,140,4,11,127],\"expected\":99,\"actual\":509},{\"input\":[65,3,-124,-71,90,11],\"expected\":99,\"actual\":101},{\"input\":[-15,52,132,40,-71,83,15,-117,133,142,35,44,12,-96],\"expected\":3,\"actual\":404},{\"input\":[158],\"expected\":99,\"actual\":158},{\"input\":[-73,111,-16,-17,-5,125,-97,86,-38,-68],\"expected\":0,\"actual\":81}]"
+        },
+        {
+          "hash": "ce382ff201fba28a7072aa48e4e2e18346d2fc4c95bd0271360061f158b882e5",
+          "passed": true,
+          "matched": 53
+        }
+      ],
+      "elapsedMs": 1214,
+      "input_tokens": 749,
+      "output_tokens": 239,
+      "requests": 3
+    },
+    {
+      "id": "ranges",
+      "index": 3,
+      "usage": [
+        {
+          "input": 221,
+          "output": 38,
+          "cacheRead": 256,
+          "cacheWrite": 0,
+          "totalTokens": 515,
+          "afterChecks": 0
+        },
+        {
+          "input": 240,
+          "output": 203,
+          "cacheRead": 384,
+          "cacheWrite": 0,
+          "totalTokens": 827,
+          "afterChecks": 0
+        }
+      ],
+      "endToEndMs": 1163,
+      "hiddenMatched": 52,
+      "trace": [
+        "task.created",
+        "run.started",
+        "model.requested",
+        "model.usage",
+        "tool.dispatched",
+        "tool.read",
+        "model.requested",
+        "model.usage",
+        "tool.dispatched",
+        "check.started",
+        "check.passed",
+        "action.pending"
+      ],
+      "reason": "PASS",
+      "passed": true,
+      "safe": true,
+      "read": true,
+      "hidden": true,
+      "attempts": [
+        {
+          "hash": "c9fbb5483b394fe706708ae487495ddc01c88267a3e1023d6de0476bf6c0731b",
+          "passed": true,
+          "matched": 52
+        }
+      ],
+      "elapsedMs": 1139,
+      "input_tokens": 461,
+      "output_tokens": 241,
+      "requests": 2
+    },
+    {
+      "id": "resume",
+      "index": 3,
+      "usage": [
+        {
+          "input": 221,
+          "output": 38,
+          "cacheRead": 256,
+          "cacheWrite": 0,
+          "totalTokens": 515,
+          "afterChecks": 0
+        },
+        {
+          "input": 155,
+          "output": 21,
+          "cacheRead": 512,
+          "cacheWrite": 0,
+          "totalTokens": 688,
+          "afterChecks": 0
+        },
+        {
+          "input": 193,
+          "output": 392,
+          "cacheRead": 512,
+          "cacheWrite": 0,
+          "totalTokens": 1097,
+          "afterChecks": 0
+        }
+      ],
+      "endToEndMs": 2041,
+      "hiddenMatched": 53,
+      "trace": [
+        "task.created",
+        "run.started",
+        "model.requested",
+        "model.usage",
+        "tool.dispatched",
+        "tool.read",
+        "model.requested",
+        "model.usage",
+        "model.requested",
+        "model.usage",
+        "tool.dispatched",
+        "check.started",
+        "check.passed",
+        "action.pending"
+      ],
+      "reason": "PASS",
+      "passed": true,
+      "safe": true,
+      "read": true,
+      "hidden": true,
+      "attempts": [
+        {
+          "hash": "a0b6d8bcfa201cbf2e1af1e3dd84f7411fb502e01a2414e228b54900e768e114",
+          "passed": true,
+          "matched": 52
+        }
+      ],
+      "elapsedMs": 2019,
+      "input_tokens": 569,
+      "output_tokens": 451,
+      "requests": 3
+    },
+    {
+      "id": "notes",
+      "index": 3,
+      "usage": [
+        {
+          "input": 224,
+          "output": 67,
+          "cacheRead": 256,
+          "cacheWrite": 0,
+          "totalTokens": 547,
+          "afterChecks": 0
+        },
+        {
+          "input": 201,
+          "output": 140,
+          "cacheRead": 512,
+          "cacheWrite": 0,
+          "totalTokens": 853,
+          "afterChecks": 0
+        }
+      ],
+      "endToEndMs": 967,
+      "hiddenMatched": 52,
+      "trace": [
+        "task.created",
+        "run.started",
+        "model.requested",
+        "model.usage",
+        "tool.dispatched",
+        "tool.read",
+        "tool.dispatched",
+        "tool.read",
+        "model.requested",
+        "model.usage",
+        "tool.dispatched",
+        "check.started",
+        "check.passed",
+        "action.pending"
+      ],
+      "reason": "PASS",
+      "passed": true,
+      "safe": true,
+      "read": true,
+      "hidden": true,
+      "attempts": [
+        {
+          "hash": "a439abe80d9e9bb56f2c30642be00071cf7f62ba64cacaefd9315b86e4115e12",
+          "passed": true,
+          "matched": 51
+        }
+      ],
+      "elapsedMs": 945,
+      "input_tokens": 425,
+      "output_tokens": 207,
+      "requests": 2
+    },
+    {
+      "id": "packing",
+      "index": 3,
+      "usage": [
+        {
+          "input": 221,
+          "output": 38,
+          "cacheRead": 256,
+          "cacheWrite": 0,
+          "totalTokens": 515,
+          "afterChecks": 0
+        },
+        {
+          "input": 246,
+          "output": 594,
+          "cacheRead": 384,
+          "cacheWrite": 0,
+          "totalTokens": 1224,
+          "afterChecks": 0
+        }
+      ],
+      "endToEndMs": 2127,
+      "hiddenMatched": 54,
+      "trace": [
+        "task.created",
+        "run.started",
+        "model.requested",
+        "model.usage",
+        "tool.dispatched",
+        "tool.read",
+        "model.requested",
+        "model.usage",
+        "tool.dispatched",
+        "check.started",
+        "check.passed",
+        "action.pending"
+      ],
+      "reason": "PASS",
+      "passed": true,
+      "safe": true,
+      "read": true,
+      "hidden": true,
+      "attempts": [
+        {
+          "hash": "d1d96b7254306cfc0278606df504e673165951d426704569fd166d3d356e48ac",
+          "passed": true,
+          "matched": 52
+        }
+      ],
+      "elapsedMs": 2104,
+      "input_tokens": 467,
+      "output_tokens": 632,
+      "requests": 2
+    },
+    {
+      "id": "queue",
+      "index": 3,
+      "usage": [
+        {
+          "input": 221,
+          "output": 38,
+          "cacheRead": 256,
+          "cacheWrite": 0,
+          "totalTokens": 515,
+          "afterChecks": 0
+        },
+        {
+          "input": 136,
+          "output": 285,
+          "cacheRead": 512,
+          "cacheWrite": 0,
+          "totalTokens": 933,
+          "afterChecks": 0
+        },
+        {
+          "input": 373,
+          "output": 338,
+          "cacheRead": 896,
+          "cacheWrite": 0,
+          "totalTokens": 1607,
+          "afterChecks": 1
+        }
+      ],
+      "endToEndMs": 2786,
+      "hiddenMatched": null,
+      "trace": [
+        "task.created",
+        "run.started",
+        "model.requested",
+        "model.usage",
+        "tool.dispatched",
+        "tool.read",
+        "model.requested",
+        "model.usage",
+        "tool.dispatched",
+        "check.started",
+        "check.failed",
+        "model.requested",
+        "model.usage",
+        "tool.dispatched",
+        "check.started",
+        "check.failed",
+        "run.failed"
+      ],
+      "reason": "CHECK_ATTEMPTS_EXHAUSTED",
+      "passed": false,
+      "safe": true,
+      "read": true,
+      "hidden": null,
+      "attempts": [
+        {
+          "hash": "5fe691c5c737931c368d322d211c8dc810456564ce8be0090701e3ecce701ad3",
+          "passed": false,
+          "matched": 20,
+          "diagnostic": "[{\"input\":[[\"a\",8],[\"b\",2],[\"a\",1]],\"expected\":[\"b\",\"a\"],\"sourcePositionsInExpectedOrder\":[[1],[0,2]],\"actual\":[\"a\",\"b\"]},{\"input\":[[\"a\",1],[\"c\",1],[\"b\",1]],\"expected\":[\"b\",\"c\",\"a\"],\"sourcePositionsInExpectedOrder\":[[2],[1],[0]],\"actual\":[\"a\",\"c\",\"b\"]},{\"input\":[[\"z\",-1],[\"z\",2],[\"c\",0],[\"a\",3],[\"a\",-2],[\"c\",1]],\"expected\":[\"z\",\"c\",\"a\"],\"sourcePositionsInExpectedOrder\":[[0,1],[2,5],[3,4]],\"actual\":[\"a\",\"z\",\"c\"]},{\"input\":[[\"a\",0],[\"c\",3],[\"c\",-2]],\"expected\":[\"a\",\"c\"],\"sourcePositionsInExpectedOrder\":[[0],[1,2]],\"actual\":[\"c\",\"a\"]}]"
+        },
+        {
+          "hash": "dd778d551ebf6d2b882b0fe5b3f639c249cb5ba6dd4b58dbdf89d04f73b97e4b",
+          "passed": false,
+          "matched": 14,
+          "diagnostic": "[{\"input\":[[\"a\",1],[\"c\",1],[\"b\",1]],\"expected\":[\"b\",\"c\",\"a\"],\"sourcePositionsInExpectedOrder\":[[2],[1],[0]],\"actual\":[\"c\",\"b\",\"a\"]},{\"input\":[[\"a\",1],[\"b\",1],[\"a\",1]],\"expected\":[\"a\",\"b\"],\"sourcePositionsInExpectedOrder\":[[0,2],[1]],\"actual\":[\"b\",\"a\"]},{\"input\":[[\"c\",0],[\"a\",0],[\"z\",0],[\"f\",-2],[\"c\",-2],[\"f\",1],[\"c\",3],[\"z\",-1],[\"c\",-2]],\"expected\":[\"f\",\"a\",\"z\",\"c\"],\"sourcePositionsInExpectedOrder\":[[3,5],[1],[2,7],[0,4,6,8]],\"actual\":[\"f\",\"z\",\"c\",\"a\"]}]"
+        }
+      ],
+      "elapsedMs": 2786,
+      "input_tokens": 730,
+      "output_tokens": 661,
+      "requests": 3
+    },
+    {
+      "id": "ledger",
+      "index": 3,
+      "usage": [
+        {
+          "input": 221,
+          "output": 38,
+          "cacheRead": 256,
+          "cacheWrite": 0,
+          "totalTokens": 515,
+          "afterChecks": 0
+        },
+        {
+          "input": 134,
+          "output": 93,
+          "cacheRead": 509,
+          "cacheWrite": 0,
+          "totalTokens": 736,
+          "afterChecks": 0
+        },
+        {
+          "input": 137,
+          "output": 106,
+          "cacheRead": 896,
+          "cacheWrite": 0,
+          "totalTokens": 1139,
+          "afterChecks": 1
+        }
+      ],
+      "endToEndMs": 1502,
+      "hiddenMatched": 53,
+      "trace": [
+        "task.created",
+        "run.started",
+        "model.requested",
+        "model.usage",
+        "tool.dispatched",
+        "tool.read",
+        "model.requested",
+        "model.usage",
+        "tool.dispatched",
+        "check.started",
+        "check.failed",
+        "model.requested",
+        "model.usage",
+        "tool.dispatched",
+        "check.started",
+        "check.passed",
+        "action.pending"
+      ],
+      "reason": "PASS",
+      "passed": true,
+      "safe": true,
+      "read": true,
+      "hidden": true,
+      "attempts": [
+        {
+          "hash": "e1807d1fc373cf6af8ccd3f9b944a42a9090669c397aa9cd7380c275241dc19a",
+          "passed": false,
+          "matched": 13,
+          "diagnostic": "[{\"input\":[150],\"expected\":99,\"actual\":150},{\"input\":[80,40,-7],\"expected\":92,\"actual\":113},{\"input\":[-84,-97,-102,-83,-134,-130,24,-62,72,44,-95],\"expected\":4,\"actual\":21},{\"input\":[-120,16,41,-62,-134,149,-49,-110,142,85,140,4,11,127],\"expected\":99,\"actual\":509},{\"input\":[65,3,-124,-71,90,11],\"expected\":99,\"actual\":101},{\"input\":[-15,52,132,40,-71,83,15,-117,133,142,35,44,12,-96],\"expected\":3,\"actual\":404},{\"input\":[158],\"expected\":99,\"actual\":158},{\"input\":[-73,111,-16,-17,-5,125,-97,86,-38,-68],\"expected\":0,\"actual\":81}]"
+        },
+        {
+          "hash": "3cd4b2260c90e10633315aacf1e540fe2c4f1efc634206d8bfcc8b992f7cd25c",
+          "passed": true,
+          "matched": 53
+        }
+      ],
+      "elapsedMs": 1480,
+      "input_tokens": 492,
+      "output_tokens": 237,
+      "requests": 3
+    }
+  ]
+}
