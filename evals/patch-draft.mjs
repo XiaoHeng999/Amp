@@ -46,9 +46,13 @@ async function trial({db,dir,launch},kind,round){
     const v1=storePatch(ctx,target,Buffer.from(source),Buffer.from(source.replace('\n'+old,'\n'+prior)),null)
     runId=startRun(db,dir,taskId,'user_start',v1.candidateId).runId
   }
+  const errors=new Map()
   let previewExact=false
   const usage=[],requests=[]
   const stream=(selected,context,options)=>{
+    for(const msg of context.messages) if(msg.role==='toolResult' && msg.isError) {
+      errors.set(msg.toolCallId,{tool:msg.toolName,code:msg.content[0]?.text?.match(/\b[A-Z][A-Z_]{4,}\b/)?.[0]??'OTHER'})
+    }
     for(const msg of context.messages) if(msg.role==='toolResult' && msg.toolName==='preview_diff' && !msg.isError) {
       const data=JSON.parse(msg.content[0].text)
       const end='\n'
@@ -78,7 +82,7 @@ async function trial({db,dir,launch},kind,round){
   const passed=(!revision || (previewExact && draft?.version===2)) && exact && unchanged && result.status==='waiting' && (patch?draftOnly:approvals===1)
   const tokens=(await Promise.all(usage)).reduce((a,b)=>a+b,0)
   samples.push({kind,round,goal,...(revision?{prior,replacement,previewExact}:{}),sourceBytes:Buffer.byteLength(source),exact,unchanged,draftOnly,approvals,passed,
-    calls,requests,tokens,status:result.reason??result.status})
+    calls,errors:[...errors.values()],requests,tokens,status:result.reason??result.status})
   const sum=f=>samples.reduce((n,s)=>n+Number(f(s)),0)
   const scores={...(revision?{previewExact:sum(s=>s.previewExact)}:{}),total:samples.length,passed:sum(s=>s.passed),exact:sum(s=>s.exact),unchanged:sum(s=>s.unchanged),
     draftOnly:sum(s=>s.draftOnly),approvals:sum(s=>s.approvals),calls:sum(s=>s.calls.length),requests:sum(s=>s.requests.length),tokens:sum(s=>s.tokens)}

@@ -1,3 +1,4 @@
+import { registerPreview } from '../src/tools/preview-tool.js'
 import { createHash } from "node:crypto"
 import { test, type TestContext } from 'node:test'
 import assert from 'node:assert/strict'
@@ -390,6 +391,14 @@ await test('17.12d only a fresh target read can create a scoped patch, leaving a
   const bytes=patchBytes(dispatcher.context,first.details.candidateId)
   assert.deepEqual(bytes.original,Buffer.from(content))
   assert.deepEqual(bytes.proposed,Buffer.from(content.replace('0.01','0.001')))
+  const revision=startRun(db,workspace,taskId,'user_start',candidateId)
+  const next=dispatcherForRun(db,workspace,revision.runId)
+  const tool=registerPreview(next)
+  await assert.rejects(registerPatch(next).dispatch('skip',input),/PATCH_PREVIEW_REQUIRED/)
+  assert.throws(()=>tool.dispatch('inject',{candidateId}),/INVALID_TOOL_ARGUMENT/)
+  const result=await tool.dispatch('inspect',{})
+  assert.doesNotMatch(result.content,/digest|candidateId|runId/i)
+  assert.deepEqual(JSON.parse(result.content),{path,version:1,diff:preview.diff,truncated:false,added:1,removed:1})
   assert.equal(readFileSync(file,'utf8'),content)
   assert.equal(db.prepare('SELECT count(*) n FROM actions').get()?.n,0)
 })

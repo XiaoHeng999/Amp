@@ -23,7 +23,9 @@ export function registerPreview(dispatcher:ToolDispatcher) {
       }
       const result=previewPatch(ctx,draft.candidateId,draft.version)
       if(!result.truncated) viewed.set(dispatcher,draft.candidateId)
-      return Promise.resolve({content:JSON.stringify(result),details:{runId:ctx.runId,path:draft.path}})
+      // Only read_file supplies a digest suitable for a fresh replacement.
+      const {path,version,diff,truncated,added,removed}=result
+      return Promise.resolve({content:JSON.stringify({path,version,diff,truncated,added,removed}),details:{runId:ctx.runId,path:draft.path}})
     },
   })
 }
