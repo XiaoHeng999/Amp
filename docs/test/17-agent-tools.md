@@ -1210,3 +1210,60 @@ node --env-file=.env "$old/evals/swe-guided.mjs" --live evals/reports/agent07 "$
 node --env-file=.env evals/swe-guided.mjs --live evals/reports/agent07 "$out/new"
 python3 evals/swe-guided-score.py evals/reports/agent07 "$out/old" "$out/new" "$out/swe.json"
 ```
+
+## 17.18 内部复测与真实仓库自主定位
+
+[优化过程及失败分析](../steps/17-18-benchmark.md) · [原始报告目录](evidence/2026-12-22-1718/)
+
+### 内部工程
+
+沿用上一轮 5b9e489 的 17/18 基线。c041151 增加有界累加假设核对，只有公开验收失败且证据唯一时才追加提示。保留 deepseek-flash、扩展六题各三次、六轮、每次输出 2048 Token、最多两稿、每组停止预算 70,000 Token。通过要求输入读取、工作区未写、唯一待批提案、公开和隐藏测试全部通过。
+
+| 组别 | 首稿 | 修复 | 完成 | 请求 | 总 Token | P95 毫秒 |
+|---|---:|---:|---:|---:|---:|---:|
+| [历史基线](evidence/2026-12-22-1718/base.json) | 12 | 5/6 | 17/18 | 45 | 33,679 | 3,163 |
+| [主测](evidence/2026-12-22-1718/candidate.md) | 12 | 6/6 | 18/18 | 47 | 35,825 | 4,874 |
+| [独立复测](evidence/2026-12-22-1718/replicate.md) | 10 | 8/8 | 18/18 | 45 | 36,368 | 7,997 |
+
+[配对修复](evidence/2026-12-22-1718/paired-live.json)固定 17.17 六份首稿，分别仅一次真实修复请求。旧版 5/6，新版 6/6。差异来自 ledger 第 1 份。历史第 2 份失败在当次对照中两版均修复。主测总 Token 增加 6.37%，复测增加 7.98%。首稿并未提升。
+
+[新增输入检查](evidence/2026-12-22-1718/probe-comparison.md) 与 [复测回放](evidence/2026-12-22-1718/probes-replicate.json) 使用相同的 300 条额外输入。每份解答运行所属题的 50 例。共 36 × 50 次判定通过，未用这些样例指导模型。六个固定场景的满分不等于新任务成功率。
+
+### SWE-bench Verified 八题自建评测
+
+数据来自本地 agent07 缓存 swe.parquet。四道历史题加四道未在上轮使用的 SymPy 题，不提供文件名、源码片段、参考补丁或测试输出。原始 issue 本身可能含路径。两版均使用相同的干净仓库、最多十二轮、单次输出 2048 Token、一次待审批 JSON 编辑提案。评测器只允许修改既有 Python 实现文件，每个文件一处唯一匹配，最多四文件。测试环境使用本地 venv、只读挂载与 bubblewrap，未使用官方 Docker harness。没有执行真实审批写入。
+
+| 指标 | [基线 88001c2](evidence/2026-12-22-1718/repo-base.json) | [候选 3c401fd](evidence/2026-12-22-1718/repo-candidate.json) |
+|---|---:|---:|
+| 读取至少一个参考修改文件 | 6/8 | 7/8 |
+| 提出待审批修改 | 0/8 | 4/8 |
+| 精确应用到测试副本 | 0/8 | 4/8 |
+| 目标与指定回归全部通过 | 0/8 | 2/8 |
+| 模型请求 | 96 | 84 |
+| 总 Token | 519,253 | 480,016 |
+
+[原件](evidence/2026-12-22-1718/originals.json) 复现全部 8 个目标失败，指定回归 386/386。[基线](evidence/2026-12-22-1718/repo-base-score.json) 全部耗尽轮次。[候选](evidence/2026-12-22-1718/repo-candidate-score.json) 解决 Flask 5014、SymPy 19637。SymPy 24562、24443 的补丁可应用，目标仍失败。其余四题无提案。已应用候选的指定回归 205/205。旧四题无定位通过 2/4，新增四题 0/4。上轮手工提供片段的 3/4 与本轮任务和预算不同，不作为同条件降幅。
+
+Host 最终 306 通过，独立真实 Pi 配置与 Windows 两项跳过。工具选择 16/16，禁止调用拦截 7/7。沙箱 4/4，比较器 12/12，离线双计划交付 3/3。
+
+### 复现
+
+使用独立构建的 Host，外部新脚本配合对应版本的 host/dist。需已有 agent07 数据和 venv，以及网络获取未缓存源码。在线请求会计费。内部配对及回放需本地原始提案，报告只保存摘要。以下命令从项目根目录运行。
+
+```sh
+out=$(mktemp -d)
+cache=evals/reports/agent07
+p=evals/engineering
+node "$p/repair-metrics.mjs" docs/test/evidence/2026-12-22-1718
+node --env-file=.env "$p/paired-repair.mjs" --live evals/reports/order-candidate "$out/pairs.json" --accumulator
+python3 "$p/probes.py" "$out/probes.json" "$p/public.json" "$p/holdout.json"
+for name in candidate replicate; do
+  AMP_EVAL_MAX_TOKENS=70000 node --env-file=.env "$p/live.mjs" --live "$out/$name" regression 3 2 --extended
+  node "$p/replay.mjs" "$out/$name" "$out/probes.json" "$out/probes-$name.json"
+  python3 "$p/compare.py" docs/test/evidence/2026-12-22-1718/base.json "$out/$name/report.json" "$out/cmp-$name"
+done
+"$cache/venv/bin/python" evals/swe-prepare.py "$cache" "$out/data"
+python3 evals/swe-baseline.py "$cache" "$out/data" "$out/originals.json"
+node --env-file=.env evals/swe-repo.mjs --live "$out/data" "$out/run"
+python3 evals/swe-repo-score.py "$cache" "$out/data" "$out/run" "$out/originals.json" "$out/scores.json"
+```

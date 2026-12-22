@@ -1,0 +1,324 @@
+{
+  "model": {
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "credentialRef": "DEEPSEEK_API_KEY",
+    "maxTurns": 12
+  },
+  "maxTokens": 2048,
+  "goal": "读取 issue.txt，自己在 repo 目录定位实现并修复。只修改已有 Python 实现文件，禁止修改测试。先搜索文件名或在相关子目录搜索文本，大文件按行读取。读到证据后用 propose_file 提交 edits.json。内容为 JSON 数组，每项 {\"path\":\"repo/实际路径.py\",\"old_text\":\"唯一的连续原文\",\"new_text\":\"替换文本\"}，保留精确缩进和换行，每个文件一次替换，最多四个文件。提交前检查路径及原文。",
+  "rows": [
+    {
+      "key": "pallets__flask-5014",
+      "issueHash": "f77d8eab7dd608172aa78b3b50dfa7e0e9b3a6a1c52d14a1cb02417eb5a0ab00",
+      "status": "waiting",
+      "calls": [
+        "workspace.read_file",
+        "workspace.list_directory",
+        "workspace.search_files",
+        "workspace.read_file",
+        "workspace.read_file",
+        "workspace.search_text",
+        "workspace.search_text",
+        "workspace.search_text",
+        "workspace.read_file",
+        "workspace.read_file",
+        "workspace.search_text",
+        "workspace.read_file",
+        "workspace.propose_file"
+      ],
+      "reads": [
+        "issue.txt",
+        "repo/src/flask/blueprints.py",
+        "repo/tests/test_blueprints.py"
+      ],
+      "hits": [
+        "repo/src/flask/blueprints.py",
+        "repo/tests/test_blueprints.py",
+        "repo/tests/test_basic.py",
+        "repo/tests/test_cli.py"
+      ],
+      "errors": [],
+      "requests": 10,
+      "tokens": 47750,
+      "hash": "f979f6b396f6a9867464fda3b9accf79e187308a7a8c38b01bb52428b7419743"
+    },
+    {
+      "key": "sympy__sympy-19637",
+      "issueHash": "684f607f31cc768c385029a235053287b43082a993b8c6f631e6e1859e49e12d",
+      "status": "waiting",
+      "calls": [
+        "workspace.read_file",
+        "workspace.search_text",
+        "workspace.search_files",
+        "workspace.list_directory",
+        "workspace.search_text",
+        "workspace.read_file",
+        "workspace.search_text",
+        "workspace.read_file",
+        "workspace.read_file",
+        "workspace.read_file",
+        "workspace.read_file",
+        "workspace.search_text",
+        "workspace.search_text",
+        "workspace.propose_file"
+      ],
+      "reads": [
+        "issue.txt",
+        "repo/sympy/core/sympify.py",
+        "repo/sympy/core/tests/test_sympify.py"
+      ],
+      "hits": [
+        "repo/sympy/core/sympify.py",
+        "repo/sympy/core/tests/test_sympify.py"
+      ],
+      "errors": [],
+      "requests": 12,
+      "tokens": 59330,
+      "hash": "c494da0f585a1b23e28dde47f6f448c7d7fc384e7c66afbb29fe829292bcfb50"
+    },
+    {
+      "key": "sympy__sympy-23262",
+      "issueHash": "c0c0ac5aecba195d382f82e1b5d1519cc8053e29b967bdc2805137079c9fd3b7",
+      "status": "budget_exhausted",
+      "calls": [
+        "workspace.read_file",
+        "workspace.list_directory",
+        "workspace.search_files",
+        "workspace.search_text",
+        "workspace.search_text",
+        "workspace.search_text",
+        "workspace.read_file",
+        "workspace.search_text",
+        "workspace.read_file",
+        "workspace.search_text",
+        "workspace.search_text",
+        "workspace.search_text",
+        "workspace.search_text",
+        "workspace.search_text",
+        "workspace.search_text",
+        "workspace.read_file",
+        "workspace.search_text"
+      ],
+      "reads": [
+        "issue.txt",
+        "repo/sympy/printing/lambdarepr.py",
+        "repo/sympy/printing/str.py"
+      ],
+      "hits": [
+        "repo/sympy/printing/pycode.py",
+        "repo/sympy/printing/pretty/tests/test_pretty.py",
+        "repo/sympy/printing/pretty/pretty.py",
+        "repo/sympy/printing/tests/test_glsl.py",
+        "repo/sympy/printing/tests/test_julia.py",
+        "repo/sympy/printing/tests/test_latex.py",
+        "repo/sympy/printing/tests/test_maple.py",
+        "repo/sympy/printing/tests/test_mathematica.py",
+        "repo/sympy/printing/tests/test_mathml.py",
+        "repo/sympy/printing/tests/test_octave.py",
+        "repo/sympy/printing/tests/test_str.py",
+        "repo/sympy/printing/c.py",
+        "repo/sympy/printing/codeprinter.py",
+        "repo/sympy/printing/glsl.py",
+        "repo/sympy/printing/julia.py",
+        "repo/sympy/printing/lambdarepr.py",
+        "repo/sympy/printing/latex.py",
+        "repo/sympy/printing/llvmjitcode.py",
+        "repo/sympy/printing/maple.py",
+        "repo/sympy/printing/str.py"
+      ],
+      "errors": [],
+      "requests": 12,
+      "tokens": 72173
+    },
+    {
+      "key": "sympy__sympy-24562",
+      "issueHash": "b0d650e7d0c5a65c71332089cc3c86f85c07ab1175b3847c401d8e328c520f1c",
+      "status": "waiting",
+      "calls": [
+        "workspace.read_file",
+        "workspace.search_text",
+        "workspace.search_files",
+        "workspace.read_file",
+        "workspace.read_file",
+        "workspace.search_text",
+        "workspace.search_text",
+        "workspace.read_file",
+        "workspace.propose_file"
+      ],
+      "reads": [
+        "issue.txt",
+        "repo/sympy/core/numbers.py"
+      ],
+      "hits": [
+        "repo/sympy/core/numbers.py",
+        "repo/sympy/core/tests/test_numbers.py"
+      ],
+      "errors": [],
+      "requests": 7,
+      "tokens": 22727,
+      "hash": "b6de8b4b2be605d021855b57c7952601462bae73ee35711f94761d82d26bcfae"
+    },
+    {
+      "key": "sympy__sympy-24661",
+      "issueHash": "6d2fd3a85268058e45ba93bb541d2addc5f70c2995aacea9c9193cfffbb51d4f",
+      "status": "budget_exhausted",
+      "calls": [
+        "workspace.read_file",
+        "workspace.list_directory",
+        "workspace.search_text",
+        "workspace.read_file",
+        "workspace.read_file",
+        "workspace.read_file",
+        "workspace.search_text",
+        "workspace.search_text",
+        "workspace.read_file",
+        "workspace.read_file",
+        "workspace.search_text",
+        "workspace.read_file",
+        "workspace.read_file"
+      ],
+      "reads": [
+        "issue.txt",
+        "repo/sympy/parsing/sympy_parser.py",
+        "repo/sympy/parsing/tests/test_sympy_parser.py",
+        "repo/sympy/core/relational.py"
+      ],
+      "hits": [
+        "repo/sympy/parsing/ast_parser.py",
+        "repo/sympy/parsing/sympy_parser.py",
+        "repo/sympy/parsing/tests/test_latex.py",
+        "repo/sympy/parsing/tests/test_sympy_parser.py",
+        "repo/sympy/core/relational.py"
+      ],
+      "errors": [],
+      "requests": 12,
+      "tokens": 71608
+    },
+    {
+      "key": "sympy__sympy-24539",
+      "issueHash": "c45c55bcffb2b526d21ed6b0c8d19976455280d6ce9343f7f2d62d96c3d3e037",
+      "status": "budget_exhausted",
+      "calls": [
+        "workspace.read_file",
+        "workspace.search_text",
+        "workspace.read_file",
+        "workspace.search_text",
+        "workspace.search_text",
+        "workspace.search_text",
+        "workspace.read_file",
+        "workspace.search_text",
+        "workspace.read_file",
+        "workspace.search_text",
+        "workspace.search_text"
+      ],
+      "reads": [
+        "issue.txt",
+        "repo/sympy/polys/rings.py",
+        "repo/sympy/polys/polyutils.py"
+      ],
+      "hits": [
+        "repo/sympy/polys/rings.py",
+        "repo/sympy/polys/polyutils.py",
+        "repo/sympy/polys/agca/tests/test_extensions.py",
+        "repo/sympy/polys/agca/extensions.py",
+        "repo/sympy/polys/benchmarks/bench_solvers.py",
+        "repo/sympy/polys/domains/tests/test_domains.py",
+        "repo/sympy/polys/domains/algebraicfield.py",
+        "repo/sympy/polys/domains/expressiondomain.py",
+        "repo/sympy/polys/domains/fractionfield.py",
+        "repo/sympy/polys/domains/polynomialring.py",
+        "repo/sympy/polys/matrices/eigen.py",
+        "repo/sympy/polys/numberfields/tests/test_minpoly.py",
+        "repo/sympy/polys/numberfields/tests/test_numbers.py",
+        "repo/sympy/polys/numberfields/minpoly.py",
+        "repo/sympy/polys/numberfields/modules.py",
+        "repo/sympy/polys/numberfields/primes.py",
+        "repo/sympy/polys/numberfields/subfield.py",
+        "repo/sympy/polys/tests/test_dispersion.py",
+        "repo/sympy/polys/tests/test_fields.py",
+        "repo/sympy/polys/tests/test_monomials.py"
+      ],
+      "errors": [],
+      "requests": 12,
+      "tokens": 46976
+    },
+    {
+      "key": "sympy__sympy-24443",
+      "issueHash": "465efb86a6aacc25222e99cb78b1cdd86248af5a67b27ae1c4a043c1c126c0d4",
+      "status": "waiting",
+      "calls": [
+        "workspace.read_file",
+        "workspace.list_directory",
+        "workspace.read_file",
+        "workspace.read_file",
+        "workspace.read_file",
+        "workspace.search_text",
+        "workspace.search_text",
+        "workspace.read_file",
+        "workspace.read_file",
+        "workspace.read_file",
+        "workspace.read_file",
+        "workspace.propose_file"
+      ],
+      "reads": [
+        "issue.txt",
+        "repo/sympy/combinatorics/homomorphisms.py",
+        "repo/sympy/combinatorics/free_groups.py"
+      ],
+      "hits": [
+        "repo/sympy/combinatorics/tests/test_homomorphisms.py",
+        "repo/sympy/combinatorics/homomorphisms.py",
+        "repo/sympy/combinatorics/free_groups.py"
+      ],
+      "errors": [
+        "read_file",
+        "read_file"
+      ],
+      "requests": 7,
+      "tokens": 36038,
+      "hash": "8ee85228c322668803a89e6c573eb7cd6c6814292f4f40841054480bd2a15ade"
+    },
+    {
+      "key": "sympy__sympy-24213",
+      "issueHash": "643ce391df54dc5676bb5ccb2bc1f1a1963be8b0f54cee9bc816a1fe1ca2310b",
+      "status": "budget_exhausted",
+      "calls": [
+        "workspace.read_file",
+        "workspace.list_directory",
+        "workspace.read_file",
+        "workspace.read_file",
+        "workspace.search_text",
+        "workspace.search_files",
+        "workspace.search_text",
+        "workspace.search_text",
+        "workspace.read_file",
+        "workspace.read_file",
+        "workspace.search_text",
+        "workspace.search_text",
+        "workspace.read_file",
+        "workspace.read_file"
+      ],
+      "reads": [
+        "issue.txt",
+        "repo/sympy/physics/units/unitsystem.py",
+        "repo/sympy/physics/units/dimensions.py",
+        "repo/sympy/physics/units/tests/test_quantities.py",
+        "repo/sympy/physics/units/systems/si.py",
+        "repo/sympy/physics/units/systems/mksa.py"
+      ],
+      "hits": [
+        "repo/sympy/physics/units/tests/test_quantities.py",
+        "repo/sympy/physics/units/tests/test_dimensions.py",
+        "repo/sympy/physics/units/dimensions.py",
+        "repo/sympy/physics/units/unitsystem.py",
+        "repo/sympy/physics/units/systems/cgs.py",
+        "repo/sympy/physics/units/systems/length_weight_time.py",
+        "repo/sympy/physics/units/systems/si.py"
+      ],
+      "errors": [],
+      "requests": 12,
+      "tokens": 123414
+    }
+  ]
+}
