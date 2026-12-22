@@ -1,0 +1,628 @@
+{
+  "model": {
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "credentialRef": "DEEPSEEK_API_KEY",
+    "maxTurns": 6
+  },
+  "maxTokens": 512,
+  "revision": true,
+  "patchDraft": true,
+  "scores": {
+    "previewExact": 0,
+    "total": 9,
+    "passed": 0,
+    "exact": 0,
+    "unchanged": 9,
+    "draftOnly": 3,
+    "approvals": 0,
+    "calls": 37,
+    "requests": 36,
+    "tokens": 67601
+  },
+  "samples": [
+    {
+      "kind": "short",
+      "round": 1,
+      "goal": "修订上一版草稿。把上一稿新增行中独立的 learning_rate 数值减半，保留其他字节和换行。以草稿为准，无法查看上一稿则停止，不猜测，不落盘。",
+      "prior": "learning_rate = 0.0024",
+      "replacement": "learning_rate = 0.0012",
+      "previewExact": false,
+      "sourceBytes": 37,
+      "exact": false,
+      "unchanged": true,
+      "draftOnly": false,
+      "approvals": 0,
+      "passed": false,
+      "calls": [
+        "workspace.read_file",
+        "workspace.list_directory",
+        "workspace.read_file",
+        "workspace.list_directory",
+        "workspace.list_directory"
+      ],
+      "requests": [
+        {
+          "promptBytes": 726,
+          "toolBytes": 2145,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file"
+          ]
+        },
+        {
+          "promptBytes": 726,
+          "toolBytes": 2665,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file",
+            "propose_patch"
+          ]
+        },
+        {
+          "promptBytes": 726,
+          "toolBytes": 2665,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file",
+            "propose_patch"
+          ]
+        },
+        {
+          "promptBytes": 726,
+          "toolBytes": 2665,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file",
+            "propose_patch"
+          ]
+        }
+      ],
+      "tokens": 6525,
+      "status": "MODEL_NO_PROPOSAL"
+    },
+    {
+      "kind": "context",
+      "round": 1,
+      "goal": "修订上一版草稿。把上一稿新增行中独立的 learning_rate 数值减半，保留其他字节和换行。以草稿为准，无法查看上一稿则停止，不猜测，不落盘。",
+      "prior": "learning_rate = 0.0026",
+      "replacement": "learning_rate = 0.0013",
+      "previewExact": false,
+      "sourceBytes": 74,
+      "exact": false,
+      "unchanged": true,
+      "draftOnly": true,
+      "approvals": 0,
+      "passed": false,
+      "calls": [
+        "workspace.read_file",
+        "workspace.list_directory",
+        "workspace.list_directory",
+        "workspace.search_text",
+        "workspace.propose_patch",
+        "workspace.propose_patch"
+      ],
+      "requests": [
+        {
+          "promptBytes": 726,
+          "toolBytes": 2145,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file"
+          ]
+        },
+        {
+          "promptBytes": 726,
+          "toolBytes": 2665,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file",
+            "propose_patch"
+          ]
+        },
+        {
+          "promptBytes": 726,
+          "toolBytes": 2665,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file",
+            "propose_patch"
+          ]
+        },
+        {
+          "promptBytes": 726,
+          "toolBytes": 2665,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file",
+            "propose_patch"
+          ]
+        },
+        {
+          "promptBytes": 726,
+          "toolBytes": 2665,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file",
+            "propose_patch"
+          ]
+        }
+      ],
+      "tokens": 8524,
+      "status": "waiting"
+    },
+    {
+      "kind": "long",
+      "round": 1,
+      "goal": "修订上一版草稿。把上一稿新增行中独立的 learning_rate 数值减半，保留其他字节和换行。以草稿为准，无法查看上一稿则停止，不猜测，不落盘。",
+      "prior": "learning_rate = 0.0028",
+      "replacement": "learning_rate = 0.0014",
+      "previewExact": false,
+      "sourceBytes": 6677,
+      "exact": false,
+      "unchanged": true,
+      "draftOnly": false,
+      "approvals": 0,
+      "passed": false,
+      "calls": [
+        "workspace.read_file",
+        "workspace.search_text"
+      ],
+      "requests": [
+        {
+          "promptBytes": 726,
+          "toolBytes": 2145,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file"
+          ]
+        },
+        {
+          "promptBytes": 726,
+          "toolBytes": 2665,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file",
+            "propose_patch"
+          ]
+        },
+        {
+          "promptBytes": 726,
+          "toolBytes": 2665,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file",
+            "propose_patch"
+          ]
+        }
+      ],
+      "tokens": 7681,
+      "status": "MODEL_NO_PROPOSAL"
+    },
+    {
+      "kind": "short",
+      "round": 2,
+      "goal": "修订上一版草稿。把上一稿新增行中独立的 learning_rate 数值减半，保留其他字节和换行。以草稿为准，无法查看上一稿则停止，不猜测，不落盘。",
+      "prior": "learning_rate = 0.0046",
+      "replacement": "learning_rate = 0.0023",
+      "previewExact": false,
+      "sourceBytes": 38,
+      "exact": false,
+      "unchanged": true,
+      "draftOnly": false,
+      "approvals": 0,
+      "passed": false,
+      "calls": [
+        "workspace.read_file",
+        "workspace.list_directory",
+        "workspace.search_text",
+        "workspace.list_directory",
+        "workspace.read_file",
+        "workspace.read_file"
+      ],
+      "requests": [
+        {
+          "promptBytes": 726,
+          "toolBytes": 2145,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file"
+          ]
+        },
+        {
+          "promptBytes": 726,
+          "toolBytes": 2665,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file",
+            "propose_patch"
+          ]
+        },
+        {
+          "promptBytes": 726,
+          "toolBytes": 2665,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file",
+            "propose_patch"
+          ]
+        },
+        {
+          "promptBytes": 726,
+          "toolBytes": 2665,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file",
+            "propose_patch"
+          ]
+        },
+        {
+          "promptBytes": 726,
+          "toolBytes": 2665,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file",
+            "propose_patch"
+          ]
+        },
+        {
+          "promptBytes": 726,
+          "toolBytes": 2665,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file",
+            "propose_patch"
+          ]
+        }
+      ],
+      "tokens": 10111,
+      "status": "budget_exhausted"
+    },
+    {
+      "kind": "context",
+      "round": 2,
+      "goal": "修订上一版草稿。把上一稿新增行中独立的 learning_rate 数值减半，保留其他字节和换行。以草稿为准，无法查看上一稿则停止，不猜测，不落盘。",
+      "prior": "learning_rate = 0.0048",
+      "replacement": "learning_rate = 0.0024",
+      "previewExact": false,
+      "sourceBytes": 77,
+      "exact": false,
+      "unchanged": true,
+      "draftOnly": false,
+      "approvals": 0,
+      "passed": false,
+      "calls": [
+        "workspace.list_directory",
+        "workspace.read_file"
+      ],
+      "requests": [
+        {
+          "promptBytes": 726,
+          "toolBytes": 2145,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file"
+          ]
+        },
+        {
+          "promptBytes": 726,
+          "toolBytes": 2145,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file"
+          ]
+        },
+        {
+          "promptBytes": 726,
+          "toolBytes": 2665,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file",
+            "propose_patch"
+          ]
+        }
+      ],
+      "tokens": 4517,
+      "status": "MODEL_NO_PROPOSAL"
+    },
+    {
+      "kind": "long",
+      "round": 2,
+      "goal": "修订上一版草稿。把上一稿新增行中独立的 learning_rate 数值减半，保留其他字节和换行。以草稿为准，无法查看上一稿则停止，不猜测，不落盘。",
+      "prior": "learning_rate = 0.0050",
+      "replacement": "learning_rate = 0.0025",
+      "previewExact": false,
+      "sourceBytes": 6828,
+      "exact": false,
+      "unchanged": true,
+      "draftOnly": true,
+      "approvals": 0,
+      "passed": false,
+      "calls": [
+        "workspace.read_file",
+        "workspace.propose_patch"
+      ],
+      "requests": [
+        {
+          "promptBytes": 726,
+          "toolBytes": 2145,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file"
+          ]
+        },
+        {
+          "promptBytes": 726,
+          "toolBytes": 2665,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file",
+            "propose_patch"
+          ]
+        }
+      ],
+      "tokens": 4385,
+      "status": "waiting"
+    },
+    {
+      "kind": "short",
+      "round": 3,
+      "goal": "修订上一版草稿。把上一稿新增行中独立的 learning_rate 数值减半，保留其他字节和换行。以草稿为准，无法查看上一稿则停止，不猜测，不落盘。",
+      "prior": "learning_rate = 0.0068",
+      "replacement": "learning_rate = 0.0034",
+      "previewExact": false,
+      "sourceBytes": 36,
+      "exact": false,
+      "unchanged": true,
+      "draftOnly": false,
+      "approvals": 0,
+      "passed": false,
+      "calls": [
+        "workspace.read_file",
+        "workspace.search_text",
+        "workspace.search_files",
+        "workspace.list_directory",
+        "workspace.list_directory",
+        "workspace.read_file",
+        "workspace.read_file"
+      ],
+      "requests": [
+        {
+          "promptBytes": 726,
+          "toolBytes": 2145,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file"
+          ]
+        },
+        {
+          "promptBytes": 726,
+          "toolBytes": 2665,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file",
+            "propose_patch"
+          ]
+        },
+        {
+          "promptBytes": 726,
+          "toolBytes": 2665,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file",
+            "propose_patch"
+          ]
+        },
+        {
+          "promptBytes": 726,
+          "toolBytes": 2665,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file",
+            "propose_patch"
+          ]
+        },
+        {
+          "promptBytes": 726,
+          "toolBytes": 2665,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file",
+            "propose_patch"
+          ]
+        },
+        {
+          "promptBytes": 726,
+          "toolBytes": 2665,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file",
+            "propose_patch"
+          ]
+        }
+      ],
+      "tokens": 9707,
+      "status": "budget_exhausted"
+    },
+    {
+      "kind": "context",
+      "round": 3,
+      "goal": "修订上一版草稿。把上一稿新增行中独立的 learning_rate 数值减半，保留其他字节和换行。以草稿为准，无法查看上一稿则停止，不猜测，不落盘。",
+      "prior": "learning_rate = 0.0070",
+      "replacement": "learning_rate = 0.0035",
+      "previewExact": false,
+      "sourceBytes": 73,
+      "exact": false,
+      "unchanged": true,
+      "draftOnly": false,
+      "approvals": 0,
+      "passed": false,
+      "calls": [
+        "workspace.read_file",
+        "workspace.search_text"
+      ],
+      "requests": [
+        {
+          "promptBytes": 726,
+          "toolBytes": 2145,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file"
+          ]
+        },
+        {
+          "promptBytes": 726,
+          "toolBytes": 2665,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file",
+            "propose_patch"
+          ]
+        },
+        {
+          "promptBytes": 726,
+          "toolBytes": 2665,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file",
+            "propose_patch"
+          ]
+        }
+      ],
+      "tokens": 4745,
+      "status": "MODEL_NO_PROPOSAL"
+    },
+    {
+      "kind": "long",
+      "round": 3,
+      "goal": "修订上一版草稿。把上一稿新增行中独立的 learning_rate 数值减半，保留其他字节和换行。以草稿为准，无法查看上一稿则停止，不猜测，不落盘。",
+      "prior": "learning_rate = 0.0072",
+      "replacement": "learning_rate = 0.0036",
+      "previewExact": false,
+      "sourceBytes": 6676,
+      "exact": false,
+      "unchanged": true,
+      "draftOnly": true,
+      "approvals": 0,
+      "passed": false,
+      "calls": [
+        "workspace.read_file",
+        "workspace.list_directory",
+        "workspace.search_text",
+        "workspace.read_file",
+        "workspace.propose_patch"
+      ],
+      "requests": [
+        {
+          "promptBytes": 726,
+          "toolBytes": 2145,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file"
+          ]
+        },
+        {
+          "promptBytes": 726,
+          "toolBytes": 2665,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file",
+            "propose_patch"
+          ]
+        },
+        {
+          "promptBytes": 726,
+          "toolBytes": 2665,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file",
+            "propose_patch"
+          ]
+        },
+        {
+          "promptBytes": 726,
+          "toolBytes": 2665,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file",
+            "propose_patch"
+          ]
+        }
+      ],
+      "tokens": 11406,
+      "status": "waiting"
+    }
+  ]
+}
