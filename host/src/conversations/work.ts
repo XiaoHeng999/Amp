@@ -1,7 +1,21 @@
 import type { DatabaseSync } from 'node:sqlite'
 import { currentPatch } from '../tools/patch-store.js'
-import { workScope } from './plans.js'
+import { previewPatch } from '../tools/patch-preview.js'
+import { canReadPlanFile, workScope } from './plans.js'
 import { getConversation } from './store.js'
+
+export function workPreview(db:DatabaseSync,workspace:string,taskId:string,branchId:string,candidateId:string,version:number) {
+  const visible=db.prepare(`SELECT 1 FROM branch_tasks l JOIN branches b ON b.id=l.branch_id
+    JOIN tasks t ON t.id=l.task_id WHERE b.id=? AND b.label='main' AND t.workspace=? AND t.id=? AND t.status='waiting'`)
+    .get(branchId,workspace,taskId)
+  if(!visible) throw new Error('TASK_NOT_FOUND')
+  const scope=workScope(db,taskId)
+  if(!scope?.patchDraft || scope.blocked || !canReadPlanFile(scope,scope.target)) throw new Error('TASK_NOT_FOUND')
+  const result=previewPatch({db,workspace,taskId},candidateId,version)
+  if(result.path!==scope.target) throw new Error('STALE_CANDIDATE')
+  const {diff,truncated,added,removed}=result
+  return {kind:'draftDiff' as const,candidateId,version,diff,truncated,added,removed}
+}
 
 // Project from authoritative task rows. Re-reading after a crash never creates duplicate timeline entries.
 export function workItems(db:DatabaseSync,workspace:string,conversationId:string) {

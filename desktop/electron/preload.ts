@@ -129,6 +129,12 @@ function conversationEvent(value: unknown): ConversationEvent {
 function conversationResult(value: unknown): ConversationResult {
   if (!record(value)) return invalid()
   const {kind,hasMore} = value
+  if(kind==='draftDiff') {
+    if(typeof value.diff!=='string'||value.diff.length>8192||typeof value.truncated!=='boolean'||
+      !sequence(value.version)||value.truncated!==(value.diff==='')) return invalid()
+    return {kind,candidateId:identifier(value.candidateId),version:sequence(value.version),diff:value.diff,
+      truncated:value.truncated,added:value.added===null?null:sequence(value.added),removed:value.removed===null?null:sequence(value.removed)}
+  }
   if(kind==='restored' && Array.isArray(value.items)) return {kind,items:value.items.map((r:unknown)=>{
     if(!record(r)||typeof r.status!=='string') return invalid()
     return {source:identifier(r.source),status:r.status}

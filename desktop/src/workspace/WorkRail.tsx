@@ -3,7 +3,7 @@ import { VersionLines,useLinks } from './WorkLinks'
 import { Composer,type Drafts } from './Composer'
 import { useRef } from 'react'
 import { useState } from 'react'
-import type { WorkItem } from '../../../contracts/conversation'
+import type { WorkItem,ConversationResult } from '../../../contracts/conversation'
 import { useSession } from '../session/useSession'
 import { useCommands } from '../session/useCommands'
 import { Badge } from './Controls'
@@ -34,6 +34,31 @@ export function WorkRail({items,workspace,refresh,available,reply,collapsed}:{
     </div>
     <Run guides={guides} reply={reply} key={current.taskId} item={current} workspace={workspace} refresh={refresh} available={available}/>
   </aside>
+}
+
+function DraftPreview({workspace,taskId,branchId,draft}:{
+  workspace:string;taskId:string;branchId:string;draft:NonNullable<WorkItem['draft']>
+}) {
+  const [state,setState]=useState<Extract<ConversationResult,{kind:'draftDiff'}>|'loading'|'error'>()
+  async function load() {
+    setState('loading')
+    try {
+      const result=await window.amp.conversation(workspace,{version:1,command:'work.preview',taskId,branchId,
+        candidateId:draft.candidateId,draftVersion:draft.version})
+      if(result.kind==='draftDiff' && result.candidateId===draft.candidateId && result.version===draft.version) setState(result)
+      else setState('error')
+    } catch { setState('error') }
+  }
+  if(typeof state==='object') return <div>
+    <button onClick={()=>setState(undefined)}>收起差异</button>
+    <small>生成时的原件与草稿 v{draft.version} 对比</small>
+    {state.added!==null && state.removed!==null && <p>新增 {state.added} 行 · 删除 {state.removed} 行</p>}
+    {state.truncated?<p>差异超过预览上限，无法展示完整内容。</p>:<pre className="draft-diff">{state.diff}</pre>}
+  </div>
+  return <div>
+    <button disabled={state==='loading'} onClick={()=>void load()}>{state==='loading'?'正在读取…':'查看草稿差异'}</button>
+    {state==='error' && <p role="alert">无法读取此版本，请刷新任务后重试。</p>}
+  </div>
 }
 
 type Reply=(questionId:string,answer:string)=>Promise<boolean>
@@ -96,6 +121,7 @@ function Run({item,workspace,refresh,available,reply,guides}:{guides:Map<string,
     {item.draft && <section>
       <strong>补丁草稿 v{item.draft.version}</strong>
       <small title={item.draft.digest}> · SHA-256 {item.draft.digest.slice(0,12)}…</small>
+      <DraftPreview key={item.branchId+item.draft.candidateId} workspace={workspace} taskId={taskId} branchId={item.branchId} draft={item.draft}/>
       <p>任务已暂停，未发起审批，原文件未改动。取消任务会撤销草稿。</p>
     </section>}
     <small>读取 {item.reads} 次 · 模型请求 {item.calls} 次 · {(item.elapsedMs/1000).toFixed(1)} 秒</small>

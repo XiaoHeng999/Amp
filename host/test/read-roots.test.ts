@@ -9,7 +9,7 @@ import { writeConversation } from '../src/conversations/commands.js'
 import { getConversation } from '../src/conversations/store.js'
 import { parseSteps, storedPlan, workScope } from '../src/conversations/plans.js'
 import { parseConversationRequest } from '../src/conversations/protocol.js'
-import { workItems } from '../src/conversations/work.js'
+import { workItems,workPreview } from '../src/conversations/work.js'
 import type { Submit } from '../../contracts/conversation.js'
 
 const step = { goal: '查看配置', target: 'report.txt', after: 0 }
@@ -377,6 +377,16 @@ await test('17.12d only a fresh target read can create a scoped patch, leaving a
   assert.deepEqual(workItems(db,workspace,conversationId)[0]?.draft,{
     candidateId:first.details.candidateId,version:1,digest:first.details.digest,
   })
+  const candidateId=first.details.candidateId
+  const request={version:1,command:'work.preview',branchId:task.branchId,taskId,candidateId,draftVersion:1}
+  assert.deepEqual(parseConversationRequest(request),request)
+  assert.throws(()=>parseConversationRequest({...request,draftVersion:0}),/INVALID_REQUEST/)
+  assert.throws(()=>workPreview(db,workspace,taskId,'other',candidateId,1),/TASK_NOT_FOUND/)
+  assert.throws(()=>workPreview(db,workspace,taskId,task.branchId,candidateId,2),/STALE_CANDIDATE/)
+  const preview=workPreview(db,workspace,taskId,task.branchId,candidateId,1)
+  assert.equal(preview.added,1)
+  assert.equal(preview.removed,1)
+  assert.doesNotMatch(preview.diff,/batch_size/)
   const bytes=patchBytes(dispatcher.context,first.details.candidateId)
   assert.deepEqual(bytes.original,Buffer.from(content))
   assert.deepEqual(bytes.proposed,Buffer.from(content.replace('0.01','0.001')))

@@ -3,7 +3,7 @@ import {scheduleWork} from '../conversations/schedule.js'
 import {guide} from '../conversations/guidance.js'
 import { changeQueue } from '../conversations/queue.js'
 import { modelQuestion,resumeModel } from '../tasks/answer-model.js'
-import { workItems } from '../conversations/work.js'
+import { workItems,workPreview } from '../conversations/work.js'
 import { browse } from '../conversations/project.js'
 import { workspaceAllowed } from './http.js'
 import { realpathSync } from 'node:fs'
@@ -18,7 +18,7 @@ import { listConversations } from '../conversations/store.js'
 import { parseConversationRequest } from '../conversations/protocol.js'
 import { send,taskHeader } from './http.js'
 
-function dispatch(db:DatabaseSync, workspace:string, input:Exclude<ConversationRequest,{command:'project.browse'|'work.schedule'|'checkpoint.preview'|'checkpoint.apply'|'checkpoint.receipt'}>, models:ModelConfig[]): ConversationResult {
+function dispatch(db:DatabaseSync, workspace:string, input:Exclude<ConversationRequest,{command:'project.browse'|'work.preview'|'work.schedule'|'checkpoint.preview'|'checkpoint.apply'|'checkpoint.receipt'}>, models:ModelConfig[]): ConversationResult {
   switch (input.command) {
     case 'work.guide': return {kind:'work',items:workItems(db,workspace,guide(db,workspace,input.taskId,input.text,input.requestId))}
     case 'conversation.work': return {kind:'work',items:workItems(db,workspace,input.conversationId)}
@@ -84,11 +84,12 @@ export async function handleConversation(db:DatabaseSync, workspace:string, requ
       }
     }
     const actor=taskHeader(request,'x-amp-user')
-    if(command.command==='checkpoint.preview'||command.command==='checkpoint.apply'||command.command==='checkpoint.receipt') {
+    if(command.command==='work.preview'||command.command==='checkpoint.preview'||command.command==='checkpoint.apply'||command.command==='checkpoint.receipt') {
       if(!actor||!workspaceAllowed(workspace,root)||realpathSync(workspace)!==workspace) {
         send(response,403,{code:'WORKSPACE_NOT_ALLOWED'});return true
       }
-      if(command.command==='checkpoint.preview') send(response,200,{kind:'checkpoints',...preview(db,workspace,actor,command.taskId,command.branchId)})
+      if(command.command==='work.preview') send(response,200,workPreview(db,workspace,command.taskId,command.branchId,command.candidateId,command.draftVersion))
+      else if(command.command==='checkpoint.preview') send(response,200,{kind:'checkpoints',...preview(db,workspace,actor,command.taskId,command.branchId)})
       else send(response,200,{kind:'restored',items:command.command==='checkpoint.apply'?
         applyRestore(db,workspace,actor,command.id,command.selected,command.deletions):results(db,workspace,actor,command.id)})
       return true
@@ -114,7 +115,7 @@ export async function handleConversation(db:DatabaseSync, workspace:string, requ
     const code = error.message
     if (code==='INVALID_PLAN' || code==='INVALID_TARGET') send(response,422,{code})
     else if (code === 'MODEL_NOT_CONFIGURED' || code === 'INTENT_UNAVAILABLE') send(response,422,{code})
-    else if (code === 'QUESTION_NOT_OPEN' || code === 'INVALID_CHOICE' || code === 'QUESTION_OPEN' || code === 'HEAD_CHANGED' || code === 'REQUEST_CONFLICT') send(response,409,{code})
+    else if (code === 'STALE_CANDIDATE' || code === 'INVALID_PATCH_SNAPSHOT' || code === 'QUESTION_NOT_OPEN' || code === 'INVALID_CHOICE' || code === 'QUESTION_OPEN' || code === 'HEAD_CHANGED' || code === 'REQUEST_CONFLICT') send(response,409,{code})
     else if (code === 'TASK_NOT_FOUND' || code === 'CONVERSATION_NOT_FOUND') send(response,404,{code})
     else throw error
   }

@@ -40,6 +40,8 @@ export function parseConversationRequest(value: unknown): ConversationRequest {
     if(op==='pause'||op==='resume'||op==='withdraw'||op==='up'||op==='down'||op==='confirm') return {...base,op}
     throw new Error('INVALID_REQUEST')
   }
+  if(command==='work.preview' && id(taskId) && id(branchId) && id(value.candidateId) && count(value.draftVersion) && value.draftVersion>0)
+    return {version,command,taskId,branchId,candidateId:value.candidateId,draftVersion:value.draftVersion}
   if(command==='work.schedule' && id(taskId) && typeof value.enable==='boolean') return {version,command,taskId,enable:value.enable}
   if(command==='work.guide' && id(requestId) && id(taskId) && typeof value.text==='string' && value.text.trim() && value.text.length<=2000)
     return {version,command,taskId,requestId,text:value.text}

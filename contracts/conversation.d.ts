@@ -51,6 +51,7 @@ export type RestoreCommand =
   | {version:1;command:'checkpoint.apply';id:string;selected:string[];deletions:string[]}
   | {version:1;command:'checkpoint.receipt';id:string}
 export type ConversationRequest = Submit | RestoreCommand | BranchChange | QueueChange
+  | {version:1;command:'work.preview';taskId:string;branchId:string;candidateId:string;draftVersion:number}
   | {version:1;command:'work.schedule';taskId:string;enable:boolean}
   | {version:1;command:'work.guide';requestId:string;taskId:string;text:string}
   | {version:1;command:'conversation.work';conversationId:string}
@@ -100,6 +101,7 @@ export type ConversationEvent = { seq: number; kind: 'conversation.created'|'bra
   | { seq: number; kind: 'turn.accepted'; conversationId: string; turnId: string; messageId: string }
   | { seq:number; kind:'queue.changed'|'turn.started'|'model.started'|'message.delta'|'turn.finished'; conversationId:string; turnId:string; messageId:string; callId:string|null; offset:number|null; body:string|null }
 export type ConversationResult = Receipt | RestorePreview | RestoreResult
+  | {kind:'draftDiff';candidateId:string;version:number;diff:string;truncated:boolean;added:number|null;removed:number|null}
   | {kind:'work';items:WorkItem[]}
   | {kind:'files';items:{name:string;directory:boolean}[]}
   | {kind:'hits';hits:{conversationId:string;messageId:string;branchId:string;excerpt:string}[]}

@@ -37,6 +37,11 @@ test('15.A02 sandbox preload rejects malformed messages and isolates unknown blo
   assert.ok(work.kind==='work' && work.items[0]?.draft?.candidateId==='candidate')
   response={kind:'work',items:[{...item,draft:{...draft,digest:'bad'}}]}
   await assert.rejects(read(),/Invalid conversation/)
+  const preview={kind:'draftDiff',candidateId:'c',version:1,diff:'-x\n+y\n',truncated:false,added:1,removed:1}
+  response=preview
+  assert.equal((await read()).kind,'draftDiff')
+  response={...preview,truncated:true}
+  await assert.rejects(read(),/Invalid conversation/)
   response = fixture.events
   assert.equal((await api.conversation('root',{version:1,command:'conversation.events',conversationId:'c',after:1,limit:1})).kind,'events')
 }).catch((error:unknown) => {throw error})

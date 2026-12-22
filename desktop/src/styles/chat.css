@@ -127,3 +127,4 @@
 .plan-roots .row {flex-wrap:wrap;gap:6px}
 .plan-roots button {max-width:100%;overflow-wrap:anywhere;white-space:normal}
 .plan-roots .scope-files {padding:6px 0}
+.work-rail .draft-diff {max-height:32vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--soft);padding:10px;tab-size:4}
