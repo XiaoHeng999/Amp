@@ -836,3 +836,59 @@ python3 evals/engineering/compare.py "$out/engineering-base/report.json" "$out/e
 node evals/tool-selection.mjs > "$out/selection.json"
 (cd desktop && npm run check && npm test)
 ```
+
+## 17.13
+
+2026-12-22，Linux，Node 22.24.0，deepseek-flash。见[实现与中间问题](../steps/17-13-preview.md)。本轮测的是依赖上一稿信息的修订。17.12 测的是首次生成，不能直接比较两个专项的分数。
+
+### B6 修订与差异
+
+[脚本](../../evals/patch-draft.mjs)在独立临时项目中用 Host 快照接口预置 v1。模型只拿到目标和任务描述，答案依赖只存在于草稿的值。每题最多 6 次模型请求，每次输出上限 512 Token。核对两版题型、轮次、目标、上一稿、预期修改和原件字节数一致。预览按模型实际收到的差异全文、版本、增删行数与截断标记计分。最终正确按 v2 快照与期望文件逐字节比较。原件及三个干扰文件不变且无审批。基线没有预览工具，单列最终字节指标避免将缺少工具直接判为修改失败。
+
+| 测试与版本 | 预览完全匹配 | 最终字节正确 | 请求 | Token |
+|---|---:|---:|---:|---:|
+| [数值基线 73d8664](evidence/2026-12-22-1713/b6-base.json) | 无入口 | 0/9 | 36 | 67,601 |
+| [首轮 b5582a7](evidence/2026-12-22-1713/b6-initial.json) | 原始 6/9，评分有误 | 4/9 | 40 | 62,504 |
+| [分阶段提示 1a4b019](evidence/2026-12-22-1713/b6-candidate.json) | 9/9 | 9/9 | 35 | 49,749 |
+| [精简预览 2cc731c](evidence/2026-12-22-1713/b6-retest.json) | 9/9 | 9/9 | 38 | 49,040 |
+| [字符串基线 73d8664](evidence/2026-12-22-1713/string-base.json) | 无入口 | 0/3 | 7 | 11,510 |
+| [字符串首次新题 b07eba8](evidence/2026-12-22-1713/string-candidate.json) | 3/3 | 1/3 | 13 | 21,626 |
+| [字符串调优后 2cc731c](evidence/2026-12-22-1713/string-retest.json) | 3/3 | 2/3 | 14 | 19,369 |
+
+- 数值题将上一稿学习率减半，覆盖短文件、相似键和长文件。首轮评分器将混合换行的最后一行按 CRLF 比对，实际使用 LF，三题误扣。保留原始分数，修正预期后复测。首轮系统提示 726 → 104 字节，工具声明 2,145 → 220 字节。预览后才恢复读取，读过原件才开放补丁。
+- 字符串题在上一稿 channel 值末尾加后缀。首次新题 1/3。调优后复测 2/3，三题均曾出现 PATCH_NOT_FOUND，相似键一题最终未生成新稿。错误统计只覆盖后续请求中可见的工具返回。该组 Token 较基线增加 7,859。
+- 最终两组合计预览 12/12、修订 11/12、原件不变 12/12、审批 0。Token 合计 79,111 → 68,409。两组都已参与优化，样本小且任务刻意依赖上一稿，不能推断通用修复能力或 SWE-bench 成绩。
+
+### 工程与固定检查
+
+[基线 73d8664](evidence/2026-12-22-1713/base.json)和[工具接入版 b5582a7](evidence/2026-12-22-1713/candidate.json)均完成 15/18，首次成功均为 11/18，Token 38,269 → 37,988。queue 1/3 → 0/3，ledger 2/3 → 3/3。候选三次失败均耗尽检查次数。[工程门槛通过](evidence/2026-12-22-1713/comparison.md)。工程组不走修订路径，后续提示调整未重复跑工程组。基线第一次进程中断后另建目录重跑了全部 18 题。
+
+[固定动态选择](evidence/2026-12-22-1713/selection.json) 16/16，越权拦截 7/7。Host 最终 271 通过，跳过单独配置的 Pi 用例和 Windows 专项。桌面 22/22，覆盖沙箱 preload，未手工点击 Electron。
+
+### 复现
+
+在仓库根目录执行，需 Node 22、已安装的项目依赖和 .env 内的 DEEPSEEK_API_KEY。实时请求会计费。以下复现基线与最终专项，工程使用当时的工具接入版。
+
+```bash
+set -e
+out=$(mktemp -d)
+for rev in 73d8664 b5582a7 2cc731c; do
+  root="$out/$rev"
+  mkdir "$root"
+  git archive "$rev" host evals contracts tsconfig.base.json | tar -x -C "$root"
+  ln -s "$PWD/host/node_modules" "$root/host/node_modules"
+  cp evals/patch-draft.mjs "$root/evals/"
+  (cd "$root/host" && npm run build)
+  if test "$rev" != b5582a7; then
+    node --env-file=.env "$root/evals/patch-draft.mjs" --live "$out/$rev-number.json" --revision
+    node --env-file=.env "$root/evals/patch-draft.mjs" --live "$out/$rev-string.json" --holdout
+  fi
+  if test "$rev" != 2cc731c; then
+    AMP_EVAL_MAX_TOKENS=70000 node --env-file=.env "$root/evals/engineering/live.mjs" --live "$out/engineering-$rev" regression 3 2 --extended
+  fi
+done
+python3 evals/engineering/compare.py "$out/engineering-73d8664/report.json" "$out/engineering-b5582a7/report.json" "$out/comparison"
+(cd host && npm run check)
+node evals/tool-selection.mjs > "$out/selection.json"
+(cd desktop && npm run check && npm test)
+```
