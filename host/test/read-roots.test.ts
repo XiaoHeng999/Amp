@@ -581,3 +581,20 @@ await test('17.15d paused draft HTTP submission checks branch and version and su
     assert.equal(readFileSync(join(workspace,draft.path),'utf8'),'batch_size = 32\nlearning_rate = 0.01\n')
   } finally {await host.close()}
 })
+
+await test('17.18 search and bounded fragments inspect large text without full reads',async t=>{
+  const {dispatcher,workspace}=discovery(t)
+  const {db,taskId,runId}=dispatcher.context
+  const path='src/sub/large.py'
+  const read=piReadTool(db,workspace,taskId,runId)
+  writeFileSync(join(workspace,path),'甲'.repeat(12000)+'\nclass Example:\n')
+  const [found]=(await adaptTextSearchTool(dispatcher).execute('search',{path:'src',query:'class Example'})).content
+  assert.ok(found?.type==='text' && found.text.includes('"line":2'))
+  const [part]=(await read.execute('part',{path,start_line:2,end_line:2})).content
+  assert.ok(part?.type==='text' && part.text.includes('class Example:'))
+  await assert.rejects(read.execute('full',{path}),/INVALID_SOURCE/)
+  await assert.rejects(read.execute('large',{path,start_line:1,end_line:1}),/FRAGMENT_TOO_LARGE/)
+  writeFileSync(join(workspace,path),'a'.repeat(512*1024+1))
+  await assert.rejects(read.execute('summary',{path,summary:true}),/INVALID_SOURCE/)
+  assert.ok(!getEvents(db,workspace,taskId,0)?.some(e=>e.kind==='tool.read'))
+})

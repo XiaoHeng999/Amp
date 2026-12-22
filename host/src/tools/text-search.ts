@@ -30,7 +30,7 @@ export async function searchText(workspace: string, path: string, query: string,
     if (scanned + skipped >= 128) return page('file_limit')
     let source
     try {
-      source = await readSource(workspace, entry.path)
+      source = await readSource(workspace, entry.path, 'inspect')
     } catch (error) {
       if (error instanceof Error && (error.message === 'INVALID_SOURCE' ||
         ('code' in error && error.code === 'ERR_ENCODING_INVALID_ENCODED_DATA'))) {
@@ -59,7 +59,7 @@ export function registerTextSearch(dispatcher: ToolDispatcher) {
   const { workspace, runId } = dispatcher.context
   return dispatcher.register({
     ...nativeTools.search_text, environment: 'local',
-    description: 'Find a case-sensitive single-line literal in an authorized workspace-relative directory. Returns one snippet per matching line (1-based). Use nextOffset as offset for more. Narrow the directory on file_limit (128 files). Skips binary, non-UTF-8 and >32 KiB files.',
+    description: 'Find a case-sensitive single-line literal in an authorized workspace-relative directory. Returns one snippet per matching line (1-based). Use nextOffset as offset for more. Narrow the directory on file_limit (128 files). Skips binary, non-UTF-8 and >512 KiB files.',
     parameters: {
       type: 'object', additionalProperties: false, required: ['path','query'],
       properties: {

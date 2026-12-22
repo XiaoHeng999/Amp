@@ -29,21 +29,22 @@ export async function browse(workspace:string,folder:string) {
   return items.slice(0,500).map(e=>({name:e.name,directory:e.isDirectory()}))
 }
 
-export async function readSource(workspace:string,path:string) {
-  const {text,digest,bytes}=await readSourceBytes(workspace,path)
+export async function readSource(workspace:string,path:string,mode?:'inspect') {
+  const {text,digest,bytes}=await readSourceBytes(workspace,path,mode)
   return {text,digest,bytes}
 }
 
 // Keep the verified bytes for patching. TextDecoder may consume a UTF-8 BOM.
-export async function readSourceBytes(workspace:string,path:string) {
+export async function readSourceBytes(workspace:string,path:string,mode?:'inspect') {
+  const limit=mode==='inspect'?512*1024:32768
   const file=projectPath(workspace,path)
   const stat=lstatSync(file)
-  if (!stat.isFile() || stat.size>32768) throw new Error('INVALID_SOURCE')
+  if (!stat.isFile() || stat.size>limit) throw new Error('INVALID_SOURCE')
   const handle=await open(file,'r')
   try {
     const current=await handle.stat()
-    if (!current.isFile() || current.dev!==stat.dev || current.ino!==stat.ino || current.size>32768) throw new Error('INVALID_SOURCE')
-    const buffer=Buffer.alloc(32769)
+    if (!current.isFile() || current.dev!==stat.dev || current.ino!==stat.ino || current.size>limit) throw new Error('INVALID_SOURCE')
+    const buffer=Buffer.alloc(current.size+1)
     let size=0
     while (size<buffer.length) {
       const {bytesRead}=await handle.read(buffer,size,buffer.length-size,null)

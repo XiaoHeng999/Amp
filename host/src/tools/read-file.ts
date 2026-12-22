@@ -29,7 +29,7 @@ export function registerReadFile(dispatcher: ToolDispatcher, gate?: ReturnType<t
   return dispatcher.register({
     id, permission, environment: 'local',
     description: explore
-      ? 'Read a UTF-8 file. For a fragment provide both start_line and end_line (1-based, inclusive, within file). Use summary=true alone with path for metadata only. Digest is SHA-256 of the whole file.'
+      ? 'Read a UTF-8 file. For a fragment provide both start_line and end_line (1-based, inclusive, within file). Use summary=true alone with path for metadata only. Full reads and fragments return at most 32 KiB. For larger files up to 512 KiB use summary or ranges. Digest is SHA-256 of the whole file.'
       : gate ? 'Read one UTF-8 input.' : 'Read a UTF-8 file in the authorized workspace.',
     parameters: { type: 'object', properties: { path: { type: 'string' },
       ...(explore ? { start_line: line, end_line: line, summary: { type: 'boolean' } } : {}) }, required: ['path'], additionalProperties: false },
@@ -41,7 +41,7 @@ export function registerReadFile(dispatcher: ToolDispatcher, gate?: ReturnType<t
       if ((summary && range) || ((range || summary) && (!explore || !scope?.readRoots.length))) {
         throw new Error('INVALID_TOOL_ARGUMENT')
       }
-      const source = scope ? await readSource(workspace, path) : null
+      const source = scope ? await readSource(workspace, path, !patch && (range || summary) ? 'inspect' : undefined) : null
       if (source) {
         dispatcher.assertActive(signal)
         if (!currentPermissions().has(permission)) throw new Error('TOOL_FORBIDDEN')
@@ -60,6 +60,7 @@ export function registerReadFile(dispatcher: ToolDispatcher, gate?: ReturnType<t
           if (end > ends.length) throw new Error('INVALID_LINE_RANGE')
           if (patch) rememberPatchBase(dispatcher,path,digest)
           const fragment = text.slice(ends[start - 2] ?? 0, ends[end - 1])
+          if (Buffer.byteLength(fragment)>32768) throw new Error('FRAGMENT_TOO_LARGE')
           const content = JSON.stringify({ ...metadata, start_line: start, end_line: end, truncated: start > 1 || end < ends.length, text: fragment })
           appendTaskEvent(db, taskId, 'tool.read_range', JSON.stringify({ runId, path, start, end }))
           return { content, details: { runId, path } }
