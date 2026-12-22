@@ -21,6 +21,7 @@ await test('17.08a literal hits keep path, 1-based line and stable pagination ac
   put('binary','x.*\0')
   put('invalid',Buffer.from([255]))
   put('large','x.*'.repeat(12000))
+  put('oversize','x.*'+'a'.repeat(512*1024-2))
   const first = await find('x.*',0,2)
   assert.deepEqual(first.items,[
     {path:'src/sub/config',line:2,text:'x.* x.*',clipped:false},
@@ -29,8 +30,10 @@ await test('17.08a literal hits keep path, 1-based line and stable pagination ac
   assert.equal(first.nextOffset,2)
   assert.equal(first.reason,'result_limit')
   const last = await find('x.*',2)
-  assert.deepEqual(last,{items:[{path:'src/config',line:1,text:'x.*',clipped:false}],
-    scanned:2,skipped:3,truncated:false,reason:null,nextOffset:null})
+  assert.deepEqual(last,{items:[
+    {path:'src/config',line:1,text:'x.*',clipped:false},
+    {path:'src/large',line:1,text:'x.*'.repeat(17),clipped:true},
+  ],scanned:3,skipped:3,truncated:false,reason:null,nextOffset:null})
   assert.deepEqual((await find('missing')).items,[])
 })
 
