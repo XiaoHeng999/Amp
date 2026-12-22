@@ -20,7 +20,7 @@ export function registerProposal(dispatcher: ToolDispatcher, approver: string, g
 
   return dispatcher.register({
     id, permission, environment: 'local',
-    description: 'Propose exact UTF-8 content for approval. This does not write the file.',
+    description: gate ? 'Propose UTF-8 for approval. No write.' : 'Propose exact UTF-8 content for approval. This does not write the file.',
     parameters: {
       type: 'object', properties: { path: { type: 'string' }, content: { type: 'string' } },
       required: ['path', 'content'], additionalProperties: false,

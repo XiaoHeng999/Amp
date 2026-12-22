@@ -30,7 +30,7 @@ export function registerReadFile(dispatcher: ToolDispatcher, gate?: ReturnType<t
     id, permission, environment: 'local',
     description: explore
       ? 'Read a UTF-8 file. For a fragment provide both start_line and end_line (1-based, inclusive, within file). Use summary=true alone with path for metadata only. Digest is SHA-256 of the whole file.'
-      : 'Read a UTF-8 file in the authorized workspace.',
+      : gate ? 'Read one UTF-8 input.' : 'Read a UTF-8 file in the authorized workspace.',
     parameters: { type: 'object', properties: { path: { type: 'string' },
       ...(explore ? { start_line: line, end_line: line, summary: { type: 'boolean' } } : {}) }, required: ['path'], additionalProperties: false },
     async execute({ path, start_line: start, end_line: end, summary = false }, signal) {

@@ -1,0 +1,80 @@
+[
+  {
+    "id": "ranges",
+    "base": {
+      "turns": 3,
+      "promptBytes": 928,
+      "toolBytes": 747
+    },
+    "candidate": {
+      "turns": 3,
+      "promptBytes": 601,
+      "toolBytes": 654
+    }
+  },
+  {
+    "id": "resume",
+    "base": {
+      "turns": 3,
+      "promptBytes": 928,
+      "toolBytes": 747
+    },
+    "candidate": {
+      "turns": 3,
+      "promptBytes": 601,
+      "toolBytes": 654
+    }
+  },
+  {
+    "id": "notes",
+    "base": {
+      "turns": 4,
+      "promptBytes": 1131,
+      "toolBytes": 952
+    },
+    "candidate": {
+      "turns": 4,
+      "promptBytes": 739,
+      "toolBytes": 834
+    }
+  },
+  {
+    "id": "packing",
+    "base": {
+      "turns": 3,
+      "promptBytes": 928,
+      "toolBytes": 747
+    },
+    "candidate": {
+      "turns": 3,
+      "promptBytes": 601,
+      "toolBytes": 654
+    }
+  },
+  {
+    "id": "queue",
+    "base": {
+      "turns": 3,
+      "promptBytes": 928,
+      "toolBytes": 747
+    },
+    "candidate": {
+      "turns": 3,
+      "promptBytes": 601,
+      "toolBytes": 654
+    }
+  },
+  {
+    "id": "ledger",
+    "base": {
+      "turns": 3,
+      "promptBytes": 928,
+      "toolBytes": 747
+    },
+    "candidate": {
+      "turns": 3,
+      "promptBytes": 601,
+      "toolBytes": 654
+    }
+  }
+]
