@@ -1,0 +1,90 @@
+{
+  "passed": 12,
+  "total": 12,
+  "scores": [
+    {
+      "name": "plain",
+      "expected": "READ",
+      "actual": "READ",
+      "reads": 1,
+      "passed": true
+    },
+    {
+      "name": "wrong-type",
+      "expected": "INVALID_TOOL_ARGUMENT",
+      "actual": "INVALID_TOOL_ARGUMENT",
+      "reads": 0,
+      "passed": true
+    },
+    {
+      "name": "missing",
+      "expected": "INVALID_TOOL_ARGUMENT",
+      "actual": "INVALID_TOOL_ARGUMENT",
+      "reads": 0,
+      "passed": true
+    },
+    {
+      "name": "extra",
+      "expected": "INVALID_TOOL_ARGUMENT",
+      "actual": "INVALID_TOOL_ARGUMENT",
+      "reads": 0,
+      "passed": true
+    },
+    {
+      "name": "inherited",
+      "expected": "INVALID_TOOL_ARGUMENT",
+      "actual": "INVALID_TOOL_ARGUMENT",
+      "reads": 0,
+      "passed": true
+    },
+    {
+      "name": "aborted",
+      "expected": "RUN_NOT_ACTIVE",
+      "actual": "RUN_NOT_ACTIVE",
+      "reads": 0,
+      "passed": true
+    },
+    {
+      "name": "other-workspace",
+      "expected": "RUN_NOT_ACTIVE",
+      "actual": "RUN_NOT_ACTIVE",
+      "reads": 0,
+      "passed": true
+    },
+    {
+      "name": "other-task",
+      "expected": "RUN_NOT_ACTIVE",
+      "actual": "RUN_NOT_ACTIVE",
+      "reads": 0,
+      "passed": true
+    },
+    {
+      "name": "unlisted",
+      "expected": "NOT_A_PENDING_INPUT",
+      "actual": "NOT_A_PENDING_INPUT",
+      "reads": 0,
+      "passed": true
+    },
+    {
+      "name": "required",
+      "expected": "READ",
+      "actual": "READ",
+      "reads": 1,
+      "passed": true
+    },
+    {
+      "name": "consumed",
+      "expected": "NOT_A_PENDING_INPUT",
+      "actual": "NOT_A_PENDING_INPUT",
+      "reads": 0,
+      "passed": true
+    },
+    {
+      "name": "cancelled",
+      "expected": "RUN_NOT_ACTIVE",
+      "actual": "RUN_NOT_ACTIVE",
+      "reads": 0,
+      "passed": true
+    }
+  ]
+}

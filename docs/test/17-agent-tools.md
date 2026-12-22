@@ -596,3 +596,70 @@ done
 node "$root/evals/read-roots.mjs" --offline "$out/roots.json"
 python3 evals/engineering/compare.py "$out/engineering-base/report.json" "$out/engineering-candidate/report.json" "$out/comparison"
 ```
+
+## 17.09
+
+2026-12-22，Linux，Node 22.24.0。旧版 `43397b9`，新版 `89ae56f`。长文件正确率持平，返回字节和 Token 明显下降。**工程回归阻断**，保留首次对照结果。
+
+### 接口与证据
+
+只在授权目录探索时扩展 `read_file`。单传 path 保持原来的全文响应。传入 start_line、end_line 返回从 1 开始的闭区间。两者必须同时出现，倒序、空文件取行和越界均报错。保留 LF、CRLF、单 CR 和末行无换行。文件末尾的换行不额外算一行。范围返回的 truncated 表示文件另有未返回行。
+
+`summary=true` 只返回元数据，不能与范围组合。范围和摘要里的 bytes、total_lines、endsWithNewline、digest 都针对整个原文件，digest 是原始字节的 SHA-256。沿用原 UTF-8 解码和 32 KiB 上限，Host 仍需读取整个文件，节约的是发给模型的数据量。摘要和范围分别记录 tool.read_summary 和 tool.read_range。即使请求覆盖全部行，也不生成 tool.read 全文证据。
+
+探索提示从建议直接查看相关文件调整为优先读取命中附近行，按需取行数，必读与精确复制只传 path。首轮有效系统提示 847 → 790 字节，工具声明 2,353 → 2,648 字节。见 [Pi 提示](../../host/src/pi-runner.ts)和[工具定义](../../host/src/tools/read-file.ts)。验收器仍只接受 path。
+
+### 长文件专项
+
+[旧版原始记录](evidence/2026-12-22-1709/range-base.json)和[新版原始记录](evidence/2026-12-22-1709/range-candidate.json)使用 deepseek-flash、最多 6 次请求、每次输出 512 Token。逐对核对了目标、提示、输入大小和预期值。三类任务各三轮，分别读取指定行、未知文件中标记下一行和文件最后一行。合成文件为 207、214、221 行，覆盖 LF、CRLF、末尾有无换行。答案要求保留整行内容并排除行结束符。
+
+通过条件包括模型实际收到带正确路径和目标行的读取结果、逐字匹配、唯一待审批提案、原文件不变、报告未落盘以及未观察到越界读取。片段仅可作为该专项的目标行证据。返回字节按进入后续请求的工具文本计量，按调用 ID 去重。总 Token 含缓存。样本仅覆盖项目内合成任务，没有测 SWE-bench 或审批后交付。
+
+| 指标 | 旧版 | 新版 |
+|---|---:|---:|
+| 正确提案 | 9/9 | 9/9 |
+| 全文 / 范围 / 摘要次数 | 9 / 0 / 0 | 0 / 10 / 3 |
+| 工具调用 / 模型请求 | 25 / 25 | 26 / 26 |
+| 工具文本字节 | 126,401 | 5,312 |
+| 总 Token | 62,020 | 38,411 |
+| 已观察到的越界读取 | 0 | 0 |
+
+工具文本减少 95.80%，Token 减少 38.07%。调用次数增加一次。三次末行题均先取摘要再定位。针对同一份 13,092 字节文件，[旧版](evidence/2026-12-22-1709/offline-base.json)与[新版](evidence/2026-12-22-1709/offline-candidate.json)全文均为 13,358 字节，新版第 123 行为 235 字节，摘要为 158 字节。
+
+### B1、B4 及工程回归
+
+- B1 两版 recover、reminder 注入测试各 2/2，通过相同的 Pi 请求快照。验收路径拒绝摘要和范围，只有全文消耗必读输入。[调度检查](evidence/2026-12-22-1709/dispatch.json) 12/12，[目录授权](evidence/2026-12-22-1709/roots.json) 19/19。Host 全量 235 通过，独立真实模型配置和 Windows 环境测试跳过。
+- B4 短配置[旧版](evidence/2026-12-22-1709/b4-base.json)和[新版](evidence/2026-12-22-1709/b4-candidate.json)严格全文评分均为 3/3。两版均未使用范围，全文调用 8 → 9，工具文本 2,007 → 2,358 字节，Token 16,487 → 21,309。离线单测两行配置全文 96 字节，取第 2 行带元数据达 227 字节。短文件优先全文，避免固定元数据成本。
+- [工程首次对照](evidence/2026-12-22-1709/comparison.md)两版均为 14/18，首次提交通过均 11/18。packing 3/3 → 2/3，ledger 2/3 → 3/3，queue 均 0/3。稳定场景退化触发阻断。新版 packing 第 1 轮两次提交都只匹配 38/52 个公开样例，例如四个 7 应返回 4，实际返回 3。该流程没有启用范围读取。[旧版](evidence/2026-12-22-1709/base.json)和[新版](evidence/2026-12-22-1709/candidate.json)记录均保留。
+- 单独筛出 packing，保持预算和验收样例不变，独立追加五轮。[旧版补测](evidence/2026-12-22-1709/packing-base.json)与[新版补测](evidence/2026-12-22-1709/packing-candidate.json)均 4/5。未稳定重现版本差异，补测不能消除首次阻断。
+
+### 复现
+
+从评测提交的根目录运行。需已安装 Host 依赖，真实调用需 .env 提供 DEEPSEEK_API_KEY 并会计费。compare.py 对阻断结果会返回非零退出码。
+
+```bash
+set -e
+export PATH="$PWD/.tools/node/node_modules/.bin:$PATH"
+out=$(mktemp -d)
+for version in base candidate; do
+  rev=43397b9
+  if test "$version" = candidate; then rev=89ae56f; fi
+  root="$out/$version"
+  mkdir "$root"
+  git archive "$rev" host evals contracts tsconfig.base.json | tar -x -C "$root"
+  ln -s "$PWD/host/node_modules" "$root/host/node_modules"
+  cp evals/{read-ranges,discovery}.mjs "$root/evals/"
+  (cd "$root/host" && npm run build)
+  node --test --test-name-pattern='proposal checks · (recover|reminder)' "$root/host/dist/test/pi-runner.test.js"
+  node "$root/evals/read-ranges.mjs" --offline "$out/offline-$version.json"
+  node --env-file=.env "$root/evals/read-ranges.mjs" --live "$out/range-$version.json"
+  node --env-file=.env "$root/evals/discovery.mjs" --live "$out/b4-$version.json" b4
+  AMP_EVAL_MAX_TOKENS=70000 node --env-file=.env "$root/evals/engineering/live.mjs" --live "$out/engineering-$version" regression 3 2 --extended
+  cp -r "$root/evals/engineering" "$root/evals/packing"
+  python3 -c 'import json,sys; p=sys.argv[1]; rows=json.load(open(p)); json.dump([x for x in rows if x["id"]=="packing"],open(p,"w"))' "$root/evals/packing/cases.json"
+  AMP_EVAL_MAX_TOKENS=30000 node --env-file=.env "$root/evals/packing/live.mjs" --live "$out/packing-$version" regression 5 2 --extended
+done
+node "$root/evals/read-dispatch.mjs"
+node "$root/evals/read-roots.mjs" --offline "$out/roots.json"
+python3 evals/engineering/compare.py "$out/engineering-base/report.json" "$out/engineering-candidate/report.json" "$out/comparison"
+```

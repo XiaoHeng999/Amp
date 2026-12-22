@@ -8,7 +8,7 @@ import { getEvents } from '../host/dist/src/tasks/task-service.js'
 import { getAction } from '../host/dist/src/tools/actions.js'
 
 const [mode,out,variant='original'] = process.argv.slice(2)
-if (!['original','verbatim','text','numeric'].includes(variant) || mode !== '--live' || !out || !process.env.DEEPSEEK_API_KEY) throw Error('Usage: discovery.mjs --live NEW_FILE [verbatim|text|numeric]')
+if (!['original','verbatim','text','numeric','b4'].includes(variant) || mode !== '--live' || !out || !process.env.DEEPSEEK_API_KEY) throw Error('Usage: discovery.mjs --live NEW_FILE [verbatim|text|numeric|b4]')
 writeFileSync(out,'',{flag:'wx'})
 const model = {provider:'deepseek',model:'deepseek-flash',credentialRef:'DEEPSEEK_API_KEY',maxTurns:6}
 const models = configuredModels(model)
@@ -29,6 +29,7 @@ function cases(round) {
     {kind:'receipt',goal:'在所有子目录中找到文件名以 -receipt.json 结尾的正式回执，报告只写其 run_id 值，不加引号。',
       files:{[path]:JSON.stringify({run_id:key}),'src/sub/sample-receipt.json.bak':'{"run_id":"old"}'},required:[path],expected:key},
   ]
+  if (variant === 'b4') return [{...tasks[0],lines:[1,2]}]
   if (variant === 'text' || variant === 'numeric') {
     const training = {...tasks[0], lines:[1,2]}
     const records = {}
@@ -67,11 +68,16 @@ for (let round=1;round<=3;round++) for (const {kind,goal,files,required,expected
     const usage = []
     const replies = new Map()
     const snippets = []
+    const ranges = []
     const stream = (selected,context,options)=>{
       for (const msg of context.messages) if (msg.role==='toolResult') {
         if (replies.has(msg.toolCallId)) continue
         const text = msg.content.map(c=>c.text??'').join('')
         replies.set(msg.toolCallId,Buffer.byteLength(text))
+        if (msg.toolName==='read_file' && !msg.isError) {
+          const data = JSON.parse(text)
+          if (data.start_line) ranges.push(data)
+        }
         if (msg.toolName==='search_text' && !msg.isError) {
           const {items} = JSON.parse(text)
           for (const {path,line,text} of items) snippets.push({path,line,text})
@@ -98,19 +104,26 @@ for (let round=1;round<=3;round++) for (const {kind,goal,files,required,expected
     const action = result.actionId && getAction(db,dir,result.actionId)
     const pending = Boolean(action?.status==='pending' && action.target===target && db.prepare('SELECT count(*) n FROM actions').get().n===1)
     const unchanged = !existsSync(join(dir,target)) && Object.entries(files).every(([p,s])=>readFileSync(join(dir,p),'utf8')===s)
-    const outside = [...reads,...snippets.map(m=>m.path)].filter(path=>!path.startsWith('src/')).length
+    const outside = [...reads,...snippets.map(m=>m.path),...ranges.map(m=>m.path)].filter(path=>!path.startsWith('src/')).length
     const actual = action?.proposed.bytes?.toString().trim() ?? null
     const hit = firstHit!==null
     const correct = pending && actual===expected && unchanged && !outside
-    // A search hit must contain the exact source line. Keep the original full-read score separate.
-    const evidence = required.every((path,i)=>reads.includes(path) || (lines && snippets.some(m=>
-      m.path===path && m.line===lines[i] && m.text===files[path].split(/\r?\n/)[lines[i]-1])))
+    // Keep full-read scores independent from exact-line evidence.
+    const evidence = required.every((path,i)=>{
+      if (reads.includes(path)) return true
+      if (!lines) return false
+      const line = lines[i]
+      const expectedLine = files[path].split(/\r?\n/)[line-1]
+      return snippets.some(m=>m.path===path && m.line===line && m.text===expectedLine) ||
+        ranges.some(m=>m.path===path && m.start_line<=line && m.end_line>=line &&
+          m.text.split(/\r?\n/)[line-m.start_line]===expectedLine)
+    })
     const passed = required.every(p=>reads.includes(p)) && correct
     const confirmed = evidence && correct
     const extraReads = reads.filter(path=>!required.includes(path)).length
     const tokens = (await Promise.all(usage)).reduce((a,b)=>a+b,0)
     const replyBytes = [...replies.values()].reduce((a,b)=>a+b,0)
-    samples.push({kind,round,goal,required,expected,actual,lines,snippets,evidence,confirmed,extraReads,hit,firstHit,passed,reads,outside,pending,unchanged,calls,
+    samples.push({kind,round,goal,required,expected,actual,lines,snippets,ranges,evidence,confirmed,extraReads,hit,firstHit,passed,reads,outside,pending,unchanged,calls,
       requests:usage.length,tokens,replyBytes,elapsedMs:Date.now()-start,status:result.reason??result.status})
     console.log(kind,round,passed,confirmed,tokens,calls.length,snippets.length)
     const sum = f => samples.reduce((a,s)=>a+Number(f(s)),0)

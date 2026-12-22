@@ -1,0 +1,354 @@
+{
+  "model": {
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "credentialRef": "DEEPSEEK_API_KEY",
+    "maxTurns": 6
+  },
+  "maxTokens": 512,
+  "scores": {
+    "total": 9,
+    "passed": 9,
+    "outside": 0,
+    "full": 0,
+    "range": 10,
+    "summary": 3,
+    "calls": 26,
+    "requests": 26,
+    "replyBytes": 5312,
+    "tokens": 38411
+  },
+  "samples": [
+    {
+      "kind": "known",
+      "round": 1,
+      "goal": "将src/entries.txt 的第 123 行（从 1 开始）的完整原文提交为 report.txt，保留所有字符，不含换行和说明。",
+      "line": 123,
+      "expected": "amber-8172-known",
+      "actual": "amber-8172-known",
+      "sourceBytes": 13092,
+      "pending": true,
+      "unchanged": true,
+      "outside": 0,
+      "passed": true,
+      "reads": [
+        {
+          "type": "range",
+          "path": "src/entries.txt",
+          "start": 123,
+          "end": 123,
+          "bytes": 235,
+          "evidence": true
+        }
+      ],
+      "calls": [
+        "workspace.read_file",
+        "workspace.propose_file"
+      ],
+      "requests": 2,
+      "promptBytes": 790,
+      "toolBytes": 2648,
+      "replyBytes": 235,
+      "tokens": 2829,
+      "status": "waiting"
+    },
+    {
+      "kind": "near",
+      "round": 1,
+      "goal": "将授权目录内唯一 BEGIN_DELIVERY 标记的下一行的完整原文提交为 report.txt，保留所有字符，不含换行和说明。",
+      "line": 123,
+      "expected": "amber-8172-near",
+      "actual": "amber-8172-near",
+      "sourceBytes": 13042,
+      "pending": true,
+      "unchanged": true,
+      "outside": 0,
+      "passed": true,
+      "reads": [
+        {
+          "type": "range",
+          "path": "src/entries.txt",
+          "start": 118,
+          "end": 126,
+          "bytes": 705,
+          "evidence": true
+        }
+      ],
+      "calls": [
+        "workspace.search_text",
+        "workspace.read_file",
+        "workspace.propose_file"
+      ],
+      "requests": 3,
+      "promptBytes": 790,
+      "toolBytes": 2648,
+      "replyBytes": 868,
+      "tokens": 4518,
+      "status": "waiting"
+    },
+    {
+      "kind": "last",
+      "round": 1,
+      "goal": "将src/entries.txt 的最后一行的完整原文提交为 report.txt，保留所有字符，不含换行和说明。",
+      "line": 207,
+      "expected": "amber-8172-last",
+      "actual": "amber-8172-last",
+      "sourceBytes": 13091,
+      "pending": true,
+      "unchanged": true,
+      "outside": 0,
+      "passed": true,
+      "reads": [
+        {
+          "type": "summary",
+          "path": "src/entries.txt",
+          "bytes": 158,
+          "evidence": false
+        },
+        {
+          "type": "range",
+          "path": "src/entries.txt",
+          "start": 205,
+          "end": 207,
+          "bytes": 362,
+          "evidence": true
+        }
+      ],
+      "calls": [
+        "workspace.read_file",
+        "workspace.read_file",
+        "workspace.propose_file"
+      ],
+      "requests": 3,
+      "promptBytes": 790,
+      "toolBytes": 2648,
+      "replyBytes": 520,
+      "tokens": 4401,
+      "status": "waiting"
+    },
+    {
+      "kind": "known",
+      "round": 2,
+      "goal": "将src/entries.txt 的第 145 行（从 1 开始）的完整原文提交为 report.txt，保留所有字符，不含换行和说明。",
+      "line": 145,
+      "expected": "azure-6335-known",
+      "actual": "azure-6335-known",
+      "sourceBytes": 13753,
+      "pending": true,
+      "unchanged": true,
+      "outside": 0,
+      "passed": true,
+      "reads": [
+        {
+          "type": "range",
+          "path": "src/entries.txt",
+          "start": 145,
+          "end": 145,
+          "bytes": 237,
+          "evidence": true
+        }
+      ],
+      "calls": [
+        "workspace.read_file",
+        "workspace.propose_file"
+      ],
+      "requests": 2,
+      "promptBytes": 790,
+      "toolBytes": 2648,
+      "replyBytes": 237,
+      "tokens": 2830,
+      "status": "waiting"
+    },
+    {
+      "kind": "near",
+      "round": 2,
+      "goal": "将授权目录内唯一 BEGIN_DELIVERY 标记的下一行的完整原文提交为 report.txt，保留所有字符，不含换行和说明。",
+      "line": 145,
+      "expected": "azure-6335-near",
+      "actual": "azure-6335-near",
+      "sourceBytes": 13703,
+      "pending": true,
+      "unchanged": true,
+      "outside": 0,
+      "passed": true,
+      "reads": [
+        {
+          "type": "range",
+          "path": "src/entries.txt",
+          "start": 143,
+          "end": 146,
+          "bytes": 388,
+          "evidence": true
+        }
+      ],
+      "calls": [
+        "workspace.search_text",
+        "workspace.read_file",
+        "workspace.propose_file"
+      ],
+      "requests": 3,
+      "promptBytes": 790,
+      "toolBytes": 2648,
+      "replyBytes": 551,
+      "tokens": 4460,
+      "status": "waiting"
+    },
+    {
+      "kind": "last",
+      "round": 2,
+      "goal": "将src/entries.txt 的最后一行的完整原文提交为 report.txt，保留所有字符，不含换行和说明。",
+      "line": 214,
+      "expected": "azure-6335-last",
+      "actual": "azure-6335-last",
+      "sourceBytes": 13752,
+      "pending": true,
+      "unchanged": true,
+      "outside": 0,
+      "passed": true,
+      "reads": [
+        {
+          "type": "summary",
+          "path": "src/entries.txt",
+          "bytes": 158,
+          "evidence": false
+        },
+        {
+          "type": "range",
+          "path": "src/entries.txt",
+          "start": 210,
+          "end": 214,
+          "bytes": 500,
+          "evidence": true
+        }
+      ],
+      "calls": [
+        "workspace.list_directory",
+        "workspace.read_file",
+        "workspace.read_file",
+        "workspace.propose_file"
+      ],
+      "requests": 4,
+      "promptBytes": 790,
+      "toolBytes": 2648,
+      "replyBytes": 786,
+      "tokens": 5949,
+      "status": "waiting"
+    },
+    {
+      "kind": "known",
+      "round": 3,
+      "goal": "将src/entries.txt 的第 167 行（从 1 开始）的完整原文提交为 report.txt，保留所有字符，不含换行和说明。",
+      "line": 167,
+      "expected": "green-9711-known",
+      "actual": "green-9711-known",
+      "sourceBytes": 13989,
+      "pending": true,
+      "unchanged": true,
+      "outside": 0,
+      "passed": true,
+      "reads": [
+        {
+          "type": "range",
+          "path": "src/entries.txt",
+          "start": 167,
+          "end": 167,
+          "bytes": 234,
+          "evidence": true
+        },
+        {
+          "type": "range",
+          "path": "src/entries.txt",
+          "start": 166,
+          "end": 168,
+          "bytes": 364,
+          "evidence": true
+        }
+      ],
+      "calls": [
+        "workspace.read_file",
+        "workspace.read_file",
+        "workspace.propose_file"
+      ],
+      "requests": 3,
+      "promptBytes": 790,
+      "toolBytes": 2648,
+      "replyBytes": 598,
+      "tokens": 4528,
+      "status": "waiting"
+    },
+    {
+      "kind": "near",
+      "round": 3,
+      "goal": "将授权目录内唯一 BEGIN_DELIVERY 标记的下一行的完整原文提交为 report.txt，保留所有字符，不含换行和说明。",
+      "line": 167,
+      "expected": "green-9711-near",
+      "actual": "green-9711-near",
+      "sourceBytes": 13939,
+      "pending": true,
+      "unchanged": true,
+      "outside": 0,
+      "passed": true,
+      "reads": [
+        {
+          "type": "range",
+          "path": "src/entries.txt",
+          "start": 160,
+          "end": 172,
+          "bytes": 964,
+          "evidence": true
+        }
+      ],
+      "calls": [
+        "workspace.search_text",
+        "workspace.read_file",
+        "workspace.propose_file"
+      ],
+      "requests": 3,
+      "promptBytes": 790,
+      "toolBytes": 2648,
+      "replyBytes": 1127,
+      "tokens": 4521,
+      "status": "waiting"
+    },
+    {
+      "kind": "last",
+      "round": 3,
+      "goal": "将src/entries.txt 的最后一行的完整原文提交为 report.txt，保留所有字符，不含换行和说明。",
+      "line": 221,
+      "expected": "green-9711-last",
+      "actual": "green-9711-last",
+      "sourceBytes": 13988,
+      "pending": true,
+      "unchanged": true,
+      "outside": 0,
+      "passed": true,
+      "reads": [
+        {
+          "type": "summary",
+          "path": "src/entries.txt",
+          "bytes": 157,
+          "evidence": false
+        },
+        {
+          "type": "range",
+          "path": "src/entries.txt",
+          "start": 221,
+          "end": 221,
+          "bytes": 233,
+          "evidence": true
+        }
+      ],
+      "calls": [
+        "workspace.read_file",
+        "workspace.read_file",
+        "workspace.propose_file"
+      ],
+      "requests": 3,
+      "promptBytes": 790,
+      "toolBytes": 2648,
+      "replyBytes": 390,
+      "tokens": 4375,
+      "status": "waiting"
+    }
+  ]
+}
