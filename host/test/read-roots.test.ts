@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto"
 import { test, type TestContext } from 'node:test'
 import assert from 'node:assert/strict'
 import { linkSync, symlinkSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs'
@@ -264,4 +265,29 @@ await test('17.09a inclusive ranges preserve mixed line endings, empty lines and
   await assert.rejects(range(2,2),/INVALID_LINE_RANGE/)
   writeFileSync(join(workspace,path),'')
   await assert.rejects(range(1,1),/INVALID_LINE_RANGE/)
+})
+
+await test('17.09b summaries and slices share the complete raw digest, including BOM and CRLF', async t => {
+  const {workspace,dispatcher} = discovery(t)
+  const {db,taskId,runId} = dispatcher.context
+  const read = piReadTool(db,workspace,taskId,runId)
+  const path = 'src/sub/config.txt'
+  const readJSON = async (args:Record<string,unknown>) => {
+    const [block] = (await read.execute('read',{path,...args})).content
+    assert.ok(block?.type==='text')
+    return JSON.parse(block.text) as unknown
+  }
+  for (const text of ['\uFEFF甲\r\n尾','a\nb\n','a\rb\r','']) {
+    writeFileSync(join(workspace,path),text)
+    const metadata = { path, digest:createHash('sha256').update(text).digest('hex'), bytes:Buffer.byteLength(text),
+      total_lines:text ? 2 : 0, endsWithNewline:/[\r\n]$/.test(text) }
+    assert.deepEqual(await readJSON({summary:true}),metadata)
+    if (!text) continue
+    const decoded = text.replace(/^\uFEFF/,'')
+    assert.deepEqual(await readJSON({start_line:1,end_line:2}),{...metadata,start_line:1,end_line:2,truncated:false,text:decoded})
+    assert.deepEqual(await readJSON({start_line:2,end_line:2}),{...metadata,start_line:2,end_line:2,truncated:true,
+      text:decoded.slice(decoded.indexOf(text.includes('尾')?'尾':'b'))})
+  }
+  await assert.rejects(readJSON({summary:true,start_line:1,end_line:1}),/INVALID_TOOL_ARGUMENT/)
+  await assert.rejects(readJSON({summary:'true'}),/INVALID_TOOL_ARGUMENT/)
 })
