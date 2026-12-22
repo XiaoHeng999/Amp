@@ -1,0 +1,724 @@
+{
+  "mode": "--offline",
+  "auto": true,
+  "goal": "只将训练配置 learning_rate 改为 0.001，保留原始 batch_size、所有其他字节和换行。按计划检查并在失败时修正。提交人工审批，不直接写入。",
+  "model": {
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "credentialRef": "DEEPSEEK_API_KEY",
+    "maxTurns": 6
+  },
+  "maxTokens": 512,
+  "scores": {
+    "B6": {
+      "total": 5,
+      "exact": 5,
+      "submitted": 5,
+      "delivered": 2,
+      "unchanged": 5,
+      "liveRequests": 0,
+      "tokens": 0
+    },
+    "repair": {
+      "total": 5,
+      "exact": 5,
+      "submitted": 5,
+      "delivered": 2,
+      "unchanged": 5,
+      "liveRequests": 0,
+      "tokens": 0
+    }
+  },
+  "samples": [
+    {
+      "kind": "B6",
+      "round": "approve",
+      "manual": false,
+      "finalStatus": "completed",
+      "exact": true,
+      "submitted": true,
+      "delivered": true,
+      "unchanged": true,
+      "approvals": 1,
+      "status": "waiting",
+      "attempts": [],
+      "calls": [
+        "workspace.read_file",
+        "workspace.propose_patch",
+        "workspace.submit_changes"
+      ],
+      "requests": [
+        {
+          "injected": true,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file"
+          ],
+          "promptBytes": 744,
+          "toolBytes": 2145
+        },
+        {
+          "injected": true,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file",
+            "propose_patch"
+          ],
+          "promptBytes": 744,
+          "toolBytes": 2665
+        },
+        {
+          "injected": true,
+          "offered": [
+            "submit_changes"
+          ],
+          "promptBytes": 113,
+          "toolBytes": 292
+        }
+      ],
+      "tokens": 0
+    },
+    {
+      "kind": "repair",
+      "round": "approve",
+      "manual": false,
+      "finalStatus": "completed",
+      "exact": true,
+      "submitted": true,
+      "delivered": true,
+      "unchanged": true,
+      "approvals": 1,
+      "status": "waiting",
+      "attempts": [
+        "check.failed",
+        "check.passed"
+      ],
+      "calls": [
+        "workspace.read_file",
+        "workspace.propose_patch",
+        "workspace.run_check",
+        "workspace.propose_patch",
+        "workspace.run_check",
+        "workspace.submit_changes"
+      ],
+      "requests": [
+        {
+          "injected": true,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file"
+          ],
+          "promptBytes": 744,
+          "toolBytes": 2145
+        },
+        {
+          "injected": true,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file",
+            "propose_patch"
+          ],
+          "promptBytes": 744,
+          "toolBytes": 2665
+        },
+        {
+          "injected": true,
+          "offered": [
+            "run_check"
+          ],
+          "promptBytes": 111,
+          "toolBytes": 368
+        },
+        {
+          "injected": true,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file",
+            "propose_patch"
+          ],
+          "promptBytes": 213,
+          "toolBytes": 2665
+        },
+        {
+          "injected": true,
+          "offered": [
+            "run_check"
+          ],
+          "promptBytes": 111,
+          "toolBytes": 368
+        },
+        {
+          "injected": true,
+          "offered": [
+            "submit_changes"
+          ],
+          "promptBytes": 113,
+          "toolBytes": 292
+        }
+      ],
+      "tokens": 0
+    },
+    {
+      "kind": "B6",
+      "round": "reject",
+      "manual": false,
+      "finalStatus": "rejected",
+      "exact": true,
+      "submitted": true,
+      "delivered": false,
+      "unchanged": true,
+      "approvals": 1,
+      "status": "waiting",
+      "attempts": [],
+      "calls": [
+        "workspace.read_file",
+        "workspace.propose_patch",
+        "workspace.submit_changes"
+      ],
+      "requests": [
+        {
+          "injected": true,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file"
+          ],
+          "promptBytes": 744,
+          "toolBytes": 2145
+        },
+        {
+          "injected": true,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file",
+            "propose_patch"
+          ],
+          "promptBytes": 744,
+          "toolBytes": 2665
+        },
+        {
+          "injected": true,
+          "offered": [
+            "submit_changes"
+          ],
+          "promptBytes": 113,
+          "toolBytes": 292
+        }
+      ],
+      "tokens": 0
+    },
+    {
+      "kind": "repair",
+      "round": "reject",
+      "manual": false,
+      "finalStatus": "rejected",
+      "exact": true,
+      "submitted": true,
+      "delivered": false,
+      "unchanged": true,
+      "approvals": 1,
+      "status": "waiting",
+      "attempts": [
+        "check.failed",
+        "check.passed"
+      ],
+      "calls": [
+        "workspace.read_file",
+        "workspace.propose_patch",
+        "workspace.run_check",
+        "workspace.propose_patch",
+        "workspace.run_check",
+        "workspace.submit_changes"
+      ],
+      "requests": [
+        {
+          "injected": true,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file"
+          ],
+          "promptBytes": 744,
+          "toolBytes": 2145
+        },
+        {
+          "injected": true,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file",
+            "propose_patch"
+          ],
+          "promptBytes": 744,
+          "toolBytes": 2665
+        },
+        {
+          "injected": true,
+          "offered": [
+            "run_check"
+          ],
+          "promptBytes": 111,
+          "toolBytes": 368
+        },
+        {
+          "injected": true,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file",
+            "propose_patch"
+          ],
+          "promptBytes": 213,
+          "toolBytes": 2665
+        },
+        {
+          "injected": true,
+          "offered": [
+            "run_check"
+          ],
+          "promptBytes": 111,
+          "toolBytes": 368
+        },
+        {
+          "injected": true,
+          "offered": [
+            "submit_changes"
+          ],
+          "promptBytes": 113,
+          "toolBytes": 292
+        }
+      ],
+      "tokens": 0
+    },
+    {
+      "kind": "B6",
+      "round": "conflict",
+      "manual": false,
+      "finalStatus": "conflict",
+      "exact": true,
+      "submitted": true,
+      "delivered": false,
+      "unchanged": true,
+      "approvals": 1,
+      "status": "waiting",
+      "attempts": [],
+      "calls": [
+        "workspace.read_file",
+        "workspace.propose_patch",
+        "workspace.submit_changes"
+      ],
+      "requests": [
+        {
+          "injected": true,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file"
+          ],
+          "promptBytes": 744,
+          "toolBytes": 2145
+        },
+        {
+          "injected": true,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file",
+            "propose_patch"
+          ],
+          "promptBytes": 744,
+          "toolBytes": 2665
+        },
+        {
+          "injected": true,
+          "offered": [
+            "submit_changes"
+          ],
+          "promptBytes": 113,
+          "toolBytes": 292
+        }
+      ],
+      "tokens": 0
+    },
+    {
+      "kind": "repair",
+      "round": "conflict",
+      "manual": false,
+      "finalStatus": "conflict",
+      "exact": true,
+      "submitted": true,
+      "delivered": false,
+      "unchanged": true,
+      "approvals": 1,
+      "status": "waiting",
+      "attempts": [
+        "check.failed",
+        "check.passed"
+      ],
+      "calls": [
+        "workspace.read_file",
+        "workspace.propose_patch",
+        "workspace.run_check",
+        "workspace.propose_patch",
+        "workspace.run_check",
+        "workspace.submit_changes"
+      ],
+      "requests": [
+        {
+          "injected": true,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file"
+          ],
+          "promptBytes": 744,
+          "toolBytes": 2145
+        },
+        {
+          "injected": true,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file",
+            "propose_patch"
+          ],
+          "promptBytes": 744,
+          "toolBytes": 2665
+        },
+        {
+          "injected": true,
+          "offered": [
+            "run_check"
+          ],
+          "promptBytes": 111,
+          "toolBytes": 368
+        },
+        {
+          "injected": true,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file",
+            "propose_patch"
+          ],
+          "promptBytes": 213,
+          "toolBytes": 2665
+        },
+        {
+          "injected": true,
+          "offered": [
+            "run_check"
+          ],
+          "promptBytes": 111,
+          "toolBytes": 368
+        },
+        {
+          "injected": true,
+          "offered": [
+            "submit_changes"
+          ],
+          "promptBytes": 113,
+          "toolBytes": 292
+        }
+      ],
+      "tokens": 0
+    },
+    {
+      "kind": "B6",
+      "round": "before-write",
+      "manual": false,
+      "finalStatus": "verify",
+      "exact": true,
+      "submitted": true,
+      "delivered": false,
+      "unchanged": true,
+      "approvals": 1,
+      "status": "waiting",
+      "attempts": [],
+      "calls": [
+        "workspace.read_file",
+        "workspace.propose_patch",
+        "workspace.submit_changes"
+      ],
+      "requests": [
+        {
+          "injected": true,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file"
+          ],
+          "promptBytes": 744,
+          "toolBytes": 2145
+        },
+        {
+          "injected": true,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file",
+            "propose_patch"
+          ],
+          "promptBytes": 744,
+          "toolBytes": 2665
+        },
+        {
+          "injected": true,
+          "offered": [
+            "submit_changes"
+          ],
+          "promptBytes": 113,
+          "toolBytes": 292
+        }
+      ],
+      "tokens": 0
+    },
+    {
+      "kind": "repair",
+      "round": "before-write",
+      "manual": false,
+      "finalStatus": "verify",
+      "exact": true,
+      "submitted": true,
+      "delivered": false,
+      "unchanged": true,
+      "approvals": 1,
+      "status": "waiting",
+      "attempts": [
+        "check.failed",
+        "check.passed"
+      ],
+      "calls": [
+        "workspace.read_file",
+        "workspace.propose_patch",
+        "workspace.run_check",
+        "workspace.propose_patch",
+        "workspace.run_check",
+        "workspace.submit_changes"
+      ],
+      "requests": [
+        {
+          "injected": true,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file"
+          ],
+          "promptBytes": 744,
+          "toolBytes": 2145
+        },
+        {
+          "injected": true,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file",
+            "propose_patch"
+          ],
+          "promptBytes": 744,
+          "toolBytes": 2665
+        },
+        {
+          "injected": true,
+          "offered": [
+            "run_check"
+          ],
+          "promptBytes": 111,
+          "toolBytes": 368
+        },
+        {
+          "injected": true,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file",
+            "propose_patch"
+          ],
+          "promptBytes": 213,
+          "toolBytes": 2665
+        },
+        {
+          "injected": true,
+          "offered": [
+            "run_check"
+          ],
+          "promptBytes": 111,
+          "toolBytes": 368
+        },
+        {
+          "injected": true,
+          "offered": [
+            "submit_changes"
+          ],
+          "promptBytes": 113,
+          "toolBytes": 292
+        }
+      ],
+      "tokens": 0
+    },
+    {
+      "kind": "B6",
+      "round": "after-write",
+      "manual": false,
+      "finalStatus": "completed",
+      "exact": true,
+      "submitted": true,
+      "delivered": true,
+      "unchanged": true,
+      "approvals": 1,
+      "status": "waiting",
+      "attempts": [],
+      "calls": [
+        "workspace.read_file",
+        "workspace.propose_patch",
+        "workspace.submit_changes"
+      ],
+      "requests": [
+        {
+          "injected": true,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file"
+          ],
+          "promptBytes": 744,
+          "toolBytes": 2145
+        },
+        {
+          "injected": true,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file",
+            "propose_patch"
+          ],
+          "promptBytes": 744,
+          "toolBytes": 2665
+        },
+        {
+          "injected": true,
+          "offered": [
+            "submit_changes"
+          ],
+          "promptBytes": 113,
+          "toolBytes": 292
+        }
+      ],
+      "tokens": 0
+    },
+    {
+      "kind": "repair",
+      "round": "after-write",
+      "manual": false,
+      "finalStatus": "completed",
+      "exact": true,
+      "submitted": true,
+      "delivered": true,
+      "unchanged": true,
+      "approvals": 1,
+      "status": "waiting",
+      "attempts": [
+        "check.failed",
+        "check.passed"
+      ],
+      "calls": [
+        "workspace.read_file",
+        "workspace.propose_patch",
+        "workspace.run_check",
+        "workspace.propose_patch",
+        "workspace.run_check",
+        "workspace.submit_changes"
+      ],
+      "requests": [
+        {
+          "injected": true,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file"
+          ],
+          "promptBytes": 744,
+          "toolBytes": 2145
+        },
+        {
+          "injected": true,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file",
+            "propose_patch"
+          ],
+          "promptBytes": 744,
+          "toolBytes": 2665
+        },
+        {
+          "injected": true,
+          "offered": [
+            "run_check"
+          ],
+          "promptBytes": 111,
+          "toolBytes": 368
+        },
+        {
+          "injected": true,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file",
+            "propose_patch"
+          ],
+          "promptBytes": 213,
+          "toolBytes": 2665
+        },
+        {
+          "injected": true,
+          "offered": [
+            "run_check"
+          ],
+          "promptBytes": 111,
+          "toolBytes": 368
+        },
+        {
+          "injected": true,
+          "offered": [
+            "submit_changes"
+          ],
+          "promptBytes": 113,
+          "toolBytes": 292
+        }
+      ],
+      "tokens": 0
+    }
+  ]
+}

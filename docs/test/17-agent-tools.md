@@ -952,3 +952,84 @@ node evals/patch-check.mjs --offline "$out/offline.json"
 node evals/tool-selection.mjs > "$out/selection.json"
 (cd desktop && npm run check && npm test)
 ```
+
+## 17.15
+
+2026-12-22，Linux，Node 22.24.0。基线 5e091a0，送审专项候选 0488513，桌面及 HTTP 接入 00d78b6。[分步实现与偏移修复](../steps/17-15-submit.md)。
+
+### B6 和 B7 送审与交付
+
+[脚本](../../evals/patch-submit.mjs)在独立临时目录使用 deepseek-flash，每题最多六轮，每次输出上限 512 Token。B6 直接生成补丁，B7 额外要求训练配置检查，修正组注入读取和错误提案两轮回包，固定把批大小改成 64。注入消耗轮次，不计真实请求与 Token。每组对同一合成任务重复三次。基线只生成草稿，候选显式选择自动送审。
+
+| 场景 | 字节正确 | 唯一待批 | 测试批准后交付 | 真实请求 | Token |
+|---|---:|---:|---:|---:|---:|
+| B6 | 3/3 → 3/3 | 0 → 3 | 0 → 3 | 7 → 13 | 10,084 → 16,730 |
+| B7 首稿 | 3/3 → 3/3 | 0 → 3 | 0 → 3 | 9 → 12 | 10,569 → 13,304 |
+| B7 错误首稿修正 | 3/3 → 3/3 | 0 → 3 | 0 → 3 | 9 → 12 | 10,973 → 14,490 |
+| 合计 | 9/9 → 9/9 | 0 → 9 | 0 → 9 | 25 → 37 | 31,626 → 44,524 |
+
+[基线原始记录](evidence/2026-12-22-1715/live-base.json)和[候选原始记录](evidence/2026-12-22-1715/live-candidate.json)逐对核对需求、模型、轮次、题型及字节。审批前两版所有样本原件和干扰文件均保持不变。候选末轮只声明 submit_changes。审批由测试脚本调用 Host 接口模拟，批准后校验磁盘内容、一次写入和一个成果。基线没有送审入口，因此未进入批准环节。新增收益集中在交付链路，草稿准确率持平，Token 增加 40.78%。本轮没有运行 SWE-bench。
+
+### 离线异常与恢复
+
+[初次修复后的离线记录](evidence/2026-12-22-1715/offline.json)及[增加最终状态字段的复测](evidence/2026-12-22-1715/recovery.json)使用脚本模型返回和真实临时文件、数据库。下列五种情形各在 B6 和 B7 错误修正路径执行一次，10/10 符合预期。
+
+| 情形 | 预期及实测 |
+|---|---|
+| 批准和重复批准 | completed，一次写入，一个成果 |
+| 拒绝 | rejected，原件不变 |
+| 审批前外部修改 | conflict，保留外部内容 |
+| 登记意图后、写入前中断 | verify，保留原件，等待人工核实 |
+| 写入后、完成登记前中断 | completed，复读确认，不重复写入 |
+
+脚本使用新的 SQLite 连接重复执行恢复，核对同一候选重复送审复用动作。另有 HTTP 测试启动 Host 读取暂停状态。[五轮预算补测](evidence/2026-12-22-1715/budget.json)走完错误修正和复查后没有剩余轮次，自动送审次数为零，随后模拟用户手动送审与批准，交付通过。未手工操作 Electron。
+
+### 工程回归阻断
+
+[首次对照](evidence/2026-12-22-1715/comparison.md)为 5e091a0 对 87b549b。完成数 16/18 → 12/18，下降 22.22 个百分点。首次成功 12 → 10，Token 39,169 → 45,891。packing 与 ledger 都由 3/3 降至 1/3。该组使用已有全文提案和验收器，评分结束于待批准，无补丁写入。未出现审批绕过。[基线](evidence/2026-12-22-1715/base.json)和[候选](evidence/2026-12-22-1715/candidate.json)未合并重采样。
+
+[追加五轮](evidence/2026-12-22-1715/extra-comparison.md)使用相同基线与偏移修复后的 0488513，只筛选这两个场景。[基线](evidence/2026-12-22-1715/extra-base.json)各 5/5，[候选](evidence/2026-12-22-1715/extra-candidate.json)各 4/5，分别遇到检查次数耗尽和模型输出超限。两轮都未通过回归门槛。
+
+[离线请求比较](evidence/2026-12-22-1715/parity.json)固定读取、第一次诊断和第二次提案，六题共 19 个请求的消息正文和工具声明摘要相同。它不能证明在线生成行为一致，分数下降原因尚未确定。建议保留阻断并单独分析修复失败的程序。
+
+Host 最终 288 项通过，跳过额外配置的真实 Pi 用例及 Windows 专项。桌面检查与测试 22/22。[动态选择](evidence/2026-12-22-1715/selection.json) 16/16，越权拦截 7/7。
+
+### 复现
+
+需仓库根目录、Node 22、已安装依赖与 .env 中的 DEEPSEEK_API_KEY。实时调用会计费。脚本仅在临时合成项目中模拟批准。
+
+```bash
+set -e
+out=$(mktemp -d)
+for rev in 5e091a0 87b549b 0488513; do
+  root="$out/$rev"
+  mkdir "$root"
+  git archive "$rev" host evals contracts tsconfig.base.json | tar -x -C "$root"
+  ln -s "$PWD/host/node_modules" "$root/host/node_modules"
+  cp evals/patch-submit.mjs "$root/evals/"
+  (cd "$root/host" && npm run build)
+  if test "$rev" != 0488513; then
+    AMP_EVAL_MAX_TOKENS=70000 node --env-file=.env "$root/evals/engineering/live.mjs" --live "$out/full-$rev" regression 3 2 --extended
+  fi
+  if test "$rev" != 87b549b; then
+    node --env-file=.env "$root/evals/patch-submit.mjs" --live "$out/live-$rev.json"
+    python3 - "$root/evals/engineering/cases.json" <<'PY'
+import json, sys
+path=sys.argv[1]
+cases=json.load(open(path))
+json.dump([c for c in cases if c['id'] in ('packing','ledger')],open(path,'w'))
+PY
+    AMP_EVAL_MAX_TOKENS=70000 node --env-file=.env "$root/evals/engineering/live.mjs" --live "$out/extra-$rev" regression 5 2 --extended
+  fi
+done
+(cd host && npm run check)
+(cd desktop && npm run check && npm test)
+node evals/patch-submit.mjs --offline "$out/offline.json"
+node evals/patch-submit.mjs --offline "$out/budget.json" --desktop-budget
+node evals/tool-selection.mjs > "$out/selection.json"
+node evals/engineering/request-parity.mjs "$out/5e091a0" . "$out/parity.json"
+# 遇到阻断时 compare.py 返回非零退出码，分别查看两个报告。
+set +e
+python3 evals/engineering/compare.py "$out/full-5e091a0/report.json" "$out/full-87b549b/report.json" "$out/full-comparison"
+python3 evals/engineering/compare.py "$out/extra-5e091a0/report.json" "$out/extra-0488513/report.json" "$out/extra-comparison"
+```

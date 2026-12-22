@@ -1,0 +1,102 @@
+{
+  "mode": "--offline",
+  "auto": true,
+  "goal": "只将训练配置 learning_rate 改为 0.001，保留原始 batch_size、所有其他字节和换行。按计划检查并在失败时修正。提交人工审批，不直接写入。",
+  "model": {
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "credentialRef": "DEEPSEEK_API_KEY",
+    "maxTurns": 5
+  },
+  "maxTokens": 512,
+  "scores": {
+    "repair": {
+      "total": 1,
+      "exact": 1,
+      "submitted": 1,
+      "delivered": 1,
+      "unchanged": 1,
+      "liveRequests": 0,
+      "tokens": 0
+    }
+  },
+  "samples": [
+    {
+      "kind": "repair",
+      "round": "approve",
+      "manual": true,
+      "finalStatus": "completed",
+      "exact": true,
+      "submitted": true,
+      "delivered": true,
+      "unchanged": true,
+      "approvals": 1,
+      "status": "SUBMISSION_TURN_LIMIT",
+      "attempts": [
+        "check.failed",
+        "check.passed"
+      ],
+      "calls": [
+        "workspace.read_file",
+        "workspace.propose_patch",
+        "workspace.run_check",
+        "workspace.propose_patch",
+        "workspace.run_check"
+      ],
+      "requests": [
+        {
+          "injected": true,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file"
+          ],
+          "promptBytes": 744,
+          "toolBytes": 2145
+        },
+        {
+          "injected": true,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file",
+            "propose_patch"
+          ],
+          "promptBytes": 744,
+          "toolBytes": 2665
+        },
+        {
+          "injected": true,
+          "offered": [
+            "run_check"
+          ],
+          "promptBytes": 111,
+          "toolBytes": 368
+        },
+        {
+          "injected": true,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file",
+            "propose_patch"
+          ],
+          "promptBytes": 213,
+          "toolBytes": 2665
+        },
+        {
+          "injected": true,
+          "offered": [
+            "run_check"
+          ],
+          "promptBytes": 111,
+          "toolBytes": 368
+        }
+      ],
+      "tokens": 0
+    }
+  ]
+}

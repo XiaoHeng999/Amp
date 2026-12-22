@@ -16,11 +16,12 @@ import {recoverActions} from '../host/dist/src/tools/recover-actions.js'
 const [mode,out]=process.argv.slice(2)
 const live=mode==='--live'
 const auto=Boolean(actions.submitPatch)
+const desktop=process.argv[4]==='--desktop-budget'
 if(!out || (!live && (mode!=='--offline'||!auto)) || (live && !process.env.DEEPSEEK_API_KEY))
   throw Error('Usage: patch-submit.mjs --live|--offline NEW_FILE')
 writeFileSync(out,'',{flag:'wx'})
 if(!live) process.env.DEEPSEEK_API_KEY='offline'
-const model={provider:'deepseek',model:'deepseek-flash',credentialRef:'DEEPSEEK_API_KEY',maxTurns:6}
+const model={provider:'deepseek',model:'deepseek-flash',credentialRef:'DEEPSEEK_API_KEY',maxTurns:desktop?5:6}
 const models=configuredModels(model)
 const maxTokens=512
 process.env.AMP_TASK_MAX_TOKENS=String(maxTokens)
@@ -71,7 +72,13 @@ async function trial({db,dir,launch},kind,round) {
   }
   const result=await runPi(db,dir,taskId,runId,'owner',model,stream)
   const draft=currentPatch(owner)
-  const action=result.actionId && actions.getAction(db,dir,result.actionId)
+  let action=result.actionId && actions.getAction(db,dir,result.actionId)
+  const manual=desktop && result.reason==='SUBMISSION_TURN_LIMIT'
+  if(manual) {
+    assert.equal(db.prepare('SELECT count(*) n FROM actions').get().n,0)
+    assert.equal(result.candidate.candidateId,draft.candidateId)
+    action=actions.submitPatch(db,dir,{taskId,candidateId:draft.candidateId,version:draft.version,approver:'owner'})
+  }
   const proposed=action?.proposed.bytes??(draft?patchBytes(owner,draft.candidateId).proposed:null)
   const exact=Boolean(proposed?.equals(Buffer.from(expected)))
   const approvals=Number(db.prepare('SELECT count(*) n FROM actions').get().n)
@@ -83,7 +90,7 @@ async function trial({db,dir,launch},kind,round) {
   const tokens=(await Promise.all(usage)).reduce((a,b)=>a+b,0)
   const submitted=Boolean(unchanged && exact && approvals===1 && action?.status==='pending' && action.target===target &&
     action.original.bytes.equals(Buffer.from(source)) && (kind==='B6'||attempts.at(-1)==='check.passed'))
-  let delivered=false
+  let delivered=false,finalStatus=null
   if(!live) assert.ok(submitted)
   if(submitted) {
     const reopened=openDatabase(dir)
@@ -117,6 +124,7 @@ async function trial({db,dir,launch},kind,round) {
         recoverActions(restart)
         recoverActions(restart)
         const saved=actions.getAction(restart,dir,action.id)
+        finalStatus=saved.status
         assert.equal(saved.status,expectedStatus)
         if(saved.status==='completed') {
           assert.equal(approve().id,action.id)
@@ -130,7 +138,7 @@ async function trial({db,dir,launch},kind,round) {
       } finally {restart.close()}
     } finally {reopened.close()}
   }
-  samples.push({kind,round,exact,submitted,delivered,unchanged,approvals,status,attempts,calls,requests,tokens})
+  samples.push({kind,round,manual,finalStatus,exact,submitted,delivered,unchanged,approvals,status,attempts,calls,requests,tokens})
   const scores={}
   for(const group of new Set(samples.map(s=>s.kind))) {
     const rows=samples.filter(s=>s.kind===group)
@@ -141,6 +149,6 @@ async function trial({db,dir,launch},kind,round) {
   writeFileSync(out,JSON.stringify({mode,auto,goal,model,maxTokens,scores,samples},null,2)+'\n')
   console.log(kind,round,status,exact,submitted,delivered,tokens)
 }
-for(const round of live?[1,2,3]:['approve','reject','conflict','before-write','after-write'])
-  for(const kind of live?['B6','B7','repair']:['B6','repair'])
+for(const round of desktop?['approve']:live?[1,2,3]:['approve','reject','conflict','before-write','after-write'])
+  for(const kind of desktop?['repair']:live?['B6','B7','repair']:['B6','repair'])
     await workspaceTrial(ctx=>trial(ctx,kind,round))
