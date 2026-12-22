@@ -143,3 +143,17 @@ await test('17.15c budget exhaustion leaves a ready draft for manual submission'
   assert.equal(run.result.candidate?.version,1)
   assert.equal(run.approvals,0)
 })
+
+await test('17.18 a scoped exploration can propose or ask on its last turn without stale reads',async()=>{
+  const permissions=new Set(defaultRunPermissions())
+  const run=await exercise([['read_file'],['read_file','ask_user']],permissions,false,undefined,'explore')
+  assert.match(run.prompts[0]??'',/including this one: 2/)
+  assert.match(run.prompts[1]??'',/Final turn/)
+  assert.deepEqual(run.offered[1],['propose_file','ask_user'])
+  assert.equal(run.blocked,1)
+  assert.equal(run.questions,1)
+  assert.equal(run.approvals,0)
+  const only=await exercise([['read_file']],new Set(['workspace.read']),false,undefined,'explore')
+  assert.ok(only.offered[0]?.includes('read_file'))
+  assert.doesNotMatch(only.prompts[0]??'',/Final turn/)
+})

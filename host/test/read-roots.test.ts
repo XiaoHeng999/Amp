@@ -588,8 +588,11 @@ await test('17.18 search and bounded fragments inspect large text without full r
   const path='src/sub/large.py'
   const read=piReadTool(db,workspace,taskId,runId)
   writeFileSync(join(workspace,path),'甲'.repeat(12000)+'\nclass Example:\n')
-  const [found]=(await adaptTextSearchTool(dispatcher).execute('search',{path:'src',query:'class Example'})).content
+  const search=adaptTextSearchTool(dispatcher)
+  const [found]=(await search.execute('search',{path:'src',query:'class Example'})).content
   assert.ok(found?.type==='text' && found.text.includes('"line":2'))
+  const [single]=(await search.execute('file',{path,query:'class Example'})).content
+  assert.ok(single?.type==='text' && single.text.includes('"line":2') && single.text.includes('"scanned":1'))
   const [part]=(await read.execute('part',{path,start_line:2,end_line:2})).content
   assert.ok(part?.type==='text' && part.text.includes('class Example:'))
   await assert.rejects(read.execute('full',{path}),/INVALID_SOURCE/)

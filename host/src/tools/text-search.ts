@@ -1,4 +1,5 @@
-import { readSource } from '../conversations/project.js'
+import { lstatSync } from 'node:fs'
+import { projectPath, readSource } from '../conversations/project.js'
 import type { ToolDispatcher } from './dispatcher.js'
 import { nativeTools } from './selection.js'
 import { checkDirectory, walkFiles } from './directory.js'
@@ -25,7 +26,9 @@ export async function searchText(workspace: string, path: string, query: string,
     const nextOffset = reason === 'result_limit' || reason === 'byte_limit' ? offset + items.length : null
     return { items, scanned, skipped, truncated: reason !== null, reason, nextOffset }
   }
-  for await (const entry of walkFiles(workspace, path, signal)) {
+  const file=lstatSync(projectPath(workspace,path),{throwIfNoEntry:false})?.isFile()
+  const entries=file?[{path}]:walkFiles(workspace,path,signal)
+  for await (const entry of entries) {
     check()
     if (scanned + skipped >= 128) return page('file_limit')
     let source
@@ -59,7 +62,7 @@ export function registerTextSearch(dispatcher: ToolDispatcher) {
   const { workspace, runId } = dispatcher.context
   return dispatcher.register({
     ...nativeTools.search_text, environment: 'local',
-    description: 'Find a case-sensitive single-line literal in an authorized workspace-relative directory. Returns one snippet per matching line (1-based). Use nextOffset as offset for more. Narrow the directory on file_limit (128 files). Skips binary, non-UTF-8 and >512 KiB files.',
+    description: 'Find a case-sensitive single-line literal in an authorized workspace-relative file or directory. Prefer a specific file when known. Returns one snippet per matching line (1-based). Use nextOffset as offset for more. Narrow the directory on file_limit (128 files). Skips binary, non-UTF-8 and >512 KiB files.',
     parameters: {
       type: 'object', additionalProperties: false, required: ['path','query'],
       properties: {
