@@ -48,3 +48,66 @@ await test('17.11b grants are scoped to task, workspace, operation and definitio
   assert.equal(read.visible(),false)
   assert.equal(taskMcpTools(db,workspace,taskId)[0]?.visible(),true)
 })
+
+import { createAssistantMessageEventStream, getCurrentTools } from '@earendil-works/pi-ai'
+import type { StreamFn } from '@earendil-works/pi-agent-core'
+import { runPi } from '../src/pi-runner.js'
+import { getEvents } from '../src/tasks/task-service.js'
+
+type Fixture = Awaited<ReturnType<typeof setup>>
+async function exercise(t:TestContext,ctx:Fixture,batches:string[][],change?:(index:number)=>void,checked=false) {
+  const {db,workspace,taskId,runId}=ctx
+  const previous=process.env.OPENAI_API_KEY
+  process.env.OPENAI_API_KEY='test-key'
+  t.after(()=>{ if (previous===undefined) delete process.env.OPENAI_API_KEY; else process.env.OPENAI_API_KEY=previous })
+  const offered:string[][]=[]
+  const replies:string[]=[]
+  const stream:StreamFn=(model,context)=>{
+    const index=offered.length
+    offered.push(getCurrentTools(context.messages).map(tool=>tool.name))
+    for(const m of context.messages) if(m.role==='toolResult') replies.push(JSON.stringify(m.content))
+    change?.(index)
+    const content=(batches[index]??[]).map((name,i)=>({
+      type:'toolCall' as const,name,id:index+'-'+i,
+      arguments:name==='propose_file'?{path:'report.txt',content:'ok'}:{key:'sample'},
+    }))
+    const usage={input:1,output:1,cacheRead:0,cacheWrite:0,totalTokens:2,cost:{input:0,output:0,cacheRead:0,cacheWrite:0,total:0}}
+    const message={role:'assistant' as const,content,api:model.api,provider:model.provider,model:model.id,usage,stopReason:'toolUse' as const,timestamp:Date.now()}
+    const response=createAssistantMessageEventStream()
+    response.push({type:'start',partial:{...message,content:[]}})
+    response.push({type:'done',message,reason:'toolUse'})
+    return response
+  }
+  const result=await runPi(db,workspace,taskId,runId,'owner',{provider:'openai',model:'gpt-4.1-mini',
+    credentialRef:'OPENAI_API_KEY',maxTurns:batches.length},stream,undefined,
+    checked?{inputs:[],target:'report.txt',maxAttempts:1,check:()=>Promise.resolve({passed:true})}:undefined)
+  const events=getEvents(db,workspace,taskId,0)??[]
+  return {result,offered,replies,events}
+}
+
+await test('17.11c scoped Pi read goes through both dispatch and MCP gateway',async t=>{
+  const ctx=await setup(t)
+  const run=await exercise(t,ctx,[['mcp_demo_lookup'],['propose_file']])
+  assert.equal(run.result.status,'waiting')
+  assert.ok(run.offered[0]?.includes('mcp_demo_lookup'))
+  assert.deepEqual(ctx.calls,['lookup'])
+  assert.match(run.replies.join(''),/sample/)
+  assert.equal(run.events.filter(e=>e.kind==='mcp.read').length,1)
+  assert.equal(run.events.filter(e=>e.kind==='tool.dispatched' && e.text.includes('mcp.demo.lookup')).length,1)
+})
+
+await test('17.11c revoke after declaration blocks the old call and updates the next request',async t=>{
+  const ctx=await setup(t)
+  const run=await exercise(t,ctx,[['mcp_demo_lookup'],['propose_file']],()=>ctx.grants.clear())
+  assert.ok(run.offered[0]?.includes('mcp_demo_lookup'))
+  assert.ok(!run.offered[1]?.includes('mcp_demo_lookup'))
+  assert.deepEqual(ctx.calls,[])
+  assert.equal(run.events.filter(e=>e.kind==='tool.blocked').length,1)
+})
+
+await test('17.11c fixed checker remains isolated from all MCP grants',async t=>{
+  const ctx=await setup(t)
+  const run=await exercise(t,ctx,[['propose_file']],undefined,true)
+  assert.deepEqual(run.offered,[['propose_file']])
+  assert.deepEqual(ctx.calls,[])
+})
