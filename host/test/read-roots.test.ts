@@ -513,3 +513,39 @@ await test('17.15a submission is bound to one current checked draft and replays 
   assert.equal(db.prepare('SELECT count(*) n FROM actions').get()?.n,1)
   assert.deepEqual(readFileSync(file),original)
 })
+
+import { approveAction,authorizeApproval,claimTarget,preflightAction,recordIntent,writeApprovedAction,proposeAction } from '../src/tools/actions.js'
+import { recoverActions } from '../src/tools/recover-actions.js'
+await test('17.15b approval rejects changed evidence, hard links, replacement and corrupt snapshots',async t=>{
+  for (const conflict of ['rule','link','replace','snapshot']) {
+    const {propose,run,db,workspace,taskId,runId}=await checkedPlan(t)
+    const {details:draft}=await propose(32)
+    assert.throws(()=>proposeAction(db,workspace,runId,draft.path,Buffer.from('bypass'),'owner',new Date(Date.now()+60000).toISOString()),/PATCH_DRAFT_ONLY/)
+    await run(1)
+    const action=submitPatch(db,workspace,{taskId,approver:'owner',candidateId:draft.candidateId,version:1})
+    const file=join(workspace,draft.path)
+    const before=readFileSync(file)
+    if(conflict==='rule') db.exec('UPDATE patch_checks SET check_version=99')
+    if(conflict==='link') linkSync(file,file+'.alias')
+    if(conflict==='replace') {renameSync(file,file+'.old');writeFileSync(file,before)}
+    if(conflict==='snapshot') db.prepare('UPDATE snapshots SET content=? WHERE id=?').run(Buffer.from('bad'),action.proposed.id)
+    assert.throws(()=>approveAction(db,workspace,action.id,'owner'),/ACTION_CONFLICT/)
+    assert.deepEqual(readFileSync(file),before)
+    assert.equal(db.prepare('SELECT count(*) n FROM target_locks').get()?.n,0)
+  }
+})
+await test('17.15b external edits after intent are preserved and recovery requires verification',async t=>{
+  const {propose,run,db,workspace,taskId}=await checkedPlan(t)
+  const {details:draft}=await propose(32)
+  await run(1)
+  const action=submitPatch(db,workspace,{taskId,approver:'owner',candidateId:draft.candidateId,version:1})
+  const approved=authorizeApproval(db,workspace,action.id,'owner')
+  claimTarget(db,approved)
+  const intent=recordIntent(db,workspace,preflightAction(db,workspace,approved))
+  const file=join(workspace,draft.path)
+  writeFileSync(file,'external')
+  assert.throws(()=>writeApprovedAction(workspace,intent),/ACTION_CONFLICT/)
+  recoverActions(db)
+  assert.equal(db.prepare('SELECT status FROM actions').get()?.status,'verify')
+  assert.equal(readFileSync(file,'utf8'),'external')
+})

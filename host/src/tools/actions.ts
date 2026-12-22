@@ -2,9 +2,9 @@ import { canReadPlanFile,workScope } from '../conversations/plans.js'
 import { projectPath } from '../conversations/project.js'
 import { currentPatch,patchBytes } from './patch-store.js'
 import { currentCheck } from './patch-check.js'
-import { identity } from '../storage/checkpoints.js'
-import {recordCheckpoint} from '../storage/checkpoints.js'
-import { randomUUID } from 'node:crypto'
+import { trainingRate } from './patch-policy.js'
+import { identity,recordCheckpoint } from '../storage/checkpoints.js'
+import { createHash,randomUUID } from 'node:crypto'
 import type { DatabaseSync } from 'node:sqlite'
 import { readWorkspaceFile, resolveWorkspaceTarget, writeWorkspaceFile } from './file-tools.js'
 import { captureOriginal, getSnapshot, saveBytes, type Snapshot } from '../storage/snapshots.js'
@@ -14,6 +14,7 @@ import { registerArtifact } from '../storage/artifacts.js'
 export interface Action {
   id: string; taskId: string; stepId: string; runId: string; target: string; resolvedPath: string
   original: Snapshot; proposed: Snapshot; approver: string; expiresAt: string
+  patchIdentity?: string
   status: string; attemptCount: number; taskVersion: number; executionRunId: string | null; result: string | null
 }
 
@@ -41,7 +42,10 @@ export function getAction(db: DatabaseSync, workspace: string, actionId: string)
   const original = getSnapshot(db, String(row.original_id))
   const proposed = getSnapshot(db, String(row.proposed_id))
   if (!original || !proposed) throw new Error('MISSING_SNAPSHOT')
+  const link=db.prepare('SELECT 1 FROM schema_migrations WHERE version=65').get()
+    ? db.prepare('SELECT file_identity FROM patch_submissions WHERE action_id=?').get(actionId) : undefined
   return {
+    ...(link?{patchIdentity:String(link.file_identity)}:{}),
     id: String(row.id), taskId: String(row.task_id), stepId: String(row.step_id), runId: String(row.run_id),
     target: String(row.target), resolvedPath: String(row.resolved_path), original, proposed, approver: String(row.approver), expiresAt: String(row.expires_at),
     status: String(row.status), attemptCount: Number(row.attempt_count), taskVersion: Number(row.task_version),
@@ -59,6 +63,8 @@ export function proposeAction(db: DatabaseSync, workspace: string, runId: string
     if (!row || row.run_status !== 'running' || row.task_status !== 'running') throw new Error('RUN_NOT_ACTIVE')
     const original = captureOriginal(db, workspace, target)
     const proposed = saveBytes(db, proposedBytes)
+    if(db.prepare('SELECT 1 FROM schema_migrations WHERE version=65').get() && workScope(db,String(row.task_id))?.patchDraft)
+      throw new Error('PATCH_DRAFT_ONLY')
     const action=insertPending(db,workspace,runId,String(row.task_id),String(row.step_id),Number(row.version),
       target,resolvedPath,original.id,proposed.id,approver,expiresAt)
     db.exec('COMMIT')
@@ -68,16 +74,16 @@ export function proposeAction(db: DatabaseSync, workspace: string, runId: string
 
 function insertPending(db:DatabaseSync,workspace:string,runId:string,taskId:string,stepId:string,version:number,
   target:string,resolvedPath:string,originalId:string,proposedId:string,approver:string,expiresAt:string) {
-    const id = randomUUID()
-    db.prepare(`INSERT INTO actions (id, task_id, step_id, run_id, target, resolved_path, original_id, proposed_id, approver, expires_at, task_version, status)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')`).run(id, taskId, stepId, runId, target, resolvedPath, originalId, proposedId, approver, expiresAt, version + 1)
-    db.prepare("UPDATE runs SET status = 'waiting', ended_at = ?, result = 'approval' WHERE id = ?").run(new Date().toISOString(), runId)
-    db.prepare("UPDATE steps SET status = 'waiting', checkpoint = 'awaiting_approval' WHERE id = ?").run(stepId)
-    db.prepare("UPDATE tasks SET status = 'waiting', version = version + 1 WHERE id = ?").run(taskId)
-    appendTaskEvent(db, taskId, 'action.pending', `动作 ${id} 等待审批：${target}`)
-    const action=getAction(db,workspace,id)
-    if(!action) throw new Error('MISSING_ACTION')
-    return action
+  const id = randomUUID()
+  db.prepare(`INSERT INTO actions (id, task_id, step_id, run_id, target, resolved_path, original_id, proposed_id, approver, expires_at, task_version, status)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')`).run(id, taskId, stepId, runId, target, resolvedPath, originalId, proposedId, approver, expiresAt, version + 1)
+  db.prepare("UPDATE runs SET status = 'waiting', ended_at = ?, result = 'approval' WHERE id = ?").run(new Date().toISOString(), runId)
+  db.prepare("UPDATE steps SET status = 'waiting', checkpoint = 'awaiting_approval' WHERE id = ?").run(stepId)
+  db.prepare("UPDATE tasks SET status = 'waiting', version = version + 1 WHERE id = ?").run(taskId)
+  appendTaskEvent(db, taskId, 'action.pending', `动作 ${id} 等待审批：${target}`)
+  const action=getAction(db,workspace,id)
+  if(!action) throw new Error('MISSING_ACTION')
+  return action
 }
 
 type Submission={taskId:string;candidateId:string;version:number;approver:string;runId?:string}
@@ -112,9 +118,12 @@ export function submitPatch(db:DatabaseSync,workspace:string,input:Submission):A
     const receipt=scope.checkId?currentCheck(owner):null
     if(scope.checkId && !receipt?.passed) throw new Error('PATCH_CHECK_REQUIRED')
     const {original}=patchBytes(owner,candidateId)
-    const path=projectPath(workspace,draft.path)
-    const fileId=identity(path)
-    if(!readWorkspaceFile(workspace,draft.path).equals(original) || identity(path)!==fileId) throw new Error('ACTION_CONFLICT')
+    let path:string,fileId:string
+    try {
+      path=projectPath(workspace,draft.path)
+      fileId=identity(path)
+      if(!readWorkspaceFile(workspace,draft.path).equals(original) || identity(path)!==fileId) throw new Error('ACTION_CONFLICT')
+    } catch { throw new Error('ACTION_CONFLICT') }
     const action=insertPending(db,workspace,draft.runId,taskId,String(row.step_id),Number(row.task_version),
       draft.path,path,String(row.original_id),String(row.proposed_id),approver,new Date(Date.now()+3600000).toISOString())
     db.prepare('INSERT INTO patch_submissions(candidate_id,action_id,file_identity,check_id,check_version) VALUES(?,?,?,?,?)')
@@ -184,12 +193,29 @@ export function releaseTarget(db: DatabaseSync, action: Action): void {
   db.prepare('DELETE FROM target_locks WHERE resolved_path = ? AND action_id = ?').run(action.resolvedPath, action.id)
 }
 
+function validSubmission(db:DatabaseSync,workspace:string,action:Action) {
+  if(action.patchIdentity===undefined) return true
+  const scope=workScope(db,action.taskId)
+  if(!scope?.patchDraft || scope.blocked || scope.target!==action.target || !canReadPlanFile(scope,action.target) ||
+    identity(projectPath(workspace,action.target))!==action.patchIdentity) return false
+  const row=db.prepare(`SELECT p.base_digest,p.digest,x.check_id,x.check_version,c.passed
+    FROM patch_submissions x JOIN patch_candidates p ON p.id=x.candidate_id
+    LEFT JOIN patch_checks c ON c.candidate_id=p.id AND c.candidate_version=p.version AND c.run_id=p.run_id
+      AND c.base_digest=p.base_digest AND c.digest=p.digest AND c.check_id=x.check_id AND c.check_version=x.check_version
+    WHERE x.action_id=? AND p.task_id=? AND p.run_id=? AND p.target=? AND p.original_id=? AND p.proposed_id=?`)
+    .get(action.id,action.taskId,action.runId,action.target,action.original.id,action.proposed.id)
+  if(!row || row.check_id!==(scope.checkId??null) || !action.original.bytes || !action.proposed.bytes) return false
+  if(scope.checkId && (row.check_version!==trainingRate.version || row.passed!==1)) return false
+  return createHash('sha256').update(action.original.bytes).digest('hex')===row.base_digest &&
+    createHash('sha256').update(action.proposed.bytes).digest('hex')===row.digest
+}
+
 export function preflightAction(db: DatabaseSync, workspace: string, action: Action): Action {
   const task = db.prepare('SELECT status, version FROM tasks WHERE id = ? AND workspace = ?').get(action.taskId, workspace)
   const validTask = task?.status === 'waiting' && task.version === action.taskVersion
   let validTarget = false
   try {
-    validTarget = resolveWorkspaceTarget(workspace, action.target) === action.resolvedPath && captureOriginal(db, workspace, action.target).id === action.original.id
+    validTarget = validSubmission(db,workspace,action) && resolveWorkspaceTarget(workspace, action.target) === action.resolvedPath && captureOriginal(db, workspace, action.target).id === action.original.id
   } catch { validTarget = false }
   if (validTask && validTarget && action.status === 'pending') return action
   db.exec('BEGIN IMMEDIATE')
@@ -211,6 +237,7 @@ export function recordIntent(db: DatabaseSync, workspace: string, action: Action
     const task = db.prepare('SELECT status, version FROM tasks WHERE id = ?').get(action.taskId)
     const lock = db.prepare('SELECT action_id FROM target_locks WHERE resolved_path = ?').get(action.resolvedPath)
     if (!current || current.status !== 'pending' || task?.status !== 'waiting' || task.version !== action.taskVersion || lock?.action_id !== action.id) throw new Error('ACTION_NOT_READY')
+    if(!validSubmission(db,workspace,current)) throw new Error('ACTION_CONFLICT')
     const executionRunId = randomUUID()
     db.prepare("INSERT INTO runs (id, step_id, reason, status, started_at) VALUES (?, ?, ?, 'running', ?)").run(executionRunId, action.stepId, `approval:${action.id}`, new Date().toISOString())
     db.prepare("UPDATE actions SET status = 'intent', attempt_count = attempt_count + 1, execution_run_id = ? WHERE id = ?").run(executionRunId, action.id)
@@ -227,7 +254,9 @@ export function recordIntent(db: DatabaseSync, workspace: string, action: Action
 export function writeApprovedAction(workspace: string, action: Action): void {
   if (action.status !== 'intent' || !action.proposed.bytes) throw new Error('ACTION_NOT_READY')
   if (resolveWorkspaceTarget(workspace, action.target) !== action.resolvedPath) throw new Error('ACTION_CONFLICT')
-  writeWorkspaceFile(workspace, action.target, action.proposed.bytes, action.original.kind === 'missing')
+  if(action.patchIdentity && identity(projectPath(workspace,action.target))!==action.patchIdentity) throw new Error('ACTION_CONFLICT')
+  writeWorkspaceFile(workspace, action.target, action.proposed.bytes, action.original.kind === 'missing',
+    action.patchIdentity?action.original.bytes??undefined:undefined)
 }
 
 export function completeAction(db: DatabaseSync, workspace: string, actionId: string, recovered = false): Action {
@@ -264,8 +293,33 @@ export function approveAction(db: DatabaseSync, workspace: string, actionId: str
   if (Date.now() >= Date.parse(action.expiresAt)) return expireAction(db, workspace, actionId)
   claimTarget(db, action)
   preflightAction(db, workspace, action)
-  const intent = recordIntent(db, workspace, action)
-  writeApprovedAction(workspace, intent)
+  let intent:Action
+  try { intent=recordIntent(db,workspace,action) }
+  catch(error) {
+    if(action.patchIdentity && getAction(db,workspace,action.id)?.status==='pending') releaseTarget(db,action)
+    throw error
+  }
+  try { writeApprovedAction(workspace,intent) }
+  catch(error) {
+    if(!intent.patchIdentity) throw error
+    markUnconfirmed(db,intent)
+    throw new Error('WRITE_REQUIRES_VERIFICATION')
+  }
   afterWrite?.()
   return completeAction(db, workspace, actionId)
+}
+
+export function markUnconfirmed(db:DatabaseSync,action:Action) {
+  const id=action.id
+  db.exec('BEGIN IMMEDIATE')
+  try {
+    const changed=db.prepare("UPDATE actions SET status = 'verify', result = 'result_unconfirmed' WHERE id = ? AND status = 'intent'").run(id)
+    if (!changed.changes) { db.exec('ROLLBACK'); return }
+    if (action.executionRunId) db.prepare("UPDATE runs SET status = 'waiting', ended_at = ?, result = 'manual_verification' WHERE id = ? AND status = 'running'").run(new Date().toISOString(), action.executionRunId)
+    db.prepare("UPDATE steps SET status = 'waiting', checkpoint = 'manual_verification' WHERE id = ?").run(action.stepId)
+    db.prepare("UPDATE tasks SET status = 'waiting', version = version + 1 WHERE id = ?").run(action.taskId)
+    appendTaskEvent(db, action.taskId, 'action.verify', `动作 ${id} 的文件结果待人工核实`)
+    db.prepare('DELETE FROM target_locks WHERE action_id = ?').run(id)
+    db.exec('COMMIT')
+  } catch (error) { db.exec('ROLLBACK'); throw error }
 }

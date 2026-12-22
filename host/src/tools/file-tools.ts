@@ -32,19 +32,21 @@ export function readWorkspaceFile(workspace: string, target: string): Buffer {
   return readFileSync(path)
 }
 
-export function writeWorkspaceFile(workspace: string, target: string, bytes: Buffer, wasMissing: boolean): void {
+export function writeWorkspaceFile(workspace: string, target: string, bytes: Buffer, wasMissing: boolean, expected?: Buffer): void {
   const path = resolveWorkspaceTarget(workspace, target)
   // Verify an existing file before truncation. Windows rejects O_TRUNC without O_CREAT.
   const before = wasMissing ? undefined : lstatSync(path, { bigint: true })
   if (before && !before.isFile()) throw new Error('INVALID_TARGET')
   const flags = wasMissing
     ? constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | constants.O_NOFOLLOW
-    : constants.O_WRONLY | constants.O_NOFOLLOW
+    : (expected ? constants.O_RDWR : constants.O_WRONLY) | constants.O_NOFOLLOW
   const fd = openSync(path, flags, 0o600)
   try {
     if (before) {
       const opened = fstatSync(fd, { bigint: true })
       if (!opened.isFile() || before.dev !== opened.dev || before.ino !== opened.ino) throw new Error('INVALID_TARGET')
+      if(expected && (opened.nlink!==1n || opened.size!==BigInt(expected.length) || !readFileSync(fd).equals(expected)))
+        throw new Error('ACTION_CONFLICT')
       ftruncateSync(fd, 0)
     }
     let offset = 0
