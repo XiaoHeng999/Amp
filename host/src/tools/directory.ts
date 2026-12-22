@@ -34,19 +34,24 @@ async function children(workspace: string, path: string, budget: { remaining: nu
   return items.sort((a,b) => Number(b.directory) - Number(a.directory) || (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))
 }
 
-async function search(workspace: string, path: string, query: string, count: number, signal?: AbortSignal) {
+export async function* walkFiles(workspace: string, path: string, signal?: AbortSignal) {
   const stack = [{ path, directory: true }]
   const budget = { remaining: 10000 }
-  const matches: Item[] = []
-  while (stack.length && matches.length < count) {
+  while (stack.length) {
     const item = stack.pop()
     if (!item) break
     if (item.directory) {
       const entries = await children(workspace, item.path, budget, signal)
       stack.push(...entries.reverse())
-    } else if (item.path.slice(item.path.lastIndexOf('/') + 1).includes(query)) {
-      matches.push(item)
-    }
+    } else yield item
+  }
+}
+
+async function search(workspace: string, path: string, query: string, count: number, signal?: AbortSignal) {
+  const matches: Item[] = []
+  for await (const item of walkFiles(workspace, path, signal)) {
+    if (item.path.slice(item.path.lastIndexOf('/') + 1).includes(query)) matches.push(item)
+    if (matches.length === count) break
   }
   return matches
 }
