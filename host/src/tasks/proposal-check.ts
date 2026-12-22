@@ -1,3 +1,4 @@
+import { orderHypothesis } from './order-hypotheses.js'
 import { repairEvidence, type PublicEvidence } from './repair-evidence.js'
 import { checkFeedback } from './check-feedback.js'
 import { createHash } from 'node:crypto'
@@ -65,7 +66,9 @@ export function proposalCheck(db:DatabaseSync, taskId:string, runId:string, poli
       if (seen.size >= policy.maxAttempts) stopped = 'CHECK_ATTEMPTS_EXHAUSTED'
       const diagnostic = result.diagnostic.slice(0,600)
       appendTaskEvent(db,taskId,'check.failed',label + ' 未通过 · ' + diagnostic)
-      throw new Error(stopped || checkFeedback(result.diagnostic)+(evidence?.hint??''))
+      if (stopped) throw new Error(stopped)
+      const hypothesis=result.publicTests && orderHypothesis(result.publicTests)
+      throw new Error(checkFeedback(result.diagnostic)+(evidence?.hint??'')+(hypothesis?' '+hypothesis:''))
     }
   }
 }

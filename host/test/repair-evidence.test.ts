@@ -50,3 +50,24 @@ await test('inconsistent results fail closed and oversized controls are omitted'
   const result=observe({passed:false,outcomes:[true,false],publicTests:[['x'.repeat(400),1],[2,3]]},1)
   assert.doesNotMatch(result?.hint??'',/xxxxx/)
 })
+
+await test('a unique ordering hypothesis only informs retries and cannot override rejection',async()=>{
+  const dir=mkdtempSync(join(tmpdir(),'order-'))
+  const db=openDatabase(dir)
+  try {
+    const {taskId}=createTask(db,dir,'ordered','ordered')
+    const {runId}=startRun(db,dir,taskId,'model')
+    const tests=[
+      [[['p',1],['q',2]],['p','q']],
+      [[['p',1],['q',2],['p',3]],['p','q']],
+      [[['p',3],['q',2],['p',1]],['q','p']],
+      [[['p',1],['q',1]],['p','q']],
+      [[['p',1],['q',1],['p',1]],['p','q']],
+    ] as const
+    const gate=proposalCheck(db,taskId,runId,{target:'out',inputs:[],maxAttempts:2,
+      check:()=>Promise.resolve({passed:false,diagnostic:'mismatch',publicTests:tests,outcomes:tests.map(()=>false)})})
+    await assert.rejects(gate.validate('out','one'),/first value ascending, then by first occurrence index ascending/)
+    await assert.rejects(gate.validate('out','two'),/CHECK_ATTEMPTS_EXHAUSTED/)
+    assert.equal(db.prepare('SELECT count(*) n FROM actions').get()?.n,0)
+  } finally {db.close();rmSync(dir,{recursive:true,force:true})}
+})
