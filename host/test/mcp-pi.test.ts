@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { openDatabase } from '../src/storage/database.js'
+import { DatabaseSync } from 'node:sqlite'
+import { migrateThrough38, openDatabase } from '../src/storage/database.js'
 import { createTask } from '../src/tasks/task-service.js'
 import { startRun } from '../src/tasks/resume-service.js'
 import { registerMcpTools,refreshMcpTools,type McpConnection } from '../src/adapters/mcp.js'
@@ -192,6 +193,7 @@ for (const decision of ['approve','reject'] as const) {
       assert.equal((await command(decision)).status,200)
       assert.equal((await command('approve')).status,409)
       assert.deepEqual(ctx.calls,decision==='approve'?['save']:[])
+      if (decision==='approve') assert.equal(ctx.db.prepare('SELECT result_json FROM mcp_actions WHERE id=?').get(actionId)?.result_json,JSON.stringify({key:'sample'}))
       assert.equal(ctx.db.prepare('SELECT status FROM tasks WHERE id=?').get(ctx.taskId)?.status,decision==='approve'?'completed':'failed')
     } finally { await host.close() }
   })
@@ -239,4 +241,29 @@ await test('17.11e large results are marked, transport errors sanitized, aborted
   controller.abort()
   await assert.rejects(pending,/RUN_NOT_ACTIVE/)
   assert.equal(count,3)
+})
+
+await test('17.11 migration preserves historical results and prevents legacy pending writes from replaying', t=>{
+  const dir=mkdtempSync(join(tmpdir(),'amp-mcp-upgrade-'))
+  t.after(()=>rmSync(dir,{recursive:true,force:true}))
+  const legacy=new DatabaseSync(join(dir,'amp.sqlite'))
+  try {
+    migrateThrough38(legacy)
+    const {taskId}=createTask(legacy,dir,'legacy','test')
+    const {runId}=startRun(legacy,dir,taskId,'legacy')
+    for(const status of ['pending','completed','intent']) {
+      legacy.prepare("INSERT INTO mcp_actions VALUES (?,?,?,'mcp.demo.save','{}','{}','owner',?,?)")
+        .run(status,taskId,runId,status,status==='completed'?'42':null)
+    }
+  } finally { legacy.close() }
+  for(let i=0;i<2;i++) {
+    const db=openDatabase(dir)
+    try {
+      recoverInterruptedRuns(db)
+      assert.equal(reviewMcpAction(db,dir,'pending','owner').status,'cancelled')
+      assert.equal(reviewMcpAction(db,dir,'intent','owner').status,'verify')
+      assert.equal(reviewMcpAction(db,dir,'completed','owner').status,'completed')
+      assert.equal(db.prepare("SELECT result_json FROM mcp_actions WHERE id='completed'").get()?.result_json,'42')
+    } finally { db.close() }
+  }
 })
