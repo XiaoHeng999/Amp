@@ -1,3 +1,4 @@
+import { previewPatch } from '../src/tools/patch-preview.js'
 import { test, type TestContext } from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdtempSync,rmSync } from 'node:fs'
@@ -33,6 +34,11 @@ await test('17.12a immutable task snapshots, compare-and-swap, restart and cance
   assert.deepEqual(currentPatch(ctx),a)
   const b=save('second',a.candidateId)
   assert.equal(b.version,2)
+  assert.throws(()=>previewPatch(ctx,b.candidateId,1),/STALE_CANDIDATE/)
+  assert.throws(()=>previewPatch(ctx,a.candidateId,1),/STALE_CANDIDATE/)
+  assert.throws(()=>previewPatch({...ctx,workspace:"other"},b.candidateId,2),/STALE_CANDIDATE/)
+  assert.throws(()=>previewPatch({...ctx,taskId:"other"},b.candidateId,2),/STALE_CANDIDATE/)
+  assert.match(previewPatch(ctx,b.candidateId,2).diff,/\+second/)
   assert.throws(()=>patchBytes(ctx,a.candidateId),/STALE_CANDIDATE/)
   assert.throws(()=>patchBytes({...ctx,workspace:'other'},b.candidateId),/STALE_CANDIDATE/)
   assert.throws(()=>patchBytes({...ctx,taskId:createTask(db,workspace,'b','b').taskId},b.candidateId),/STALE_CANDIDATE/)

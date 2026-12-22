@@ -12,14 +12,17 @@ export interface Action {
   status: string; attemptCount: number; taskVersion: number; executionRunId: string | null; result: string | null
 }
 
+export function diffHeaders(target:string, missing=false) {
+  return [`--- ${missing?'/dev/null':`a/${target}`}`,`+++ b/${target}`]
+}
+
 export function previewAction(action: Pick<Action, 'original' | 'proposed' | 'target'>): string {
   const old = action.original.bytes?.toString('utf8') ?? ''
   const next = action.proposed.bytes?.toString('utf8') ?? ''
   if (old === next && action.original.kind === 'bytes') return ''
   const lines = (value: string): string[] => value.length ? value.replace(/\n$/, '').split('\n') : []
   return [
-    `--- ${action.original.kind === 'missing' ? '/dev/null' : `a/${action.target}`}`,
-    `+++ b/${action.target}`,
+    ...diffHeaders(action.target,action.original.kind==='missing'),
     `@@ -1,${lines(old).length} +1,${lines(next).length} @@`,
     ...lines(old).map(line => `-${line}`),
     ...lines(next).map(line => `+${line}`),
