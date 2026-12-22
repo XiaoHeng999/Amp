@@ -1,3 +1,4 @@
+import { accumulatorHypothesis } from './accumulator-hypotheses.js'
 import { orderHypothesis } from './order-hypotheses.js'
 import { repairEvidence, type PublicEvidence } from './repair-evidence.js'
 import { checkFeedback } from './check-feedback.js'
@@ -67,7 +68,7 @@ export function proposalCheck(db:DatabaseSync, taskId:string, runId:string, poli
       const diagnostic = result.diagnostic.slice(0,600)
       appendTaskEvent(db,taskId,'check.failed',label + ' 未通过 · ' + diagnostic)
       if (stopped) throw new Error(stopped)
-      const hypothesis=result.publicTests && orderHypothesis(result.publicTests)
+      const hypothesis=result.publicTests && (orderHypothesis(result.publicTests) ?? accumulatorHypothesis(result.publicTests))
       throw new Error(checkFeedback(result.diagnostic)+(evidence?.hint??'')+(hypothesis?' '+hypothesis:''))
     }
   }
