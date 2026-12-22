@@ -1,3 +1,4 @@
+import { codingTools } from '../src/domains/coding/coding-tools.js'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -31,8 +32,8 @@ function plannedTask(db: ReturnType<typeof openDatabase>, dir: string, explore: 
   return task
 }
 
-type Call = 'read_file' | 'propose_file' | 'ask_user'
-export async function exercise(batches: Call[][], permissions: Set<string>, checked = false, change: (turn: number) => void = () => undefined, planned: boolean | 'explore' = false) {
+type Call = 'coding_test_report' | 'read_file' | 'propose_file' | 'ask_user'
+export async function exercise(batches: Call[][], permissions: Set<string>, checked = false, change: (turn: number) => void = () => undefined, planned: boolean | 'explore' = false, coding = false) {
   const dir = mkdtempSync(join(tmpdir(), 'amp-selection-'))
   const db = openDatabase(dir)
   const previous = process.env.OPENAI_API_KEY
@@ -40,6 +41,7 @@ export async function exercise(batches: Call[][], permissions: Set<string>, chec
   try {
     writeFileSync(join(dir, 'in.txt'), 'source')
     const { taskId } = planned ? plannedTask(db, dir, planned === 'explore') : createTask(db, dir, 'selection', 'produce answer')
+    if (coding) codingTools(db,dir,taskId,()=>permissions).enable()
     const { runId } = startRun(db, dir, taskId, 'model')
     const declarationBytes: number[] = []
     const prompts: string[] = []
@@ -55,7 +57,7 @@ export async function exercise(batches: Call[][], permissions: Set<string>, chec
       change(index)
       const content = (batches[index] ?? []).map((name, i) => ({
         type: 'toolCall' as const, name, id: index + '-' + i,
-        arguments: name === 'ask_user' ? { question: 'What name?' } : name === 'read_file' ? { path: 'in.txt' } : { path: 'out.txt', content: 'answer' },
+        arguments: name === 'coding_test_report' ? {} : name === 'ask_user' ? { question: 'What name?' } : name === 'read_file' ? { path: 'in.txt' } : { path: 'out.txt', content: 'answer' },
       }))
       const usage = { input: 1, output: 1, cacheRead: 0, cacheWrite: 0, totalTokens: 2,
         cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 } }

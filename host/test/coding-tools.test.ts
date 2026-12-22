@@ -105,3 +105,45 @@ await test('17.10b a missing dependency after enablement prevents listing and ex
   await assert.rejects(executeTaskTool(db,domains,tools,workspace,taskId,'demo.read',{},defaultRunPermissions,'local'),/TASK_TOOL_FORBIDDEN/)
   assert.equal(calls,0)
 })
+
+import { exercise } from './tool-selection-fixture.js'
+import { adaptReportTool } from '../src/pi-tools.js'
+import { dispatcherForRun } from '../src/tools/dispatcher.js'
+
+await test('17.10c Pi refreshes report visibility and rejects hidden or stale calls', async ()=>{
+  const p=new Set(defaultRunPermissions())
+  const hidden=await exercise([['coding_test_report'],['propose_file']],p)
+  assert.ok(!hidden.offered.flat().includes(reportTool.name))
+  assert.equal(hidden.blocked,1)
+  assert.equal(hidden.dispatches,1)
+  const gated=await exercise([['read_file'],['propose_file']],p,true,undefined,true,true)
+  assert.deepEqual(gated.offered,[['read_file'],['propose_file']])
+  const run=await exercise([['coding_test_report'],['propose_file']],p,false,i=>{
+    if (i===0) p.delete(reportTool.permission)
+  },'explore',true)
+  assert.ok(run.offered[0]?.includes(reportTool.name))
+  assert.ok(!run.offered[1]?.includes(reportTool.name))
+  assert.match(run.prompts[0]??'',/start_line.*coding_test_report/)
+  assert.doesNotMatch(run.prompts[1]??'',/coding_test_report/)
+  assert.equal(run.blocked,1)
+  assert.equal(run.dispatches,1)
+  assert.equal(run.approvals,1)
+})
+
+await test('17.10c Pi adapter returns only the bounded report and observes cancellation', async t=>{
+  const {db,workspace,task}=setup(t)
+  const a=task('a')
+  a.add('sample',['FAIL parser'])
+  const coding=codingTools(db,workspace,a.taskId,defaultRunPermissions)
+  coding.enable()
+  const tool=adaptReportTool(dispatcherForRun(db,workspace,a.runId)).adapter
+  const [block]=(await tool.execute('report',{})).content
+  assert.ok(block?.type==='text')
+  assert.deepEqual(JSON.parse(block.text),{report:{exitCode:1,failureCount:1,failures:['FAIL parser'],truncated:false}})
+  await assert.rejects(tool.execute('override',{taskId:'other'}),/INVALID_TOOL_ARGUMENT/)
+  const controller=new AbortController()
+  const pending=tool.execute('cancel',{},controller.signal)
+  controller.abort()
+  await assert.rejects(pending,/RUN_NOT_ACTIVE/)
+  assert.equal(db.prepare('SELECT count(*) n FROM actions').get()?.n,0)
+})

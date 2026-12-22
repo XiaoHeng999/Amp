@@ -1,3 +1,5 @@
+import { reportTool } from './tools/selection.js'
+import { codingTools } from './domains/coding/coding-tools.js'
 import type { proposalCheck } from './tasks/proposal-check.js'
 import type { AgentTool } from '@earendil-works/pi-agent-core'
 import type { DatabaseSync } from 'node:sqlite'
@@ -39,6 +41,28 @@ export function adaptReadTool(dispatcher: ToolDispatcher, gate?: ReturnType<type
 
 export function adaptDirectoryTool(dispatcher: ToolDispatcher, name: 'list_directory' | 'search_files' = 'list_directory'): AgentTool {
   return readTool(name, name === 'search_files' ? 'Search filenames' : 'List directory', registerDirectory(dispatcher, name))
+}
+
+export function adaptReportTool(dispatcher: ToolDispatcher) {
+  const {db,workspace,taskId,runId,currentPermissions} = dispatcher.context
+  const coding = codingTools(db,workspace,taskId,currentPermissions)
+  const tool = dispatcher.register({
+    ...reportTool,
+    parameters: {type:'object',properties:{},required:[],additionalProperties:false},
+    async execute(input,signal) {
+      const report = await coding.read(input)
+      dispatcher.assertActive(signal)
+      return {content:JSON.stringify(report),details:{runId}}
+    },
+  })
+  const adapter: AgentTool = {
+    name:reportTool.name,label:'Latest task test report',description:tool.description,parameters:tool.parameters,
+    async execute(callId,params,signal) {
+      const {content,details}=await tool.dispatch(callId,params,signal)
+      return {content:[{type:'text',text:content}],details}
+    },
+  }
+  return {adapter,visible:coding.visible}
 }
 
 export function adaptTextSearchTool(dispatcher: ToolDispatcher): AgentTool {
