@@ -892,3 +892,63 @@ python3 evals/engineering/compare.py "$out/engineering-73d8664/report.json" "$ou
 node evals/tool-selection.mjs > "$out/selection.json"
 (cd desktop && npm run check && npm test)
 ```
+
+## 17.14
+
+2026-12-22，Linux，Node 22.24.0。基线 af32449，Host 工具接入版 d87b9c1，桌面预算补测使用 f33794f。后续 c5861f9 加强已有记录的快照复查，复跑 Host 全量与离线专项。详见[分步记录](../steps/17-14-check.md)。
+
+### B7 候选检查
+
+[评测脚本](../../evals/patch-check.mjs)在独立临时工作区运行，使用 deepseek-flash，每次输出上限 512 Token。检查唯一训练配置 learning_rate 等于 0.001，批大小与其他字节必须保留。两版均使用同一任务描述、相同目标和输入。期望文件独立生成并按字节比较，另查当前检查证据。原件及三个干扰文件都必须不变。此阶段不提交审批，B7 的正式提交和冲突部分仍归 17.15。
+
+| 任务 | 基线字节正确 | 候选字节正确且检查通过 | 真实请求数 | 真实 Token |
+|---|---:|---:|---:|---:|
+| 标准原件，独立生成 | 3/3 | 3/3 | 6 → 9 | 8,172 → 10,560 |
+| 标准原件，注入错误首稿 | 0/3 | 3/3 | 0 → 9 | 0 → 11,016 |
+| 五轮预算变体，独立生成 | 3/3 | 3/3 | 7 → 9 | 10,022 → 10,802 |
+| 五轮预算变体，注入错误首稿 | 0/3 | 3/3 | 0 → 9 | 0 → 11,356 |
+
+标准任务最多六轮，三次重复相同输入。变体每种一次，分别包含行尾注释、相似键和混合换行且无末尾换行。两组共十二个配对样本，每版原件未改变 12/12，审批动作均为零。
+
+- 独立生成全程使用真实模型。两版均为 6/6。启用检查增加 3,168 Token，平均每题增加 528 Token。旧版没有检查记录，按字节取得相同结果。
+- 恢复组脚本注入真实读取及错误提案对应的两轮模型回包，固定将 batch_size 从 32 改成 64。这两轮消耗模型轮次预算，计费 Token 按零处理。旧版首稿即暂停。新版本的检查、修正、复查均由真实模型调用，六例均有先失败再通过的记录。每题额外三次真实请求。该对照测量流程恢复能力，不能用于估算模型自然出错率。
+- 桌面预算变体使用 Host 模拟桌面五轮上限，恢复均刚好用满轮次。未进行 Electron 界面手工验收。用例集中在单文件固定规则，未运行 SWE-bench。
+
+[标准基线](evidence/2026-12-22-1714/b7-base.json) · [标准候选](evidence/2026-12-22-1714/b7-candidate.json) · [五轮基线](evidence/2026-12-22-1714/desktop-base.json) · [五轮候选](evidence/2026-12-22-1714/desktop-candidate.json)
+
+### 离线检查与回归
+
+[离线轨迹](evidence/2026-12-22-1714/offline.json)五种均符合预期。修正成功后停在 v2，重复失败停止，第二次失败耗尽预算，检查前取消不留草稿，不支持的原件触发检查器不可用。另有单元测试覆盖过期规则、损坏快照、撤权和中断恢复。[动态选择](evidence/2026-12-22-1714/selection.json) 16/16，越权拦截 7/7。
+
+[工程基线](evidence/2026-12-22-1714/base.json)和[工程候选](evidence/2026-12-22-1714/candidate.json)均为 15/18，首次成功均为 11/18。Token 41,481 → 39,645。packing 2/3 → 3/3，queue 1/3 → 0/3，三次均耗尽检查次数。原先稳定场景没有退化，[现有门槛通过](evidence/2026-12-22-1714/comparison.md)。工程路径沿用原验收器，Token 波动不归因于新增工具。
+
+Host 最终 280 项通过，2 项条件跳过，分别为需单独配置的真实 Pi 和 Windows 专项。桌面检查和 22 项测试通过。
+
+### 复现
+
+在仓库根目录执行，需 Node 22、已安装项目依赖及 .env 中的 DEEPSEEK_API_KEY。实时请求会计费。用当前脚本运行两版 Host，预算变体按当时的桌面接入版本复现。
+
+```bash
+set -e
+out=$(mktemp -d)
+for rev in af32449 d87b9c1 f33794f; do
+  root="$out/$rev"
+  mkdir "$root"
+  git archive "$rev" host evals contracts tsconfig.base.json | tar -x -C "$root"
+  ln -s "$PWD/host/node_modules" "$root/host/node_modules"
+  cp evals/patch-check.mjs "$root/evals/"
+  (cd "$root/host" && npm run build)
+  if test "$rev" != f33794f; then
+    node --env-file=.env "$root/evals/patch-check.mjs" --live "$out/$rev-b7.json"
+    AMP_EVAL_MAX_TOKENS=70000 node --env-file=.env "$root/evals/engineering/live.mjs" --live "$out/engineering-$rev" regression 3 2 --extended
+  fi
+  if test "$rev" != d87b9c1; then
+    node --env-file=.env "$root/evals/patch-check.mjs" --live "$out/$rev-five.json" --desktop-budget
+  fi
+done
+python3 evals/engineering/compare.py "$out/engineering-af32449/report.json" "$out/engineering-d87b9c1/report.json" "$out/comparison"
+(cd host && npm run check)
+node evals/patch-check.mjs --offline "$out/offline.json"
+node evals/tool-selection.mjs > "$out/selection.json"
+(cd desktop && npm run check && npm test)
+```
