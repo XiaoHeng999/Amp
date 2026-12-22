@@ -1,3 +1,8 @@
+import { canReadPlanFile,workScope } from '../conversations/plans.js'
+import { projectPath } from '../conversations/project.js'
+import { currentPatch,patchBytes } from './patch-store.js'
+import { currentCheck } from './patch-check.js'
+import { identity } from '../storage/checkpoints.js'
 import {recordCheckpoint} from '../storage/checkpoints.js'
 import { randomUUID } from 'node:crypto'
 import type { DatabaseSync } from 'node:sqlite'
@@ -54,19 +59,71 @@ export function proposeAction(db: DatabaseSync, workspace: string, runId: string
     if (!row || row.run_status !== 'running' || row.task_status !== 'running') throw new Error('RUN_NOT_ACTIVE')
     const original = captureOriginal(db, workspace, target)
     const proposed = saveBytes(db, proposedBytes)
-    const id = randomUUID()
-    const taskId = String(row.task_id)
-    db.prepare(`INSERT INTO actions (id, task_id, step_id, run_id, target, resolved_path, original_id, proposed_id, approver, expires_at, task_version, status)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')`).run(id, taskId, String(row.step_id), runId, target, resolvedPath, original.id, proposed.id, approver, expiresAt, Number(row.version) + 1)
-    db.prepare("UPDATE runs SET status = 'waiting', ended_at = ?, result = 'approval' WHERE id = ?").run(new Date().toISOString(), runId)
-    db.prepare("UPDATE steps SET status = 'waiting', checkpoint = 'awaiting_approval' WHERE id = ?").run(String(row.step_id))
-    db.prepare("UPDATE tasks SET status = 'waiting', version = version + 1 WHERE id = ?").run(taskId)
-    appendTaskEvent(db, taskId, 'action.pending', `动作 ${id} 等待审批：${target}`)
+    const action=insertPending(db,workspace,runId,String(row.task_id),String(row.step_id),Number(row.version),
+      target,resolvedPath,original.id,proposed.id,approver,expiresAt)
     db.exec('COMMIT')
-    const action = getAction(db, workspace, id)
-    if (!action) throw new Error('MISSING_ACTION')
     return action
   } catch (error) { db.exec('ROLLBACK'); throw error }
+}
+
+function insertPending(db:DatabaseSync,workspace:string,runId:string,taskId:string,stepId:string,version:number,
+  target:string,resolvedPath:string,originalId:string,proposedId:string,approver:string,expiresAt:string) {
+    const id = randomUUID()
+    db.prepare(`INSERT INTO actions (id, task_id, step_id, run_id, target, resolved_path, original_id, proposed_id, approver, expires_at, task_version, status)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')`).run(id, taskId, stepId, runId, target, resolvedPath, originalId, proposedId, approver, expiresAt, version + 1)
+    db.prepare("UPDATE runs SET status = 'waiting', ended_at = ?, result = 'approval' WHERE id = ?").run(new Date().toISOString(), runId)
+    db.prepare("UPDATE steps SET status = 'waiting', checkpoint = 'awaiting_approval' WHERE id = ?").run(stepId)
+    db.prepare("UPDATE tasks SET status = 'waiting', version = version + 1 WHERE id = ?").run(taskId)
+    appendTaskEvent(db, taskId, 'action.pending', `动作 ${id} 等待审批：${target}`)
+    const action=getAction(db,workspace,id)
+    if(!action) throw new Error('MISSING_ACTION')
+    return action
+}
+
+type Submission={taskId:string;candidateId:string;version:number;approver:string;runId?:string}
+
+// A model is bound to its active Run. A manual submission requires a paused draft.
+export function submitPatch(db:DatabaseSync,workspace:string,input:Submission):Action {
+  const {taskId,candidateId,version,approver,runId}=input
+  if(!approver) throw new Error('INVALID_ACTOR')
+  db.exec('BEGIN IMMEDIATE')
+  try {
+    const row=db.prepare(`SELECT p.*,r.step_id,r.status run_status,r.stop_reason,r.result,t.status task_status,
+      t.version task_version,x.action_id FROM patch_candidates p JOIN tasks t ON t.id=p.task_id
+      JOIN runs r ON r.id=p.run_id JOIN steps s ON s.id=r.step_id AND s.task_id=t.id
+      LEFT JOIN patch_submissions x ON x.candidate_id=p.id
+      WHERE p.task_id=? AND t.workspace=? AND p.id=? AND p.version=?`).get(taskId,workspace,candidateId,version)
+    if(!row || (runId!==undefined && runId!==row.run_id)) throw new Error('STALE_CANDIDATE')
+    if(row.action_id) {
+      const previous=getAction(db,workspace,String(row.action_id))
+      if(previous?.approver!==approver) throw new Error('FORBIDDEN_APPROVER')
+      db.exec('COMMIT')
+      return previous
+    }
+    const owner={db,workspace,taskId}
+    const draft=currentPatch(owner)
+    const scope=workScope(db,taskId)
+    if(!draft || draft.candidateId!==candidateId || !scope?.patchDraft || scope.blocked ||
+      scope.target!==draft.path || !canReadPlanFile(scope,draft.path)) throw new Error('STALE_CANDIDATE')
+    if(runId!==undefined) {
+      if(!scope.submitForApproval || row.run_status!=='running' || row.task_status!=='running') throw new Error('TASK_NOT_READY')
+    } else if(row.task_status!=='waiting' || row.run_status!=='waiting' || row.stop_reason!=='patch_draft' ||
+      row.result!==candidateId) throw new Error('TASK_NOT_READY')
+    const receipt=scope.checkId?currentCheck(owner):null
+    if(scope.checkId && !receipt?.passed) throw new Error('PATCH_CHECK_REQUIRED')
+    const {original}=patchBytes(owner,candidateId)
+    const path=projectPath(workspace,draft.path)
+    const fileId=identity(path)
+    if(!readWorkspaceFile(workspace,draft.path).equals(original) || identity(path)!==fileId) throw new Error('ACTION_CONFLICT')
+    const action=insertPending(db,workspace,draft.runId,taskId,String(row.step_id),Number(row.task_version),
+      draft.path,path,String(row.original_id),String(row.proposed_id),approver,new Date(Date.now()+3600000).toISOString())
+    db.prepare('INSERT INTO patch_submissions(candidate_id,action_id,file_identity,check_id,check_version) VALUES(?,?,?,?,?)')
+      .run(candidateId,action.id,fileId,receipt?.checkId??null,receipt?.checkVersion??null)
+    db.prepare("UPDATE runs SET stop_reason='approval' WHERE id=?").run(draft.runId)
+    db.prepare("UPDATE patch_candidates SET status='superseded' WHERE id=?").run(candidateId)
+    db.exec('COMMIT')
+    return action
+  } catch(error) { db.exec('ROLLBACK'); throw error }
 }
 
 export function rejectAction(db: DatabaseSync, workspace: string, actionId: string, actor: string): Action {

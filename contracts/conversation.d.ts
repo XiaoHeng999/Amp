@@ -3,7 +3,7 @@ export interface TextPart { kind: 'text'; text: string }
 export type DisplayPart = TextPart | { kind: 'unsupported'; originalKind: string }
 export interface ReferenceOption {artifactId:string; path:string; version:number; digest:string}
 export interface Source {path:string;digest:string;bytes:number;elapsedMs:number}
-export interface PlanStep {goal:string;target:string;after:number;readRoots?:string[];patchDraft?:boolean;checkId?:'training-rate'}
+export interface PlanStep {goal:string;target:string;after:number;readRoots?:string[];patchDraft?:boolean;submitForApproval?:boolean;checkId?:'training-rate'}
 export interface HistoryAction {op:'edit'|'regenerate'|'retry'|'continue';messageId:string}
 export interface Submit {
   history?:HistoryAction

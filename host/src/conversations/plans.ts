@@ -13,16 +13,17 @@ export function parseSteps(raw:unknown):PlanStep[] {
   const targets=new Set<string>()
   return raw.map((entry:unknown,index)=>{
     if (typeof entry!=='object' || !entry) throw new Error('INVALID_PLAN')
-    const {goal,target,after,readRoots,patchDraft,checkId}=entry as Record<string,unknown>
+    const {goal,target,after,readRoots,patchDraft,checkId,submitForApproval}=entry as Record<string,unknown>
     if (typeof goal!=='string' || !goal.trim() || goal.length>1000 || !validPath(target) ||
       targets.has(target.toLowerCase()) || typeof after!=='number' || !Number.isSafeInteger(after) ||
       after<0 || after>index) throw new Error('INVALID_PLAN')
     if (readRoots !== undefined && (!Array.isArray(readRoots) || readRoots.length > 6 ||
         !readRoots.every(validPath) || new Set(readRoots).size !== readRoots.length)) throw new Error('INVALID_PLAN')
     if (patchDraft!==undefined && typeof patchDraft!=='boolean') throw new Error('INVALID_PLAN')
+    if (submitForApproval!==undefined && (typeof submitForApproval!=='boolean' || (submitForApproval && !patchDraft))) throw new Error('INVALID_PLAN')
     if (checkId!==undefined && (!patchDraft || checkId!==trainingRate.id || target!==trainingRate.target)) throw new Error('INVALID_PLAN')
     targets.add(target.toLowerCase())
-    return {goal:goal.trim(),target,after,...(checkId?{checkId:trainingRate.id}:{}),...(patchDraft ? {patchDraft:true} : {}),...(readRoots?.length ? { readRoots: [...readRoots] } : {})}
+    return {goal:goal.trim(),target,after,...(submitForApproval?{submitForApproval:true}:{}),...(checkId?{checkId:trainingRate.id}:{}),...(patchDraft ? {patchDraft:true} : {}),...(readRoots?.length ? { readRoots: [...readRoots] } : {})}
   })
 }
 
@@ -77,7 +78,7 @@ export function prepareWork(db:DatabaseSync,workspace:string,request:Submit,turn
       ...(step.readRoots ? ['可读文件：'+JSON.stringify(sources),
         '本步骤额外授权的只读目录（含子目录）：'+JSON.stringify(step.readRoots)] :
         ['只可读取以下项目输入文件：'+JSON.stringify(sources)]),
-      (step.patchDraft?'只生成补丁草稿，不审批、不写入，目标路径：':'只允许提交一个待审批文件提案，目标路径：')+step.target].join('\n')
+      (step.submitForApproval?'生成补丁并提交人工审批，禁止直接写入，目标路径：':step.patchDraft?'只生成补丁草稿，不审批、不写入，目标路径：':'只允许提交一个待审批文件提案，目标路径：')+step.target].join('\n')
     insertTask(db,workspace,taskId,'plan:'+taskId,goal)
     db.prepare('INSERT INTO plan_work VALUES(?,?,?)').run(planId,position,taskId)
     db.prepare("INSERT INTO turn_tasks VALUES(?,?,?,?,'created')").run(workspace,conversationId,turnId,taskId)
@@ -93,7 +94,7 @@ export function workScope(db:DatabaseSync,taskId:string) {
   if (!step) throw new Error('INVALID_PLAN')
   const dependency=step.after?db.prepare(`SELECT t.status FROM plan_work w JOIN tasks t ON w.task_id=t.id
     WHERE w.plan_id=? AND w.position=?`).get(planId,step.after):undefined
-  return {target:step.target,...(step.checkId?{checkId:step.checkId}:{}),patchDraft:step.patchDraft===true,readRoots:step.readRoots ?? [],inputs:evidence(db,planId).map(s=>s.path),blocked:!!step.after && dependency?.status!=='completed'}
+  return {target:step.target,...(step.submitForApproval?{submitForApproval:true}:{}),...(step.checkId?{checkId:step.checkId}:{}),patchDraft:step.patchDraft===true,readRoots:step.readRoots ?? [],inputs:evidence(db,planId).map(s=>s.path),blocked:!!step.after && dependency?.status!=='completed'}
 }
 
 // Compare complete path segments. Filesystem identity and link checks remain in readSource.

@@ -58,6 +58,16 @@ export function openDatabase(dataDir: string): DatabaseSync {
         INSERT INTO schema_migrations(version) VALUES(64);
       `)
     }
+    if (!db.prepare('SELECT 1 FROM schema_migrations WHERE version=65').get()) {
+      db.exec(`
+        CREATE TABLE patch_submissions (
+          candidate_id TEXT PRIMARY KEY REFERENCES patch_candidates(id),
+          action_id TEXT NOT NULL UNIQUE REFERENCES actions(id),
+          file_identity TEXT NOT NULL, check_id TEXT, check_version INTEGER
+        );
+        INSERT INTO schema_migrations(version) VALUES(65);
+      `)
+    }
     db.exec('COMMIT')
     return db
   } catch (error) {
