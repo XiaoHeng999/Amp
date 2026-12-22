@@ -549,3 +549,13 @@ await test('17.15b external edits after intent are preserved and recovery requir
   assert.equal(db.prepare('SELECT status FROM actions').get()?.status,'verify')
   assert.equal(readFileSync(file,'utf8'),'external')
 })
+
+await test('17.15c1 approved bytes start at offset zero after the same descriptor was read',async t=>{
+  const {propose,run,db,workspace,taskId}=await checkedPlan(t)
+  const {details:draft}=await propose(32)
+  await run(1)
+  const action=submitPatch(db,workspace,{taskId,approver:'owner',candidateId:draft.candidateId,version:1})
+  assert.equal(approveAction(db,workspace,action.id,'owner').status,'completed')
+  assert.deepEqual(readFileSync(join(workspace,draft.path)),action.proposed.bytes)
+  assert.equal(approveAction(db,workspace,action.id,'owner').attemptCount,1)
+})

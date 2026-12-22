@@ -50,7 +50,7 @@ export function writeWorkspaceFile(workspace: string, target: string, bytes: Buf
       ftruncateSync(fd, 0)
     }
     let offset = 0
-    while (offset < bytes.length) offset += writeSync(fd, bytes, offset, bytes.length - offset)
+    while (offset < bytes.length) offset += writeSync(fd, bytes, offset, bytes.length - offset, offset)
     fsyncSync(fd)
   } finally { closeSync(fd) }
 }
