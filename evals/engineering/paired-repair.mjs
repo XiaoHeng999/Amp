@@ -12,12 +12,13 @@ import {runPi} from '../../host/dist/src/pi-runner.js'
 import {configuredModels} from '../../host/dist/src/pi-models.js'
 import {getAction} from '../../host/dist/src/tools/actions.js'
 import {checkFeedback} from '../../host/dist/src/tasks/check-feedback.js'
-import {grade} from './sandbox.mjs'
+import {grade,gradePublic} from './sandbox.mjs'
 
-const [mode,root,out]=process.argv.slice(2)
+const [mode,root,out,option]=process.argv.slice(2)
+const evidence=option==='--evidence'
 const live=mode==='--live'
-if(!out || (!live && mode!=='--offline') || (live && !process.env.DEEPSEEK_API_KEY))
-  throw Error('Usage: paired-repair.mjs --offline|--live BASE_REPORT_DIR NEW_FILE')
+if(!out || (option && !evidence) || (!live && mode!=='--offline') || (live && !process.env.DEEPSEEK_API_KEY))
+  throw Error('Usage: paired-repair.mjs --offline|--live BASE_REPORT_DIR NEW_FILE [--evidence]')
 if(!live) process.env.DEEPSEEK_API_KEY='offline'
 process.env.AMP_TASK_MAX_TOKENS='2048'
 const file=name=>readFileSync(new URL(name,import.meta.url),'utf8')
@@ -60,9 +61,11 @@ async function trial(c,sources,variant){
       const error=context.messages.at(-1)
       assert.ok(error.isError && error.toolName==='propose_file')
       const diagnostic=checks[0].diagnostic
-      assert.equal(error.content[0].text,checkFeedback(diagnostic))
+      const prior=checkFeedback(diagnostic)
+      if(evidence) assert.ok(error.content[0].text.startsWith(prior+' Public checks '))
+      else assert.equal(error.content[0].text,prior)
       const feedback=variant==='original'
-        ? 'Validation failed. Preserve working behavior. Infer a general rule from all counterexamples. Check assumptions about order, ties, boundaries and state changes by tracing the examples. Resubmit the complete implementation. Test data: '+JSON.stringify(diagnostic.slice(0,600))
+        ? evidence ? prior : 'Validation failed. Preserve working behavior. Infer a general rule from all counterexamples. Check assumptions about order, ties, boundaries and state changes by tracing the examples. Resubmit the complete implementation. Test data: '+JSON.stringify(diagnostic.slice(0,600))
         : error.content[0].text
       feedbackBytes=Buffer.byteLength(feedback)
       control=hash(JSON.stringify(context.messages.slice(0,-1).map(({role,content,toolsAdded,toolsRemoved})=>({role,content,toolsAdded,toolsRemoved}))))
@@ -74,9 +77,9 @@ async function trial(c,sources,variant){
     }
     const result=await runPi(db,ws,taskId,runId,'evaluator',model,stream,undefined,{
       inputs:['spec.txt'],target:'solution.py',maxAttempts:2,async check(source,signal){
-        const verdict=await grade(source,c.public,signal)
+        const verdict=await gradePublic(source,c.public,signal)
         checks.push(verdict)
-        return verdict
+        return evidence && verdict.outcomes ? {...verdict,publicTests:c.public} : verdict
       }})
     assert.ok(control)
     assert.deepEqual(readdirSync(ws),['spec.txt'])
@@ -84,7 +87,13 @@ async function trial(c,sources,variant){
     const action=result.actionId && getAction(db,ws,result.actionId)
     const pending=action?.status==='pending' && action.target==='solution.py' && checks[1]?.passed
     const passed=Boolean(pending && (await grade(action.proposed.bytes.toString(),c.hidden)).passed)
-    return {control,feedbackBytes,passed,matched:checks[1]?.matched??null,tokens:await usage??0,status:result.reason??result.status}
+    const before=checks[0].outcomes
+    const after=checks[1]?.outcomes
+    const changes=before && after ? {
+      fixed:after.filter((v,i)=>v&&!before[i]).length,
+      broken:after.filter((v,i)=>!v&&before[i]).length
+    }:null
+    return {control,feedbackBytes,passed,changes,matched:checks[1]?.matched??null,tokens:await usage??0,status:result.reason??result.status}
   } finally {db.close();rmSync(dir,{recursive:true,force:true})}
 }
 for(const [n,s] of samples.entries()){
@@ -106,5 +115,5 @@ for(const [n,s] of samples.entries()){
   assert.equal(row.original.control,row.candidate.control)
   rows.push(row)
   console.log(id,index,row.original.passed,row.candidate.passed)
-  writeFileSync(out,JSON.stringify({mode,model,rows},null,2)+'\n')
+  writeFileSync(out,JSON.stringify({mode,model,evidence,rows},null,2)+'\n')
 }

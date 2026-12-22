@@ -338,7 +338,7 @@ await test('truncated tool output stops without creating a partial proposal', as
   }
 })
 
-for (const mode of ['recover','repeat','limit','unavailable','cancel','wrong-path','reminder']) {
+for (const mode of ['recover','regression','repeat','limit','unavailable','cancel','wrong-path','reminder']) {
   await test('proposal checks · '+mode, async () => {
     const dir = mkdtempSync(join(tmpdir(), 'amp-checked-'))
     const previous = process.env.OPENAI_API_KEY
@@ -357,11 +357,17 @@ for (const mode of ['recover','repeat','limit','unavailable','cancel','wrong-pat
         const system=context.messages[0]
         offered.push(system?.role==='system' ? system.toolsAdded?.map(t=>t.name) ?? [] : [])
         calls++
+        if (mode==='regression' && calls>=3) {
+          const last=context.messages.at(-1)
+          assert.ok(last?.role==='toolResult' && last.isError)
+          assert.match(JSON.stringify(last.content),calls===3?/Preserve passing cases/:/newly broken 1.*Restore previously passing cases/)
+          assert.equal(db.prepare('SELECT count(*) n FROM actions').get()?.n,0)
+        }
         const stream=createAssistantMessageEventStream()
         const read=calls===1
         const plain=mode==='reminder' && calls===2
         const call={type:'toolCall' as const,id:'c'+calls,name:read?'read_file':'propose_file',
-          arguments:read?{path:'spec.txt'}:{path:mode==='wrong-path'?'other.txt':'answer.txt',content:calls===2||mode==='repeat'?'bad':'ok'}}
+          arguments:read?{path:'spec.txt'}:{path:mode==='wrong-path'?'other.txt':'answer.txt',content:calls===2||mode==='repeat'?'bad':mode==='regression' && calls===3?'partial':'ok'}}
         const reason=plain?'stop' as const:'toolUse' as const
         const metered={...usage,cacheRead:23,cacheWrite:7,totalTokens:45}
         const message={role:'assistant' as const,content:plain?[{type:'text' as const,text:'I will submit'}]:[call],
@@ -376,6 +382,11 @@ for (const mode of ['recover','repeat','limit','unavailable','cancel','wrong-pat
           checked.push(source)
           if (mode==='unavailable') throw Error('private error')
           if (mode==='cancel') cancelTask(db,dir,taskId)
+          if (mode==='regression') {
+            const publicTests=[[[1],1],[[2],2]] as const
+            return Promise.resolve(source==='ok'?{passed:true,publicTests,outcomes:[true,true]}:
+              {passed:false,publicTests,outcomes:[source==='bad',source==='partial'],diagnostic:'mismatch'})
+          }
           return Promise.resolve(source==='ok'?{passed:true}:{passed:false,diagnostic:'counterexample'})
         }
       })
@@ -383,14 +394,14 @@ for (const mode of ['recover','repeat','limit','unavailable','cancel','wrong-pat
       assert.deepEqual(offered[1],['propose_file'])
       assert.equal(readFileSync(join(dir,'spec.txt'),'utf8'),'data')
       assert.throws(()=>readFileSync(join(dir,'answer.txt')),/ENOENT/)
-      if (mode==='recover'||mode==='reminder') {
-        assert.equal(calls,3)
+      if (mode==='recover'||mode==='reminder'||mode==='regression') {
+        assert.equal(calls,mode==='regression'?4:3)
         assert.equal(getTaskRuns(db,dir,taskId)[0]?.stopReason, 'approval')
-        checkRequests(mode, requests)
+        if (mode!=='regression') checkRequests(mode, requests)
         const receipts=getEvents(db,dir,taskId,0)?.filter(e=>e.kind==='model.usage')
         assert.equal(receipts?.length,calls)
         assert.deepEqual(JSON.parse(receipts?.[0]?.text ?? '{}'),{input:10,output:5,cacheRead:23,cacheWrite:7,totalTokens:45})
-        assert.deepEqual(checked,mode==='recover'?['bad','ok']:['ok'])
+        assert.deepEqual(checked,mode==='regression'?['bad','partial','ok']:mode==='recover'?['bad','ok']:['ok'])
         const action=getAction(db,dir,result.actionId ?? '')
         assert.equal(action?.status,'pending')
         assert.equal(action?.proposed.bytes?.toString(),'ok')
