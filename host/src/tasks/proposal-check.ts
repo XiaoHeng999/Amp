@@ -1,3 +1,4 @@
+import { checkFeedback } from './check-feedback.js'
 import { createHash } from 'node:crypto'
 import type { DatabaseSync } from 'node:sqlite'
 import { appendTaskEvent } from '../storage/task-events.js'
@@ -56,8 +57,7 @@ export function proposalCheck(db:DatabaseSync, taskId:string, runId:string, poli
       if (seen.size >= policy.maxAttempts) stopped = 'CHECK_ATTEMPTS_EXHAUSTED'
       const diagnostic = result.diagnostic.slice(0,600)
       appendTaskEvent(db,taskId,'check.failed',label + ' 未通过 · ' + diagnostic)
-      const advice = 'Validation failed. Preserve working behavior. Infer a general rule from all counterexamples. Check assumptions about order, ties, boundaries and state changes by tracing the examples. Resubmit the complete implementation. Test data: '
-      throw new Error(stopped || advice + JSON.stringify(diagnostic))
+      throw new Error(stopped || checkFeedback(result.diagnostic))
     }
   }
 }
