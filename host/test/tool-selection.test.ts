@@ -70,3 +70,18 @@ await test('17.05b a checked plan cannot pause through a hidden ask_user call', 
   assert.equal(run.blocked, 1)
   assert.equal(run.approvals, 1)
 })
+
+await test('17.09c only directory exploration suggests line ranges at the model boundary', async () => {
+  for (const checked of [false,true]) {
+    const run = await exercise([['read_file'],['propose_file']],new Set(defaultRunPermissions()),checked,undefined,'explore')
+    assert.equal(run.approvals,1)
+    const first = run.prompts[0] ?? ''
+    if (checked) {
+      assert.doesNotMatch(first,/start_line|summary=true/)
+      assert.deepEqual(run.offered,[['read_file'],['propose_file']])
+    } else {
+      assert.match(first,/search_text.*start_line.*end_line.*summary=true/)
+      assert.doesNotMatch(first,/the JSON text field is the complete source/)
+    }
+  }
+})

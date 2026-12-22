@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createAssistantMessageEventStream, getCurrentTools } from '@earendil-works/pi-ai'
@@ -12,7 +12,8 @@ import { writeConversation } from '../src/conversations/commands.js'
 import { getConversation } from '../src/conversations/store.js'
 import { workItems } from '../src/conversations/work.js'
 
-function plannedTask(db: ReturnType<typeof openDatabase>, dir: string) {
+function plannedTask(db: ReturnType<typeof openDatabase>, dir: string, explore: boolean) {
+  if (explore) mkdirSync(join(dir, 'src'))
   const created = writeConversation(db, dir, { version: 1, command: 'conversation.create', requestId: 'create', title: 'B3' })
   if (created.kind !== 'created') throw new Error('CREATE_FAILED')
   const { id: conversationId, branchId } = created.conversation
@@ -22,7 +23,7 @@ function plannedTask(db: ReturnType<typeof openDatabase>, dir: string) {
       revision, expectedHead: headMessageId, parts: [{ kind: 'text' as const, text: 'produce answer' }] }
   }
   const plan = writeConversation(db, dir, { ...submit('save'), intent: 'plan', sources: ['in.txt'],
-    steps: [{ goal: 'produce answer', target: 'out.txt', after: 0 }] })
+    steps: [{ goal: 'produce answer', target: 'out.txt', after: 0, ...(explore ? {readRoots:['src']} : {}) }] })
   if (plan.kind !== 'accepted') throw new Error('PLAN_FAILED')
   writeConversation(db, dir, { ...submit('launch'), intent: 'execute', launch: { planId: plan.accepted.turnId, positions: [1] } })
   const task = workItems(db, dir, conversationId)[0]
@@ -31,18 +32,21 @@ function plannedTask(db: ReturnType<typeof openDatabase>, dir: string) {
 }
 
 type Call = 'read_file' | 'propose_file' | 'ask_user'
-export async function exercise(batches: Call[][], permissions: Set<string>, checked = false, change: (turn: number) => void = () => undefined, planned = false) {
+export async function exercise(batches: Call[][], permissions: Set<string>, checked = false, change: (turn: number) => void = () => undefined, planned: boolean | 'explore' = false) {
   const dir = mkdtempSync(join(tmpdir(), 'amp-selection-'))
   const db = openDatabase(dir)
   const previous = process.env.OPENAI_API_KEY
   process.env.OPENAI_API_KEY = 'test-key'
   try {
     writeFileSync(join(dir, 'in.txt'), 'source')
-    const { taskId } = planned ? plannedTask(db, dir) : createTask(db, dir, 'selection', 'produce answer')
+    const { taskId } = planned ? plannedTask(db, dir, planned === 'explore') : createTask(db, dir, 'selection', 'produce answer')
     const { runId } = startRun(db, dir, taskId, 'model')
     const declarationBytes: number[] = []
+    const prompts: string[] = []
     const offered: string[][] = []
     const streamFn: StreamFn = (model, context) => {
+      const system = context.messages.find(message => message.role === 'system')
+      prompts.push(typeof system?.content === 'string' ? system.content : JSON.stringify(system?.content))
       const index = offered.length
       const tools = getCurrentTools(context.messages)
       offered.push(tools.map(tool => tool.name))
@@ -67,7 +71,7 @@ export async function exercise(batches: Call[][], permissions: Set<string>, chec
       streamFn, undefined, checked ? { target: 'out.txt', inputs: ['in.txt'], maxAttempts: 1,
         check: () => Promise.resolve({ passed: true }) } : undefined, () => permissions)
     const events = getEvents(db, dir, taskId, 0) ?? []
-    return { result, offered, declarationBytes,
+    return { result, offered, declarationBytes, prompts,
       questions: Number(db.prepare('SELECT count(*) n FROM questions').get()?.n),
       blocked: events.filter(e => e.kind === 'tool.blocked').length,
       checks: events.filter(e => e.kind === 'check.started').length,
