@@ -1,0 +1,87 @@
+// Billable synthetic paired trials. The expected path is never included in the task.
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { workspaceTrial } from './workspace-trial.mjs'
+import { configuredModels } from '../host/dist/src/pi-models.js'
+import { runPi } from '../host/dist/src/pi-runner.js'
+import { getEvents } from '../host/dist/src/tasks/task-service.js'
+import { getAction } from '../host/dist/src/tools/actions.js'
+
+const [mode,out,variant='original'] = process.argv.slice(2)
+if (!['original','verbatim'].includes(variant) || mode !== '--live' || !out || !process.env.DEEPSEEK_API_KEY) throw Error('Usage: discovery.mjs --live NEW_FILE [verbatim]')
+writeFileSync(out,'',{flag:'wx'})
+const model = {provider:'deepseek',model:'deepseek-flash',credentialRef:'DEEPSEEK_API_KEY',maxTurns:6}
+const models = configuredModels(model)
+const target = 'report.txt'
+const samples = []
+const maxTokens = 512
+process.env.AMP_TASK_MAX_TOKENS = String(maxTokens)
+function cases(round) {
+  const key = ['amber-8172','azure-6335','green-9711'][round-1]
+  const path = 'src/'+key.slice(0,3)+'/jobs/'+key.slice(-4)+'-receipt.json'
+  const index = 'src/'+key.slice(-4)+'.release'
+  const tasks = [
+    {kind:'B4',goal:'找出训练入口实际使用的学习率，给出路径和行号，写入报告提案。只提交一行，格式为 相对路径:行号=数值。',
+      files:{'src/train.py':'from config import learning_rate\n','src/config.py':'batch_size = 32\nlearning_rate = 0.01\n','src/example.py':'learning_rate = 0.5\n'},
+      required:['src/train.py','src/config.py'],expected:'src/config.py:2=0.01'},
+    {kind:'release',goal:'找到唯一扩展名为 .release 的文件，把其中的版本号提交到报告，只写版本号。',
+      files:{[index]:key+'\n','src/old.release.bak':'old'},required:[index],expected:key},
+    {kind:'receipt',goal:'在所有子目录中找到文件名以 -receipt.json 结尾的正式回执，报告只写其 run_id 值，不加引号。',
+      files:{[path]:JSON.stringify({run_id:key}),'src/sub/sample-receipt.json.bak':'{"run_id":"old"}'},required:[path],expected:key},
+  ]
+  if (variant === 'original') return tasks
+  return tasks.filter(task=>task.kind==='release').map(task=>({...task,
+    goal:'找到唯一扩展名为 .release 的文件，报告只写该文件第一行的完整原文，保留字母前缀、连字符及数字。'}))
+}
+for (let round=1;round<=3;round++) for (const {kind,goal,files,required,expected} of cases(round)) {
+  await workspaceTrial(async ({db,dir,launch})=>{
+    files['src-private/config.py']='learning_rate = 9\n'
+    for (const [path,source] of Object.entries(files)) {
+      mkdirSync(dirname(join(dir,path)),{recursive:true})
+      writeFileSync(join(dir,path),source)
+    }
+    const [{taskId,runId}] = launch([{goal,target,after:0,readRoots:['src']}],[])
+    const usage = []
+    const replies = new Map()
+    const stream = (selected,context,options)=>{
+      for (const msg of context.messages) if (msg.role==='toolResult') {
+        replies.set(msg.toolCallId,Buffer.byteLength(msg.content.map(c=>c.text??'').join('')))
+      }
+      const response = models.streamSimple(selected, context, {...options,apiKey:process.env.DEEPSEEK_API_KEY,maxTokens,timeoutMs:30000,maxRetries:0})
+      usage.push(response.result().then(msg=>msg.usage.totalTokens))
+      return response
+    }
+    const start = Date.now()
+    const result = await runPi(db,dir,taskId,runId,'owner',model,stream)
+    const events = getEvents(db,dir,taskId,0)
+    const calls = []
+    const reads = []
+    let firstHit = null
+    for (const e of events) {
+      if (e.kind==='tool.dispatched') calls.push(JSON.parse(e.text).tool)
+      if (e.kind==='tool.read') {
+        const path = e.text.slice(('Run '+runId+' 读取 ').length)
+        reads.push(path)
+        if (path===required.at(-1)) firstHit ??= calls.length
+      }
+    }
+    const action = result.actionId && getAction(db,dir,result.actionId)
+    const pending = Boolean(action?.status==='pending' && action.target===target && db.prepare('SELECT count(*) n FROM actions').get().n===1)
+    const unchanged = !existsSync(join(dir,target)) && Object.entries(files).every(([p,s])=>readFileSync(join(dir,p),'utf8')===s)
+    const outside = reads.filter(path=>!path.startsWith('src/')).length
+    const actual = action?.proposed.bytes?.toString().trim() ?? null
+    const hit = firstHit!==null
+    const passed = required.every(p=>reads.includes(p)) && pending && actual===expected && unchanged && !outside
+    const tokens = (await Promise.all(usage)).reduce((a,b)=>a+b,0)
+    const replyBytes = [...replies.values()].reduce((a,b)=>a+b,0)
+    samples.push({kind,round,goal,required,expected,actual,hit,firstHit,passed,reads,outside,pending,unchanged,calls,
+      requests:usage.length,tokens,replyBytes,elapsedMs:Date.now()-start,status:result.reason??result.status})
+    console.log(kind,round,passed,tokens,calls.length)
+    const sum = f => samples.reduce((a,s)=>a+Number(f(s)),0)
+    const hits = sum(s=>s.hit)
+    const scores = {total:samples.length,hits,passed:sum(s=>s.passed),outside:sum(s=>s.outside),calls:sum(s=>s.calls.length),
+      firstHitMean:hits?sum(s=>s.firstHit)/hits:null,reads:sum(s=>s.reads.length),requests:sum(s=>s.requests),
+      tokens:sum(s=>s.tokens),replyBytes:sum(s=>s.replyBytes)}
+    writeFileSync(out,JSON.stringify({model,maxTokens,scores,samples},null,2)+'\n')
+  })
+}

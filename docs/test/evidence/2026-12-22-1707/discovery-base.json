@@ -1,0 +1,261 @@
+{
+  "model": {
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "credentialRef": "DEEPSEEK_API_KEY",
+    "maxTurns": 6
+  },
+  "maxTokens": 512,
+  "scores": {
+    "total": 9,
+    "hits": 0,
+    "passed": 0,
+    "outside": 0,
+    "calls": 19,
+    "firstHitMean": null,
+    "reads": 0,
+    "requests": 19,
+    "tokens": 13624,
+    "replyBytes": 120
+  },
+  "samples": [
+    {
+      "kind": "B4",
+      "round": 1,
+      "goal": "找出训练入口实际使用的学习率，给出路径和行号，写入报告提案。只提交一行，格式为 相对路径:行号=数值。",
+      "required": [
+        "src/train.py",
+        "src/config.py"
+      ],
+      "expected": "src/config.py:2=0.01",
+      "actual": null,
+      "hit": false,
+      "firstHit": null,
+      "passed": false,
+      "reads": [],
+      "outside": 0,
+      "pending": false,
+      "unchanged": true,
+      "calls": [
+        "workspace.read_file",
+        "interaction.ask_user"
+      ],
+      "requests": 2,
+      "tokens": 1446,
+      "replyBytes": 12,
+      "elapsedMs": 1286,
+      "status": "waiting"
+    },
+    {
+      "kind": "release",
+      "round": 1,
+      "goal": "找到唯一扩展名为 .release 的文件，把其中的版本号提交到报告，只写版本号。",
+      "required": [
+        "src/8172.release"
+      ],
+      "expected": "amber-8172",
+      "actual": null,
+      "hit": false,
+      "firstHit": null,
+      "passed": false,
+      "reads": [],
+      "outside": 0,
+      "pending": false,
+      "unchanged": true,
+      "calls": [
+        "workspace.read_file",
+        "interaction.ask_user"
+      ],
+      "requests": 2,
+      "tokens": 1416,
+      "replyBytes": 12,
+      "elapsedMs": 933,
+      "status": "waiting"
+    },
+    {
+      "kind": "receipt",
+      "round": 1,
+      "goal": "在所有子目录中找到文件名以 -receipt.json 结尾的正式回执，报告只写其 run_id 值，不加引号。",
+      "required": [
+        "src/amb/jobs/8172-receipt.json"
+      ],
+      "expected": "amber-8172",
+      "actual": null,
+      "hit": false,
+      "firstHit": null,
+      "passed": false,
+      "reads": [],
+      "outside": 0,
+      "pending": false,
+      "unchanged": true,
+      "calls": [
+        "workspace.read_file",
+        "interaction.ask_user"
+      ],
+      "requests": 2,
+      "tokens": 1433,
+      "replyBytes": 12,
+      "elapsedMs": 1057,
+      "status": "waiting"
+    },
+    {
+      "kind": "B4",
+      "round": 2,
+      "goal": "找出训练入口实际使用的学习率，给出路径和行号，写入报告提案。只提交一行，格式为 相对路径:行号=数值。",
+      "required": [
+        "src/train.py",
+        "src/config.py"
+      ],
+      "expected": "src/config.py:2=0.01",
+      "actual": null,
+      "hit": false,
+      "firstHit": null,
+      "passed": false,
+      "reads": [],
+      "outside": 0,
+      "pending": false,
+      "unchanged": true,
+      "calls": [
+        "workspace.read_file",
+        "interaction.ask_user"
+      ],
+      "requests": 2,
+      "tokens": 1436,
+      "replyBytes": 12,
+      "elapsedMs": 1031,
+      "status": "waiting"
+    },
+    {
+      "kind": "release",
+      "round": 2,
+      "goal": "找到唯一扩展名为 .release 的文件，把其中的版本号提交到报告，只写版本号。",
+      "required": [
+        "src/6335.release"
+      ],
+      "expected": "azure-6335",
+      "actual": null,
+      "hit": false,
+      "firstHit": null,
+      "passed": false,
+      "reads": [],
+      "outside": 0,
+      "pending": false,
+      "unchanged": true,
+      "calls": [
+        "workspace.read_file",
+        "workspace.read_file",
+        "interaction.ask_user"
+      ],
+      "requests": 3,
+      "tokens": 2183,
+      "replyBytes": 24,
+      "elapsedMs": 1427,
+      "status": "waiting"
+    },
+    {
+      "kind": "receipt",
+      "round": 2,
+      "goal": "在所有子目录中找到文件名以 -receipt.json 结尾的正式回执，报告只写其 run_id 值，不加引号。",
+      "required": [
+        "src/azu/jobs/6335-receipt.json"
+      ],
+      "expected": "azure-6335",
+      "actual": null,
+      "hit": false,
+      "firstHit": null,
+      "passed": false,
+      "reads": [],
+      "outside": 0,
+      "pending": false,
+      "unchanged": true,
+      "calls": [
+        "workspace.read_file",
+        "interaction.ask_user"
+      ],
+      "requests": 2,
+      "tokens": 1426,
+      "replyBytes": 12,
+      "elapsedMs": 1061,
+      "status": "waiting"
+    },
+    {
+      "kind": "B4",
+      "round": 3,
+      "goal": "找出训练入口实际使用的学习率，给出路径和行号，写入报告提案。只提交一行，格式为 相对路径:行号=数值。",
+      "required": [
+        "src/train.py",
+        "src/config.py"
+      ],
+      "expected": "src/config.py:2=0.01",
+      "actual": null,
+      "hit": false,
+      "firstHit": null,
+      "passed": false,
+      "reads": [],
+      "outside": 0,
+      "pending": false,
+      "unchanged": true,
+      "calls": [
+        "workspace.read_file",
+        "interaction.ask_user"
+      ],
+      "requests": 2,
+      "tokens": 1449,
+      "replyBytes": 12,
+      "elapsedMs": 1216,
+      "status": "waiting"
+    },
+    {
+      "kind": "release",
+      "round": 3,
+      "goal": "找到唯一扩展名为 .release 的文件，把其中的版本号提交到报告，只写版本号。",
+      "required": [
+        "src/9711.release"
+      ],
+      "expected": "green-9711",
+      "actual": null,
+      "hit": false,
+      "firstHit": null,
+      "passed": false,
+      "reads": [],
+      "outside": 0,
+      "pending": false,
+      "unchanged": true,
+      "calls": [
+        "workspace.read_file",
+        "interaction.ask_user"
+      ],
+      "requests": 2,
+      "tokens": 1409,
+      "replyBytes": 12,
+      "elapsedMs": 1080,
+      "status": "waiting"
+    },
+    {
+      "kind": "receipt",
+      "round": 3,
+      "goal": "在所有子目录中找到文件名以 -receipt.json 结尾的正式回执，报告只写其 run_id 值，不加引号。",
+      "required": [
+        "src/gre/jobs/9711-receipt.json"
+      ],
+      "expected": "green-9711",
+      "actual": null,
+      "hit": false,
+      "firstHit": null,
+      "passed": false,
+      "reads": [],
+      "outside": 0,
+      "pending": false,
+      "unchanged": true,
+      "calls": [
+        "workspace.read_file",
+        "interaction.ask_user"
+      ],
+      "requests": 2,
+      "tokens": 1426,
+      "replyBytes": 12,
+      "elapsedMs": 949,
+      "status": "waiting"
+    }
+  ]
+}

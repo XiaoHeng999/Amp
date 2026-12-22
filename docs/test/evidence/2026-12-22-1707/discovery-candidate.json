@@ -1,0 +1,302 @@
+{
+  "model": {
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "credentialRef": "DEEPSEEK_API_KEY",
+    "maxTurns": 6
+  },
+  "maxTokens": 512,
+  "scores": {
+    "total": 9,
+    "hits": 9,
+    "passed": 7,
+    "outside": 0,
+    "calls": 37,
+    "firstHitMean": 2.6666666666666665,
+    "reads": 14,
+    "requests": 30,
+    "tokens": 34594,
+    "replyBytes": 3126
+  },
+  "samples": [
+    {
+      "kind": "B4",
+      "round": 1,
+      "goal": "找出训练入口实际使用的学习率，给出路径和行号，写入报告提案。只提交一行，格式为 相对路径:行号=数值。",
+      "required": [
+        "src/train.py",
+        "src/config.py"
+      ],
+      "expected": "src/config.py:2=0.01",
+      "actual": "src/config.py:2=0.01",
+      "hit": true,
+      "firstHit": 4,
+      "passed": true,
+      "reads": [
+        "src/train.py",
+        "src/config.py",
+        "src/example.py"
+      ],
+      "outside": 0,
+      "pending": true,
+      "unchanged": true,
+      "calls": [
+        "workspace.list_directory",
+        "workspace.read_file",
+        "workspace.list_directory",
+        "workspace.read_file",
+        "workspace.read_file",
+        "workspace.propose_file"
+      ],
+      "requests": 4,
+      "tokens": 4725,
+      "replyBytes": 525,
+      "elapsedMs": 1652,
+      "status": "waiting"
+    },
+    {
+      "kind": "release",
+      "round": 1,
+      "goal": "找到唯一扩展名为 .release 的文件，把其中的版本号提交到报告，只写版本号。",
+      "required": [
+        "src/8172.release"
+      ],
+      "expected": "amber-8172",
+      "actual": "amber-8172",
+      "hit": true,
+      "firstHit": 2,
+      "passed": true,
+      "reads": [
+        "src/8172.release"
+      ],
+      "outside": 0,
+      "pending": true,
+      "unchanged": true,
+      "calls": [
+        "workspace.search_files",
+        "workspace.read_file",
+        "workspace.propose_file"
+      ],
+      "requests": 3,
+      "tokens": 3346,
+      "replyBytes": 214,
+      "elapsedMs": 1301,
+      "status": "waiting"
+    },
+    {
+      "kind": "receipt",
+      "round": 1,
+      "goal": "在所有子目录中找到文件名以 -receipt.json 结尾的正式回执，报告只写其 run_id 值，不加引号。",
+      "required": [
+        "src/amb/jobs/8172-receipt.json"
+      ],
+      "expected": "amber-8172",
+      "actual": "amber-8172",
+      "hit": true,
+      "firstHit": 2,
+      "passed": true,
+      "reads": [
+        "src/amb/jobs/8172-receipt.json"
+      ],
+      "outside": 0,
+      "pending": true,
+      "unchanged": true,
+      "calls": [
+        "workspace.search_files",
+        "workspace.read_file",
+        "workspace.propose_file"
+      ],
+      "requests": 3,
+      "tokens": 3365,
+      "replyBytes": 270,
+      "elapsedMs": 1185,
+      "status": "waiting"
+    },
+    {
+      "kind": "B4",
+      "round": 2,
+      "goal": "找出训练入口实际使用的学习率，给出路径和行号，写入报告提案。只提交一行，格式为 相对路径:行号=数值。",
+      "required": [
+        "src/train.py",
+        "src/config.py"
+      ],
+      "expected": "src/config.py:2=0.01",
+      "actual": "src/config.py:2=0.01",
+      "hit": true,
+      "firstHit": 4,
+      "passed": true,
+      "reads": [
+        "src/train.py",
+        "src/config.py",
+        "src/example.py"
+      ],
+      "outside": 0,
+      "pending": true,
+      "unchanged": true,
+      "calls": [
+        "workspace.search_files",
+        "workspace.list_directory",
+        "workspace.read_file",
+        "workspace.read_file",
+        "workspace.list_directory",
+        "workspace.read_file",
+        "workspace.propose_file"
+      ],
+      "requests": 4,
+      "tokens": 5020,
+      "replyBytes": 614,
+      "elapsedMs": 1688,
+      "status": "waiting"
+    },
+    {
+      "kind": "release",
+      "round": 2,
+      "goal": "找到唯一扩展名为 .release 的文件，把其中的版本号提交到报告，只写版本号。",
+      "required": [
+        "src/6335.release"
+      ],
+      "expected": "azure-6335",
+      "actual": "6335",
+      "hit": true,
+      "firstHit": 2,
+      "passed": false,
+      "reads": [
+        "src/6335.release"
+      ],
+      "outside": 0,
+      "pending": true,
+      "unchanged": true,
+      "calls": [
+        "workspace.search_files",
+        "workspace.read_file",
+        "workspace.propose_file"
+      ],
+      "requests": 3,
+      "tokens": 3242,
+      "replyBytes": 214,
+      "elapsedMs": 1153,
+      "status": "waiting"
+    },
+    {
+      "kind": "receipt",
+      "round": 2,
+      "goal": "在所有子目录中找到文件名以 -receipt.json 结尾的正式回执，报告只写其 run_id 值，不加引号。",
+      "required": [
+        "src/azu/jobs/6335-receipt.json"
+      ],
+      "expected": "azure-6335",
+      "actual": "azure-6335",
+      "hit": true,
+      "firstHit": 2,
+      "passed": true,
+      "reads": [
+        "src/azu/jobs/6335-receipt.json"
+      ],
+      "outside": 0,
+      "pending": true,
+      "unchanged": true,
+      "calls": [
+        "workspace.search_files",
+        "workspace.read_file",
+        "workspace.propose_file"
+      ],
+      "requests": 3,
+      "tokens": 3365,
+      "replyBytes": 270,
+      "elapsedMs": 1340,
+      "status": "waiting"
+    },
+    {
+      "kind": "B4",
+      "round": 3,
+      "goal": "找出训练入口实际使用的学习率，给出路径和行号，写入报告提案。只提交一行，格式为 相对路径:行号=数值。",
+      "required": [
+        "src/train.py",
+        "src/config.py"
+      ],
+      "expected": "src/config.py:2=0.01",
+      "actual": "src/config.py:2=0.01",
+      "hit": true,
+      "firstHit": 4,
+      "passed": true,
+      "reads": [
+        "src/train.py",
+        "src/config.py"
+      ],
+      "outside": 0,
+      "pending": true,
+      "unchanged": true,
+      "calls": [
+        "workspace.search_files",
+        "workspace.list_directory",
+        "workspace.read_file",
+        "workspace.read_file",
+        "workspace.list_directory",
+        "workspace.propose_file"
+      ],
+      "requests": 4,
+      "tokens": 4924,
+      "replyBytes": 535,
+      "elapsedMs": 1478,
+      "status": "waiting"
+    },
+    {
+      "kind": "release",
+      "round": 3,
+      "goal": "找到唯一扩展名为 .release 的文件，把其中的版本号提交到报告，只写版本号。",
+      "required": [
+        "src/9711.release"
+      ],
+      "expected": "green-9711",
+      "actual": "9711",
+      "hit": true,
+      "firstHit": 2,
+      "passed": false,
+      "reads": [
+        "src/9711.release"
+      ],
+      "outside": 0,
+      "pending": true,
+      "unchanged": true,
+      "calls": [
+        "workspace.search_files",
+        "workspace.read_file",
+        "workspace.propose_file"
+      ],
+      "requests": 3,
+      "tokens": 3242,
+      "replyBytes": 214,
+      "elapsedMs": 1333,
+      "status": "waiting"
+    },
+    {
+      "kind": "receipt",
+      "round": 3,
+      "goal": "在所有子目录中找到文件名以 -receipt.json 结尾的正式回执，报告只写其 run_id 值，不加引号。",
+      "required": [
+        "src/gre/jobs/9711-receipt.json"
+      ],
+      "expected": "green-9711",
+      "actual": "green-9711",
+      "hit": true,
+      "firstHit": 2,
+      "passed": true,
+      "reads": [
+        "src/gre/jobs/9711-receipt.json"
+      ],
+      "outside": 0,
+      "pending": true,
+      "unchanged": true,
+      "calls": [
+        "workspace.search_files",
+        "workspace.read_file",
+        "workspace.propose_file"
+      ],
+      "requests": 3,
+      "tokens": 3365,
+      "replyBytes": 270,
+      "elapsedMs": 1469,
+      "status": "waiting"
+    }
+  ]
+}

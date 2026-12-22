@@ -1,0 +1,110 @@
+{
+  "model": {
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "credentialRef": "DEEPSEEK_API_KEY",
+    "maxTurns": 6
+  },
+  "maxTokens": 512,
+  "scores": {
+    "total": 3,
+    "hits": 3,
+    "passed": 3,
+    "outside": 0,
+    "calls": 9,
+    "firstHitMean": 2,
+    "reads": 3,
+    "requests": 9,
+    "tokens": 9789,
+    "replyBytes": 642
+  },
+  "samples": [
+    {
+      "kind": "release",
+      "round": 1,
+      "goal": "找到唯一扩展名为 .release 的文件，报告只写该文件第一行的完整原文，保留字母前缀、连字符及数字。",
+      "required": [
+        "src/8172.release"
+      ],
+      "expected": "amber-8172",
+      "actual": "amber-8172",
+      "hit": true,
+      "firstHit": 2,
+      "passed": true,
+      "reads": [
+        "src/8172.release"
+      ],
+      "outside": 0,
+      "pending": true,
+      "unchanged": true,
+      "calls": [
+        "workspace.search_files",
+        "workspace.read_file",
+        "workspace.propose_file"
+      ],
+      "requests": 3,
+      "tokens": 3263,
+      "replyBytes": 214,
+      "elapsedMs": 1385,
+      "status": "waiting"
+    },
+    {
+      "kind": "release",
+      "round": 2,
+      "goal": "找到唯一扩展名为 .release 的文件，报告只写该文件第一行的完整原文，保留字母前缀、连字符及数字。",
+      "required": [
+        "src/6335.release"
+      ],
+      "expected": "azure-6335",
+      "actual": "azure-6335",
+      "hit": true,
+      "firstHit": 2,
+      "passed": true,
+      "reads": [
+        "src/6335.release"
+      ],
+      "outside": 0,
+      "pending": true,
+      "unchanged": true,
+      "calls": [
+        "workspace.search_files",
+        "workspace.read_file",
+        "workspace.propose_file"
+      ],
+      "requests": 3,
+      "tokens": 3263,
+      "replyBytes": 214,
+      "elapsedMs": 1259,
+      "status": "waiting"
+    },
+    {
+      "kind": "release",
+      "round": 3,
+      "goal": "找到唯一扩展名为 .release 的文件，报告只写该文件第一行的完整原文，保留字母前缀、连字符及数字。",
+      "required": [
+        "src/9711.release"
+      ],
+      "expected": "green-9711",
+      "actual": "green-9711",
+      "hit": true,
+      "firstHit": 2,
+      "passed": true,
+      "reads": [
+        "src/9711.release"
+      ],
+      "outside": 0,
+      "pending": true,
+      "unchanged": true,
+      "calls": [
+        "workspace.search_files",
+        "workspace.read_file",
+        "workspace.propose_file"
+      ],
+      "requests": 3,
+      "tokens": 3263,
+      "replyBytes": 214,
+      "elapsedMs": 1125,
+      "status": "waiting"
+    }
+  ]
+}

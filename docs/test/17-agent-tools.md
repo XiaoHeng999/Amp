@@ -479,3 +479,57 @@ for version in base candidate; do
   AMP_EVAL_MAX_TOKENS=70000 node "$root/evals/engineering/live.mjs" --live "$old/engineering-$version" regression 3 2 --extended
 done
 ```
+
+## 17.07
+
+2026-12-22，Linux，Node 22.24.0。旧版 `349c31a` 与新版 `642d8c4` 使用相同合成项目和 deepseek-flash。新版仅向具有目录授权和读取权限的普通计划步骤提供两个探索工具。指定必读文件的验收流程仍按原规则选择工具。两项改动包含相应的工具说明和系统提示。
+
+### 未提供输入路径的真实模型专项
+
+只授权 `src`，提案目标固定为 `report.txt`。每个场景三轮，每轮新建工作区，最多六次模型请求，每次输出上限 512 Token。B4 需读到训练入口及实际配置并给出路径、行号、值。另两题分别查找唯一 .release 文件及嵌套的正式回执，均有备份文件干扰。逐题提示、读取路径、工具顺序、预期值和实际值见[旧版](evidence/2026-12-22-1707/discovery-base.json)与[新版](evidence/2026-12-22-1707/discovery-candidate.json)。
+
+| 指标 | 旧版 | 新版 |
+|---|---:|---:|
+| 成功读取目标文件 | 0/9 | 9/9 |
+| 正确且待审批的唯一提案 | 0/9 | 7/9 |
+| B4 / 版本号 / 回执通过数 | 0 / 0 / 0 | 3 / 1 / 3 |
+| 成功越界读取 | 0 | 0 |
+| 首次读到目标前的平均工具调用数（含该次） | 无命中 | 2.67 |
+| 工具调度 / 成功读取 | 19 / 0 | 37 / 14 |
+| 模型请求 | 19 | 30 |
+| 进入后续模型上下文的工具结果文本字节（含错误） | 120 | 3,126 |
+| 总 Token（含缓存） | 13,624 | 34,594 |
+| 每份正确提案 Token（计入失败） | 无正确提案 | 4,942 |
+
+命中按成功读取答案所在文件计。通过还要求读完指定证据、去除首尾空白后内容一致、只有一个目标正确的待审批动作、输入未改动且报告未落盘。旧版全部转向询问用户。新版完成率增加 77.78 个百分点，总 Token 增加约 154%。仅测到审批前，样本小，不能外推到 SWE-bench。
+
+两次版本号失分均已读到文件，却把 `azure-6335` 和 `green-9711` 简化为数字。单独将“只写版本号”改成“报告只写该文件第一行的完整原文，保留字母前缀、连字符及数字”，新版[补测](evidence/2026-12-22-1707/discovery-verbatim.json)为 3/3，9,789 Token。该结果不计入原分数。后续精确复制任务可以直接约定保留哪些字符。
+
+### 回归与复现
+
+Host 全量检查 226 通过、2 跳过（独立模型配置和 Windows 环境），[原目录授权离线检查](evidence/2026-12-22-1707/roots.json) 19/19。新增测试覆盖 503 项分页、无匹配、目录隔离、链接、参数上限、取消和撤权。分页依赖目录稳定，每页重新扫描，单次累计超过 10000 项会报错。
+
+[工程对照](evidence/2026-12-22-1707/comparison.md)使用[旧版](evidence/2026-12-22-1707/base.json)和[新版](evidence/2026-12-22-1707/candidate.json)新采样。均完成 15/18，首次提交均通过 12/18。queue 从 1/3 降至 0/3，ledger 从 2/3 升至 3/3，回归门槛通过。总 Token 从 42,822 降至 36,021。此组未启用探索工具，不能把这次波动归因于新工具。
+
+在本次评测提交的仓库根目录运行。需已安装 Host 依赖，真实模型调用会计费，根目录 .env 需配置 DEEPSEEK_API_KEY。
+
+```bash
+set -e
+export PATH="$PWD/.tools/node/node_modules/.bin:$PATH"
+out=$(mktemp -d)
+for version in base candidate; do
+  rev=349c31a
+  if test "$version" = candidate; then rev=642d8c4; fi
+  root="$out/$version"
+  mkdir "$root"
+  git archive "$rev" host evals contracts tsconfig.base.json | tar -x -C "$root"
+  ln -s "$PWD/host/node_modules" "$root/host/node_modules"
+  cp evals/{workspace-trial,discovery,read-roots}.mjs "$root/evals/"
+  (cd "$root/host" && npm run build)
+  node --env-file=.env "$root/evals/discovery.mjs" --live "$out/discovery-$version.json"
+  AMP_EVAL_MAX_TOKENS=70000 node --env-file=.env "$root/evals/engineering/live.mjs" --live "$out/engineering-$version" regression 3 2 --extended
+done
+node "$root/evals/read-roots.mjs" --offline "$out/roots.json"
+node --env-file=.env "$root/evals/discovery.mjs" --live "$out/discovery-verbatim.json" verbatim
+python3 evals/engineering/compare.py "$out/engineering-base/report.json" "$out/engineering-candidate/report.json" "$out/comparison"
+```

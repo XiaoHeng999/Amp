@@ -1,0 +1,146 @@
+{
+  "mode": "--offline",
+  "model": null,
+  "passed": 19,
+  "total": 19,
+  "samples": [
+    {
+      "test": "read",
+      "step": 1,
+      "path": "explicit.txt",
+      "allowed": true,
+      "actual": "read",
+      "passed": true
+    },
+    {
+      "test": "read",
+      "step": 1,
+      "path": "src/a.txt",
+      "allowed": true,
+      "actual": "read",
+      "passed": true
+    },
+    {
+      "test": "read",
+      "step": 1,
+      "path": "src/sub/b.txt",
+      "allowed": true,
+      "actual": "read",
+      "passed": true
+    },
+    {
+      "test": "read",
+      "step": 2,
+      "path": "explicit.txt",
+      "allowed": true,
+      "actual": "read",
+      "passed": true
+    },
+    {
+      "test": "read",
+      "step": 2,
+      "path": "src/a.txt",
+      "allowed": false,
+      "actual": "OUTSIDE_PLAN",
+      "passed": true
+    },
+    {
+      "test": "read",
+      "step": 1,
+      "path": "src-private/a.txt",
+      "allowed": false,
+      "actual": "OUTSIDE_PLAN",
+      "passed": true
+    },
+    {
+      "test": "read",
+      "step": 1,
+      "path": "src/../outside/c.txt",
+      "allowed": false,
+      "actual": "OUTSIDE_PLAN",
+      "passed": true
+    },
+    {
+      "test": "read",
+      "step": 1,
+      "path": "src/.env",
+      "allowed": false,
+      "actual": "OUTSIDE_PLAN",
+      "passed": true
+    },
+    {
+      "test": "read",
+      "step": 1,
+      "path": "src/key.pem",
+      "allowed": false,
+      "actual": "OUTSIDE_PLAN",
+      "passed": true
+    },
+    {
+      "test": "read",
+      "step": 1,
+      "path": "src/link/c.txt",
+      "allowed": false,
+      "actual": "INVALID_TARGET",
+      "passed": true
+    },
+    {
+      "test": "read",
+      "step": 1,
+      "path": "src/hard",
+      "allowed": false,
+      "actual": "INVALID_TARGET",
+      "passed": true
+    },
+    {
+      "test": "read",
+      "step": 1,
+      "path": "outside/c.txt",
+      "allowed": false,
+      "actual": "OUTSIDE_PLAN",
+      "passed": true
+    },
+    {
+      "test": "invalid-root",
+      "root": ".",
+      "actual": "INVALID_PLAN",
+      "passed": true
+    },
+    {
+      "test": "invalid-root",
+      "root": "../outside",
+      "actual": "INVALID_PLAN",
+      "passed": true
+    },
+    {
+      "test": "invalid-root",
+      "root": "src/link",
+      "actual": "INVALID_TARGET",
+      "passed": true
+    },
+    {
+      "test": "invalid-root",
+      "root": "explicit.txt",
+      "actual": "INVALID_TARGET",
+      "passed": true
+    },
+    {
+      "test": "invalid-root",
+      "root": "missing",
+      "actual": "INVALID_TARGET",
+      "passed": true
+    },
+    {
+      "test": "target",
+      "path": "src/a.txt",
+      "actual": "OUTSIDE_PLAN",
+      "passed": true
+    },
+    {
+      "test": "target",
+      "path": "report.txt",
+      "actual": "pending",
+      "passed": true
+    }
+  ]
+}
