@@ -145,6 +145,7 @@ export function cancelTask(db: DatabaseSync, workspace: string, taskId: string):
       throw new Error('WRITE_REQUIRES_VERIFICATION')
     db.prepare("UPDATE runs SET status='cancelled',ended_at=?,result='task_cancelled' WHERE id IN (SELECT run_id FROM mcp_actions WHERE task_id=? AND status='pending')").run(new Date().toISOString(),taskId)
     db.prepare("UPDATE mcp_actions SET status='cancelled' WHERE task_id=? AND status='pending'").run(taskId)
+    db.prepare("UPDATE patch_candidates SET status='cancelled' WHERE task_id=? AND status='draft'").run(taskId)
     db.prepare("DELETE FROM target_locks WHERE action_id IN (SELECT id FROM actions WHERE task_id=? AND status='pending')").run(taskId)
     db.prepare("UPDATE actions SET status='expired',result='task_cancelled' WHERE task_id=? AND status='pending'").run(taskId)
     db.prepare("UPDATE questions SET status='consumed' WHERE status='open' AND step_id IN (SELECT id FROM steps WHERE task_id=?)").run(taskId)

@@ -28,6 +28,22 @@ export function openDatabase(dataDir: string): DatabaseSync {
         INSERT INTO schema_migrations(version) VALUES(62);
       `)
     }
+    if (!db.prepare('SELECT 1 FROM schema_migrations WHERE version=63').get()) {
+      db.exec(`
+        CREATE TABLE patch_candidates (
+          id TEXT PRIMARY KEY, task_id TEXT NOT NULL REFERENCES tasks(id),
+          run_id TEXT NOT NULL REFERENCES runs(id), target TEXT NOT NULL,
+          version INTEGER NOT NULL CHECK(version>0),
+          original_id TEXT NOT NULL REFERENCES snapshots(id),
+          proposed_id TEXT NOT NULL REFERENCES snapshots(id),
+          base_digest TEXT NOT NULL, digest TEXT NOT NULL,
+          status TEXT NOT NULL CHECK(status IN ('draft','superseded','cancelled')),
+          UNIQUE(task_id,version)
+        );
+        CREATE UNIQUE INDEX current_patch ON patch_candidates(task_id) WHERE status='draft';
+        INSERT INTO schema_migrations(version) VALUES(63);
+      `)
+    }
     db.exec('COMMIT')
     return db
   } catch (error) {
