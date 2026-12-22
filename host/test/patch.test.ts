@@ -41,3 +41,40 @@ await test('17.12a immutable task snapshots, compare-and-swap, restart and cance
   assert.equal(currentPatch(ctx),null)
   assert.throws(()=>save('after',null),/RUN_NOT_ACTIVE/)
 })
+
+import { writeFileSync,linkSync,unlinkSync } from 'node:fs'
+import { readSource } from '../src/conversations/project.js'
+import { rememberPatchBase,verifyPatchBase } from '../src/tools/patch-base.js'
+
+await test('17.12b require an observed digest and recheck exact source bytes, permissions and cancellation',async t=>{
+  const dispatcher=setup(t)
+  const {db,workspace,runId}=dispatcher.context
+  const path='config.py'
+  const file=join(workspace,path)
+  const original=Buffer.from('\uFEFF配置\r\nlast')
+  writeFileSync(file,original)
+  const {digest}=await readSource(workspace,path)
+  const verify=(signal?:AbortSignal)=>verifyPatchBase(dispatcher,path,digest,signal)
+  await assert.rejects(verify(),/PATCH_READ_REQUIRED/)
+  rememberPatchBase(dispatcher,path,digest)
+  await assert.rejects(verifyPatchBase(dispatcherForRun(db,workspace,runId),path,digest),/PATCH_READ_REQUIRED/)
+  await assert.rejects(verifyPatchBase(dispatcher,path,'0'.repeat(64)),/STALE_PATCH_BASE/)
+  assert.deepEqual(await verify(),original)
+  writeFileSync(file,original.toString().slice(1))
+  await assert.rejects(verify(),/STALE_PATCH_BASE/)
+  writeFileSync(file,original)
+  await assert.rejects(verify(),/PATCH_READ_REQUIRED/)
+  rememberPatchBase(dispatcher,path,digest)
+  const link=join(workspace,'link')
+  linkSync(file,link)
+  await assert.rejects(verify(),/PATCH_SOURCE_UNAVAILABLE/)
+  unlinkSync(link)
+  rememberPatchBase(dispatcher,path,digest)
+  const cancel=new AbortController()
+  const pending=verify(cancel.signal)
+  cancel.abort()
+  await assert.rejects(pending,/RUN_NOT_ACTIVE/)
+  const late=verify()
+  dispatcher.context.currentPermissions=()=>new Set(['workspace.read'])
+  await assert.rejects(late,/TOOL_FORBIDDEN/)
+})

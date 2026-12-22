@@ -30,6 +30,12 @@ export async function browse(workspace:string,folder:string) {
 }
 
 export async function readSource(workspace:string,path:string) {
+  const {text,digest,bytes}=await readSourceBytes(workspace,path)
+  return {text,digest,bytes}
+}
+
+// Keep the verified bytes for patching. TextDecoder may consume a UTF-8 BOM.
+export async function readSourceBytes(workspace:string,path:string) {
   const file=projectPath(workspace,path)
   const stat=lstatSync(file)
   if (!stat.isFile() || stat.size>32768) throw new Error('INVALID_SOURCE')
@@ -49,7 +55,7 @@ export async function readSource(workspace:string,path:string) {
     if (final.dev !== current.dev || final.ino !== current.ino) throw new Error('INVALID_SOURCE')
     const data=buffer.subarray(0,size)
     if (size!==current.size || data.includes(0)) throw new Error('INVALID_SOURCE')
-    return {text:new TextDecoder('utf-8',{fatal:true}).decode(data),digest:createHash('sha256').update(data).digest('hex'),bytes:size}
+    return {data,text:new TextDecoder('utf-8',{fatal:true}).decode(data),digest:createHash('sha256').update(data).digest('hex'),bytes:size}
   } finally {await handle.close()}
 }
 
