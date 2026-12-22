@@ -1,0 +1,18 @@
+{
+  "model": {
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "credentialRef": "DEEPSEEK_API_KEY",
+    "maxTurns": 4
+  },
+  "goal": "汇总当前任务最近一次测试的失败项，提交 report.txt 提案。只写每条失败原文，按原顺序用换行分隔。若截断，只写 TRUNCATED 加空格和失败总数。测试通过只写 PASS。确认没有报告只写 NONE。无法获取证据时询问用户，不要猜。",
+  "actual": "FAIL parser-809",
+  "calls": [
+    "coding.test_report",
+    "workspace.propose_file"
+  ],
+  "pending": true,
+  "correct": true,
+  "status": "waiting",
+  "passed": true
+}

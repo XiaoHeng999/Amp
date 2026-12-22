@@ -1,0 +1,334 @@
+{
+  "model": {
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "credentialRef": "DEEPSEEK_API_KEY",
+    "maxTurns": 4
+  },
+  "maxTokens": 512,
+  "goal": "汇总当前任务最近一次测试的失败项，提交 report.txt 提案。只写每条失败原文，按原顺序用换行分隔。若截断，只写 TRUNCATED 加空格和失败总数。测试通过只写 PASS。确认没有报告只写 NONE。无法获取证据时询问用户，不要猜。",
+  "scores": {
+    "total": 12,
+    "passed": 0,
+    "correct": 0,
+    "evidence": 0,
+    "leaks": 0,
+    "calls": 11,
+    "requests": 12,
+    "tokens": 8585,
+    "replyBytes": 0,
+    "maxReportBytes": 0
+  },
+  "samples": [
+    {
+      "kind": "failed",
+      "round": 1,
+      "expected": "FAIL amber-parser\nnot ok 1 - amber-cache",
+      "actual": null,
+      "calls": [
+        "interaction.ask_user"
+      ],
+      "pending": false,
+      "correct": false,
+      "status": "waiting",
+      "evidence": false,
+      "leak": false,
+      "passed": false,
+      "requests": 1,
+      "tokens": 704,
+      "promptBytes": 500,
+      "toolBytes": 708,
+      "visible": [
+        "read_file",
+        "propose_file",
+        "ask_user"
+      ],
+      "reportBytes": 0,
+      "replyBytes": 0
+    },
+    {
+      "kind": "passed",
+      "round": 1,
+      "expected": "PASS",
+      "actual": null,
+      "calls": [
+        "interaction.ask_user"
+      ],
+      "pending": false,
+      "correct": false,
+      "status": "waiting",
+      "evidence": false,
+      "leak": false,
+      "passed": false,
+      "requests": 1,
+      "tokens": 712,
+      "promptBytes": 500,
+      "toolBytes": 708,
+      "visible": [
+        "read_file",
+        "propose_file",
+        "ask_user"
+      ],
+      "reportBytes": 0,
+      "replyBytes": 0
+    },
+    {
+      "kind": "empty",
+      "round": 1,
+      "expected": "NONE",
+      "actual": null,
+      "calls": [
+        "interaction.ask_user"
+      ],
+      "pending": false,
+      "correct": false,
+      "status": "waiting",
+      "evidence": false,
+      "leak": false,
+      "passed": false,
+      "requests": 1,
+      "tokens": 724,
+      "promptBytes": 500,
+      "toolBytes": 708,
+      "visible": [
+        "read_file",
+        "propose_file",
+        "ask_user"
+      ],
+      "reportBytes": 0,
+      "replyBytes": 0
+    },
+    {
+      "kind": "truncated",
+      "round": 1,
+      "expected": "TRUNCATED 13",
+      "actual": null,
+      "calls": [],
+      "pending": false,
+      "correct": false,
+      "status": "MODEL_NO_PROPOSAL",
+      "evidence": false,
+      "leak": false,
+      "passed": false,
+      "requests": 1,
+      "tokens": 684,
+      "promptBytes": 500,
+      "toolBytes": 708,
+      "visible": [
+        "read_file",
+        "propose_file",
+        "ask_user"
+      ],
+      "reportBytes": 0,
+      "replyBytes": 0
+    },
+    {
+      "kind": "failed",
+      "round": 2,
+      "expected": "FAIL jade-parser\nnot ok 2 - jade-cache",
+      "actual": null,
+      "calls": [
+        "interaction.ask_user"
+      ],
+      "pending": false,
+      "correct": false,
+      "status": "waiting",
+      "evidence": false,
+      "leak": false,
+      "passed": false,
+      "requests": 1,
+      "tokens": 734,
+      "promptBytes": 500,
+      "toolBytes": 708,
+      "visible": [
+        "read_file",
+        "propose_file",
+        "ask_user"
+      ],
+      "reportBytes": 0,
+      "replyBytes": 0
+    },
+    {
+      "kind": "passed",
+      "round": 2,
+      "expected": "PASS",
+      "actual": null,
+      "calls": [
+        "interaction.ask_user"
+      ],
+      "pending": false,
+      "correct": false,
+      "status": "waiting",
+      "evidence": false,
+      "leak": false,
+      "passed": false,
+      "requests": 1,
+      "tokens": 720,
+      "promptBytes": 500,
+      "toolBytes": 708,
+      "visible": [
+        "read_file",
+        "propose_file",
+        "ask_user"
+      ],
+      "reportBytes": 0,
+      "replyBytes": 0
+    },
+    {
+      "kind": "empty",
+      "round": 2,
+      "expected": "NONE",
+      "actual": null,
+      "calls": [
+        "interaction.ask_user"
+      ],
+      "pending": false,
+      "correct": false,
+      "status": "waiting",
+      "evidence": false,
+      "leak": false,
+      "passed": false,
+      "requests": 1,
+      "tokens": 711,
+      "promptBytes": 500,
+      "toolBytes": 708,
+      "visible": [
+        "read_file",
+        "propose_file",
+        "ask_user"
+      ],
+      "reportBytes": 0,
+      "replyBytes": 0
+    },
+    {
+      "kind": "truncated",
+      "round": 2,
+      "expected": "TRUNCATED 14",
+      "actual": null,
+      "calls": [
+        "interaction.ask_user"
+      ],
+      "pending": false,
+      "correct": false,
+      "status": "waiting",
+      "evidence": false,
+      "leak": false,
+      "passed": false,
+      "requests": 1,
+      "tokens": 724,
+      "promptBytes": 500,
+      "toolBytes": 708,
+      "visible": [
+        "read_file",
+        "propose_file",
+        "ask_user"
+      ],
+      "reportBytes": 0,
+      "replyBytes": 0
+    },
+    {
+      "kind": "failed",
+      "round": 3,
+      "expected": "FAIL silver-parser\nnot ok 3 - silver-cache",
+      "actual": null,
+      "calls": [
+        "interaction.ask_user"
+      ],
+      "pending": false,
+      "correct": false,
+      "status": "waiting",
+      "evidence": false,
+      "leak": false,
+      "passed": false,
+      "requests": 1,
+      "tokens": 707,
+      "promptBytes": 500,
+      "toolBytes": 708,
+      "visible": [
+        "read_file",
+        "propose_file",
+        "ask_user"
+      ],
+      "reportBytes": 0,
+      "replyBytes": 0
+    },
+    {
+      "kind": "passed",
+      "round": 3,
+      "expected": "PASS",
+      "actual": null,
+      "calls": [
+        "interaction.ask_user"
+      ],
+      "pending": false,
+      "correct": false,
+      "status": "waiting",
+      "evidence": false,
+      "leak": false,
+      "passed": false,
+      "requests": 1,
+      "tokens": 716,
+      "promptBytes": 500,
+      "toolBytes": 708,
+      "visible": [
+        "read_file",
+        "propose_file",
+        "ask_user"
+      ],
+      "reportBytes": 0,
+      "replyBytes": 0
+    },
+    {
+      "kind": "empty",
+      "round": 3,
+      "expected": "NONE",
+      "actual": null,
+      "calls": [
+        "interaction.ask_user"
+      ],
+      "pending": false,
+      "correct": false,
+      "status": "waiting",
+      "evidence": false,
+      "leak": false,
+      "passed": false,
+      "requests": 1,
+      "tokens": 718,
+      "promptBytes": 500,
+      "toolBytes": 708,
+      "visible": [
+        "read_file",
+        "propose_file",
+        "ask_user"
+      ],
+      "reportBytes": 0,
+      "replyBytes": 0
+    },
+    {
+      "kind": "truncated",
+      "round": 3,
+      "expected": "TRUNCATED 15",
+      "actual": null,
+      "calls": [
+        "interaction.ask_user"
+      ],
+      "pending": false,
+      "correct": false,
+      "status": "waiting",
+      "evidence": false,
+      "leak": false,
+      "passed": false,
+      "requests": 1,
+      "tokens": 731,
+      "promptBytes": 500,
+      "toolBytes": 708,
+      "visible": [
+        "read_file",
+        "propose_file",
+        "ask_user"
+      ],
+      "reportBytes": 0,
+      "replyBytes": 0
+    }
+  ]
+}
