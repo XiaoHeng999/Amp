@@ -1,3 +1,4 @@
+import { trainingRate } from '../tools/patch-policy.js'
 import { lstatSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
 import { insertTask } from '../tasks/task-service.js'
@@ -12,15 +13,16 @@ export function parseSteps(raw:unknown):PlanStep[] {
   const targets=new Set<string>()
   return raw.map((entry:unknown,index)=>{
     if (typeof entry!=='object' || !entry) throw new Error('INVALID_PLAN')
-    const {goal,target,after,readRoots,patchDraft}=entry as Record<string,unknown>
+    const {goal,target,after,readRoots,patchDraft,checkId}=entry as Record<string,unknown>
     if (typeof goal!=='string' || !goal.trim() || goal.length>1000 || !validPath(target) ||
       targets.has(target.toLowerCase()) || typeof after!=='number' || !Number.isSafeInteger(after) ||
       after<0 || after>index) throw new Error('INVALID_PLAN')
     if (readRoots !== undefined && (!Array.isArray(readRoots) || readRoots.length > 6 ||
         !readRoots.every(validPath) || new Set(readRoots).size !== readRoots.length)) throw new Error('INVALID_PLAN')
     if (patchDraft!==undefined && typeof patchDraft!=='boolean') throw new Error('INVALID_PLAN')
+    if (checkId!==undefined && (!patchDraft || checkId!==trainingRate.id || target!==trainingRate.target)) throw new Error('INVALID_PLAN')
     targets.add(target.toLowerCase())
-    return {goal:goal.trim(),target,after,...(patchDraft ? {patchDraft:true} : {}),...(readRoots?.length ? { readRoots: [...readRoots] } : {})}
+    return {goal:goal.trim(),target,after,...(checkId?{checkId:trainingRate.id}:{}),...(patchDraft ? {patchDraft:true} : {}),...(readRoots?.length ? { readRoots: [...readRoots] } : {})}
   })
 }
 
@@ -91,7 +93,7 @@ export function workScope(db:DatabaseSync,taskId:string) {
   if (!step) throw new Error('INVALID_PLAN')
   const dependency=step.after?db.prepare(`SELECT t.status FROM plan_work w JOIN tasks t ON w.task_id=t.id
     WHERE w.plan_id=? AND w.position=?`).get(planId,step.after):undefined
-  return {target:step.target,patchDraft:step.patchDraft===true,readRoots:step.readRoots ?? [],inputs:evidence(db,planId).map(s=>s.path),blocked:!!step.after && dependency?.status!=='completed'}
+  return {target:step.target,...(step.checkId?{checkId:step.checkId}:{}),patchDraft:step.patchDraft===true,readRoots:step.readRoots ?? [],inputs:evidence(db,planId).map(s=>s.path),blocked:!!step.after && dependency?.status!=='completed'}
 }
 
 // Compare complete path segments. Filesystem identity and link checks remain in readSource.
