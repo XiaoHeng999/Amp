@@ -56,16 +56,19 @@ async function search(workspace: string, path: string, query: string, count: num
   return matches
 }
 
+export function checkDirectory(dispatcher: ToolDispatcher, path: string, signal?: AbortSignal) {
+  dispatcher.assertActive(signal)
+  const { db, taskId, currentPermissions } = dispatcher.context
+  if (!currentPermissions().has(nativeTools.list_directory.permission)) throw new Error('TOOL_FORBIDDEN')
+  if (!validPath(path) || !workScope(db, taskId)?.readRoots.some(root => path === root || path.startsWith(root + '/'))) {
+    throw new Error('OUTSIDE_PLAN')
+  }
+}
+
 export function registerDirectory(dispatcher: ToolDispatcher, name: 'list_directory' | 'search_files') {
   const recursive = name === 'search_files'
-  const { db, workspace, taskId, runId, currentPermissions } = dispatcher.context
+  const { workspace, runId } = dispatcher.context
   const { id, permission } = nativeTools[name]
-  function check(path: string) {
-    if (!currentPermissions().has(permission)) throw new Error('TOOL_FORBIDDEN')
-    if (!validPath(path) || !workScope(db, taskId)?.readRoots.some(root => path === root || path.startsWith(root + '/'))) {
-      throw new Error('OUTSIDE_PLAN')
-    }
-  }
   return dispatcher.register({
     id, permission, environment: 'local',
     description: recursive
@@ -82,12 +85,11 @@ export function registerDirectory(dispatcher: ToolDispatcher, name: 'list_direct
     },
     async execute({ path, query, offset = 0, limit = 30 }, signal) {
       if (typeof path !== 'string' || typeof offset !== 'number' || typeof limit !== 'number') throw new Error('INVALID_TOOL_ARGUMENT')
-      check(path)
+      checkDirectory(dispatcher, path, signal)
       const all = recursive
         ? await search(workspace, path, String(query), offset + limit + 1, signal)
         : await children(workspace, path, { remaining: 10000 }, signal)
-      dispatcher.assertActive(signal)
-      check(path)
+      checkDirectory(dispatcher, path, signal)
       const items = all.slice(offset, offset + limit)
       const truncated = all.length > offset + limit
       const nextOffset = truncated ? offset + limit : null

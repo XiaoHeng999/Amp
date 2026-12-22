@@ -2,6 +2,7 @@ import type { proposalCheck } from './tasks/proposal-check.js'
 import type { AgentTool } from '@earendil-works/pi-agent-core'
 import type { DatabaseSync } from 'node:sqlite'
 import { defaultRunPermissions, dispatcherForRun, ToolDispatcher } from './tools/dispatcher.js'
+import { registerTextSearch } from './tools/text-search.js'
 import { registerDirectory } from './tools/directory.js'
 import { registerReadFile } from './tools/read-file.js'
 import { registerProposal } from './tools/propose-file.js'
@@ -38,6 +39,10 @@ export function adaptReadTool(dispatcher: ToolDispatcher, gate?: ReturnType<type
 
 export function adaptDirectoryTool(dispatcher: ToolDispatcher, name: 'list_directory' | 'search_files' = 'list_directory'): AgentTool {
   return readTool(name, name === 'search_files' ? 'Search filenames' : 'List directory', registerDirectory(dispatcher, name))
+}
+
+export function adaptTextSearchTool(dispatcher: ToolDispatcher): AgentTool {
+  return readTool('search_text', 'Search file contents', registerTextSearch(dispatcher))
 }
 
 function readTool(name: string, label: string, read: ReturnType<typeof registerReadFile>): AgentTool {

@@ -123,7 +123,7 @@ await test('17.06b linked and swapped directory entries cannot expand the author
   assert.equal(getEvents(db,workspace,task.taskId,0)?.filter(e=>e.kind==='tool.read').length, 0)
 })
 
-import { adaptDirectoryTool } from '../src/pi-tools.js'
+import { adaptDirectoryTool, adaptTextSearchTool } from '../src/pi-tools.js'
 import { dispatcherForRun } from '../src/tools/dispatcher.js'
 import { selectRunTools } from '../src/tools/selection.js'
 
@@ -203,4 +203,37 @@ await test('17.07b literal basename search is scoped, paginated and cancellable'
   const pending = tool.execute('cancel',{path:'src',query:'txt'},controller.signal)
   controller.abort()
   await assert.rejects(pending,/RUN_NOT_ACTIVE/)
+})
+
+await test('17.08b text search respects directory grants and never creates full-read evidence', async t => {
+  const { dispatcher, workspace } = discovery(t)
+  const {db,taskId} = dispatcher.context
+  const read = new Set(['workspace.read'])
+  dispatcher.context.currentPermissions = () => read
+  const tool = adaptTextSearchTool(dispatcher)
+  const args = {path:'src',query:'config'}
+  assert.equal(tool.name,'search_text')
+  assert.ok(selectRunTools(true,undefined,read,true).names.includes('search_text'))
+  for (const names of [selectRunTools(true,undefined,read),selectRunTools(false,undefined,read,true),
+    selectRunTools(true,['source.txt'],read,true),selectRunTools(true,[],read,true),selectRunTools(true,undefined,new Set(),true)]) {
+    assert.ok(!names.names.includes('search_text'))
+  }
+  const [block] = (await tool.execute('find',args)).content
+  assert.ok(block?.type==='text')
+  assert.deepEqual(JSON.parse(block.text),{items:[{path:'src/sub/config.txt',line:1,text:'config',clipped:false}],
+    scanned:1,skipped:0,truncated:false,reason:null,nextOffset:null})
+  assert.equal(getEvents(db,workspace,taskId,0)?.some(e=>e.kind==='tool.read'),false)
+  for (const path of ['src-private','src/..','src/link','source.txt','src/.env','src/hard']) {
+    await assert.rejects(async()=>tool.execute('deny',{...args,path}),/OUTSIDE_PLAN|INVALID_TARGET/)
+  }
+  for (const bad of [{query:''},{query:'a\nb'},{query:'x'.repeat(129)},{limit:51},{offset:-1},{regex:true}]) {
+    await assert.rejects(async()=>tool.execute('invalid',{...args,...bad}),/INVALID_TOOL_ARGUMENT/)
+  }
+  const controller = new AbortController()
+  const cancelled = tool.execute('cancel',args,controller.signal)
+  controller.abort()
+  await assert.rejects(cancelled,/RUN_NOT_ACTIVE/)
+  const revoked = tool.execute('revoked',args)
+  read.clear()
+  await assert.rejects(revoked,/TOOL_FORBIDDEN/)
 })

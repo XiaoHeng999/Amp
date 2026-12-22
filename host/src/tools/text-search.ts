@@ -1,5 +1,7 @@
 import { readSource } from '../conversations/project.js'
-import { walkFiles } from './directory.js'
+import type { ToolDispatcher } from './dispatcher.js'
+import { nativeTools } from './selection.js'
+import { checkDirectory, walkFiles } from './directory.js'
 
 type Match = { path: string; line: number; text: string; clipped: boolean }
 type Stop = 'file_limit' | 'result_limit' | 'byte_limit' | null
@@ -51,4 +53,31 @@ export async function searchText(workspace: string, path: string, query: string,
     }
   }
   return page(null)
+}
+
+export function registerTextSearch(dispatcher: ToolDispatcher) {
+  const { workspace, runId } = dispatcher.context
+  return dispatcher.register({
+    ...nativeTools.search_text, environment: 'local',
+    description: 'Find a case-sensitive single-line literal in an authorized workspace-relative directory. Returns one snippet per matching line (1-based). Use nextOffset as offset for more. Narrow the directory on file_limit (128 files). Skips binary, non-UTF-8 and >32 KiB files.',
+    parameters: {
+      type: 'object', additionalProperties: false, required: ['path','query'],
+      properties: {
+        path: { type: 'string', minLength: 1, maxLength: 400 },
+        query: { type: 'string', minLength: 1, maxLength: 128, pattern: '^[^\\r\\n\\x00]+$' },
+        offset: { type: 'integer', minimum: 0, maximum: 4194304 },
+        limit: { type: 'integer', minimum: 1, maximum: 50 },
+      },
+    },
+    async execute({path,query,offset=0,limit=20}, signal) {
+      if (typeof path !== 'string' || typeof query !== 'string' || typeof offset !== 'number' || typeof limit !== 'number') {
+        throw new Error('INVALID_TOOL_ARGUMENT')
+      }
+      const check = () => checkDirectory(dispatcher, path, signal)
+      check()
+      const result = await searchText(workspace,path,query,offset,limit,check,signal)
+      check()
+      return { content: JSON.stringify(result), details: { runId, path } }
+    },
+  })
 }
