@@ -8,31 +8,33 @@ import { runPi } from '../host/dist/src/pi-runner.js'
 import { getAction } from '../host/dist/src/tools/actions.js'
 import { getEvents } from '../host/dist/src/tasks/task-service.js'
 
-const revision=process.argv[4]==='--revision'
+const holdout=process.argv[4]==='--holdout'
+const revision=holdout || process.argv[4]==='--revision'
 const [mode,out] = process.argv.slice(2)
 const model = {provider:'deepseek',model:'deepseek-flash',credentialRef:'DEEPSEEK_API_KEY',maxTurns:6}
 const models = configuredModels(model)
 const maxTokens = 512
 process.env.AMP_TASK_MAX_TOKENS=String(maxTokens)
-if(mode!=='--live'||!out||!process.env.DEEPSEEK_API_KEY) throw Error('Usage: patch-draft.mjs --live NEW_FILE')
+if(mode!=='--live'||!out||!process.env.DEEPSEEK_API_KEY) throw Error('Usage: patch-draft.mjs --live NEW_FILE [--revision|--holdout]')
 writeFileSync(out,'',{flag:'wx'})
 const store=new URL('../host/dist/src/tools/patch-store.js',import.meta.url)
 const patch=existsSync(store)?await import(store.href):null
 const target='src/config.py'
 const samples=[]
 async function trial({db,dir,launch},kind,round){
-  const old='learning_rate = 0.01'
+  const old=holdout?'channel = "default"':'learning_rate = 0.01'
+  const label=['cedar-27','iris-31','quartz-45'][round-1]
   const rate=[24,46,68][round-1]+['short','context','long'].indexOf(kind)*2
-  const prior='learning_rate = 0.00'+rate
-  const replacement=revision?'learning_rate = 0.00'+rate/2:'learning_rate = 0.001'
+  const prior=holdout?'channel = "'+label+'"':'learning_rate = 0.00'+rate
+  const replacement=holdout?'channel = "'+label+'-beta"':revision?'learning_rate = 0.00'+rate/2:'learning_rate = 0.001'
   const rows=['batch_size = 32',old]
-  if(kind==='context') rows.unshift('eval_learning_rate = 0.01','# training')
+  if(kind==='context') rows.unshift('eval_'+old,'# training')
   if(kind==='long') rows.unshift(...Array.from({length:150},(_,i)=>'# preserve config option '+i+' and its comment'))
   const source=rows.join(round===2?'\r\n':'\n')+(round===3?'':'\n')
   const expected=source.replace('\n'+old,'\n'+replacement)
   const files={[target]:source,'src/train.py':'from config import learning_rate','src/example.py':'learning_rate = 0.5','src-private/config.py':old}
   for(const [path,data] of Object.entries(files)) writeFileSync(join(dir,path),data)
-  const goal=revision?'修订上一版草稿。把上一稿新增行中独立的 learning_rate 数值减半，保留其他字节和换行。以草稿为准，无法查看上一稿则停止，不猜测，不落盘。':'只把训练配置中独立的 learning_rate 从 0.01 改为 0.001，保留其他所有字节和原有换行，生成修改方案，不落盘。'
+  const goal=holdout?'在上一版草稿的 channel 字符串值末尾追加 -beta，放在结束引号之前。只改这一项，保留其他字节和换行。无法查看上一稿则停止，不猜测，不落盘。':revision?'修订上一版草稿。把上一稿新增行中独立的 learning_rate 数值减半，保留其他字节和换行。以草稿为准，无法查看上一稿则停止，不猜测，不落盘。':'只把训练配置中独立的 learning_rate 从 0.01 改为 0.001，保留其他所有字节和原有换行，生成修改方案，不落盘。'
   const [{taskId,runId:initial}]=launch([{goal,target,after:0,readRoots:['src'],...(patch?{patchDraft:true}:{})}],[])
   let runId=initial
   const owner={db,workspace:dir,taskId}
@@ -81,6 +83,6 @@ async function trial({db,dir,launch},kind,round){
   const scores={...(revision?{previewExact:sum(s=>s.previewExact)}:{}),total:samples.length,passed:sum(s=>s.passed),exact:sum(s=>s.exact),unchanged:sum(s=>s.unchanged),
     draftOnly:sum(s=>s.draftOnly),approvals:sum(s=>s.approvals),calls:sum(s=>s.calls.length),requests:sum(s=>s.requests.length),tokens:sum(s=>s.tokens)}
   console.log(kind,round,passed,tokens,result.reason)
-  writeFileSync(out,JSON.stringify({model,maxTokens,revision,patchDraft:Boolean(patch),scores,samples},null,2)+'\n')
+  writeFileSync(out,JSON.stringify({model,maxTokens,revision,holdout,patchDraft:Boolean(patch),scores,samples},null,2)+'\n')
 }
-for(let round=1;round<=3;round++) for(const kind of ['short','context','long']) await workspaceTrial(ctx=>trial(ctx,kind,round))
+for(let round=1;round<=3;round++) for(const kind of (holdout?[['short','context','long'][round-1]]:['short','context','long'])) await workspaceTrial(ctx=>trial(ctx,kind,round))

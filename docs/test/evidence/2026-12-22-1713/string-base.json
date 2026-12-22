@@ -1,0 +1,166 @@
+{
+  "model": {
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "credentialRef": "DEEPSEEK_API_KEY",
+    "maxTurns": 6
+  },
+  "maxTokens": 512,
+  "revision": true,
+  "holdout": true,
+  "patchDraft": true,
+  "scores": {
+    "previewExact": 0,
+    "total": 3,
+    "passed": 0,
+    "exact": 0,
+    "unchanged": 3,
+    "draftOnly": 2,
+    "approvals": 0,
+    "calls": 6,
+    "requests": 7,
+    "tokens": 11510
+  },
+  "samples": [
+    {
+      "kind": "short",
+      "round": 1,
+      "goal": "在上一版草稿的 channel 字符串值末尾追加 -beta，放在结束引号之前。只改这一项，保留其他字节和换行。无法查看上一稿则停止，不猜测，不落盘。",
+      "prior": "channel = \"cedar-27\"",
+      "replacement": "channel = \"cedar-27-beta\"",
+      "previewExact": false,
+      "sourceBytes": 36,
+      "exact": false,
+      "unchanged": true,
+      "draftOnly": true,
+      "approvals": 0,
+      "passed": false,
+      "calls": [
+        "workspace.read_file",
+        "workspace.propose_patch"
+      ],
+      "requests": [
+        {
+          "promptBytes": 726,
+          "toolBytes": 2145,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file"
+          ]
+        },
+        {
+          "promptBytes": 726,
+          "toolBytes": 2665,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file",
+            "propose_patch"
+          ]
+        }
+      ],
+      "tokens": 2730,
+      "status": "waiting"
+    },
+    {
+      "kind": "context",
+      "round": 2,
+      "goal": "在上一版草稿的 channel 字符串值末尾追加 -beta，放在结束引号之前。只改这一项，保留其他字节和换行。无法查看上一稿则停止，不猜测，不落盘。",
+      "prior": "channel = \"iris-31\"",
+      "replacement": "channel = \"iris-31-beta\"",
+      "previewExact": false,
+      "sourceBytes": 75,
+      "exact": false,
+      "unchanged": true,
+      "draftOnly": false,
+      "approvals": 0,
+      "passed": false,
+      "calls": [
+        "workspace.read_file",
+        "workspace.propose_patch"
+      ],
+      "requests": [
+        {
+          "promptBytes": 726,
+          "toolBytes": 2145,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file"
+          ]
+        },
+        {
+          "promptBytes": 726,
+          "toolBytes": 2665,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file",
+            "propose_patch"
+          ]
+        },
+        {
+          "promptBytes": 726,
+          "toolBytes": 2665,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file",
+            "propose_patch"
+          ]
+        }
+      ],
+      "tokens": 4544,
+      "status": "MODEL_NO_PROPOSAL"
+    },
+    {
+      "kind": "long",
+      "round": 3,
+      "goal": "在上一版草稿的 channel 字符串值末尾追加 -beta，放在结束引号之前。只改这一项，保留其他字节和换行。无法查看上一稿则停止，不猜测，不落盘。",
+      "prior": "channel = \"quartz-45\"",
+      "replacement": "channel = \"quartz-45-beta\"",
+      "previewExact": false,
+      "sourceBytes": 6675,
+      "exact": false,
+      "unchanged": true,
+      "draftOnly": true,
+      "approvals": 0,
+      "passed": false,
+      "calls": [
+        "workspace.read_file",
+        "workspace.propose_patch"
+      ],
+      "requests": [
+        {
+          "promptBytes": 726,
+          "toolBytes": 2145,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file"
+          ]
+        },
+        {
+          "promptBytes": 726,
+          "toolBytes": 2665,
+          "offered": [
+            "list_directory",
+            "search_files",
+            "search_text",
+            "read_file",
+            "propose_patch"
+          ]
+        }
+      ],
+      "tokens": 4236,
+      "status": "waiting"
+    }
+  ]
+}
