@@ -1,0 +1,134 @@
+[
+  {
+    "key": "pallets__flask-5014",
+    "original": {
+      "f2p": 0,
+      "f2pTotal": 1,
+      "f2pMissing": [
+        "test_empty_name_not_allowed"
+      ],
+      "p2p": 59,
+      "p2pTotal": 59,
+      "p2pMissing": [],
+      "resolved": false
+    },
+    "base": {
+      "f2p": 1,
+      "f2pTotal": 1,
+      "f2pMissing": [],
+      "p2p": 59,
+      "p2pTotal": 59,
+      "p2pMissing": [],
+      "resolved": true
+    },
+    "candidate": {
+      "f2p": 1,
+      "f2pTotal": 1,
+      "f2pMissing": [],
+      "p2p": 59,
+      "p2pTotal": 59,
+      "p2pMissing": [],
+      "resolved": true
+    }
+  },
+  {
+    "key": "sympy__sympy-19637",
+    "original": {
+      "f2p": 0,
+      "f2pTotal": 1,
+      "f2pMissing": [
+        "test_kernS"
+      ],
+      "p2p": 40,
+      "p2pTotal": 40,
+      "p2pMissing": [],
+      "resolved": false
+    },
+    "base": {
+      "f2p": 1,
+      "f2pTotal": 1,
+      "f2pMissing": [],
+      "p2p": 40,
+      "p2pTotal": 40,
+      "p2pMissing": [],
+      "resolved": true
+    },
+    "candidate": {
+      "f2p": 1,
+      "f2pTotal": 1,
+      "f2pMissing": [],
+      "p2p": 40,
+      "p2pTotal": 40,
+      "p2pMissing": [],
+      "resolved": true
+    }
+  },
+  {
+    "key": "sympy__sympy-23262",
+    "original": {
+      "f2p": 0,
+      "f2pTotal": 1,
+      "f2pMissing": [
+        "test_issue_14941"
+      ],
+      "p2p": 61,
+      "p2pTotal": 61,
+      "p2pMissing": [],
+      "resolved": false
+    },
+    "base": {
+      "f2p": 1,
+      "f2pTotal": 1,
+      "f2pMissing": [],
+      "p2p": 61,
+      "p2pTotal": 61,
+      "p2pMissing": [],
+      "resolved": true
+    },
+    "candidate": {
+      "f2p": 1,
+      "f2pTotal": 1,
+      "f2pMissing": [],
+      "p2p": 61,
+      "p2pTotal": 61,
+      "p2pMissing": [],
+      "resolved": true
+    }
+  },
+  {
+    "key": "sympy__sympy-24562",
+    "original": {
+      "f2p": 0,
+      "f2pTotal": 1,
+      "f2pMissing": [
+        "test_issue_24543"
+      ],
+      "p2p": 105,
+      "p2pTotal": 105,
+      "p2pMissing": [],
+      "resolved": false
+    },
+    "base": {
+      "f2p": 0,
+      "f2pTotal": 1,
+      "f2pMissing": [
+        "test_issue_24543"
+      ],
+      "p2p": 105,
+      "p2pTotal": 105,
+      "p2pMissing": [],
+      "resolved": false
+    },
+    "candidate": {
+      "f2p": 0,
+      "f2pTotal": 1,
+      "f2pMissing": [
+        "test_issue_24543"
+      ],
+      "p2p": 105,
+      "p2pTotal": 105,
+      "p2pMissing": [],
+      "resolved": false
+    }
+  }
+]

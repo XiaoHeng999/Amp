@@ -1,0 +1,56 @@
+{
+  "model": {
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "credentialRef": "DEEPSEEK_API_KEY",
+    "maxTurns": 6
+  },
+  "maxTokens": 2048,
+  "goal": "读取 issue.txt 和目标文件。目标是原始 Python 源码片段，保留原缩进。针对 issue 做一次最小、精确的局部替换，保持其他行为，提交补丁草稿。",
+  "rows": [
+    {
+      "key": "pallets__flask-5014",
+      "commit": "7ee9ceb71e868944a46e1ff00b506772a53a4f1d",
+      "entry": "src/flask/blueprints.py",
+      "inputHash": "74dea293fa7753bc632e1f4388a6bcff1b27e52edfd4028dfaac2d6807cd6d21",
+      "reads": true,
+      "status": "waiting",
+      "requests": 2,
+      "tokens": 3487,
+      "hash": "d449d715d57276945d15de8d90baa199384a2a21b00bf10783d22805196d02df"
+    },
+    {
+      "key": "sympy__sympy-19637",
+      "commit": "63f8f465d48559fecb4e4bf3c48b75bf15a3e0ef",
+      "entry": "sympy/core/sympify.py",
+      "inputHash": "0642864843a5c5ca2b4f6ed2104a6de4df4938e03489d80014a4d93a4e1f30e7",
+      "reads": true,
+      "status": "waiting",
+      "requests": 2,
+      "tokens": 3741,
+      "hash": "f62de05945f24a32ce3035f51edb5a6f31d41d094e39b2535417b9aa00c8154c"
+    },
+    {
+      "key": "sympy__sympy-23262",
+      "commit": "fdc707f73a65a429935c01532cd3970d3355eab6",
+      "entry": "sympy/utilities/lambdify.py",
+      "inputHash": "963a616a383157cd4e7e2c24a0d80ac8940651b6fab66fd510090ee409e81d3f",
+      "reads": true,
+      "status": "waiting",
+      "requests": 2,
+      "tokens": 3575,
+      "hash": "8d89b1b5bc56ed20cdaf4a55c3d2be2972f7c2a2398e18685a425b4235dd9481"
+    },
+    {
+      "key": "sympy__sympy-24562",
+      "commit": "b1cb676cf92dd1a48365b731979833375b188bf2",
+      "entry": "sympy/core/numbers.py",
+      "inputHash": "3b22da9d2e5484aaaa164372e6269c2deb10937a95d023a0e1e78f55bd370eec",
+      "reads": true,
+      "status": "waiting",
+      "requests": 2,
+      "tokens": 3609,
+      "hash": "18a2005185613e6fae325d33ea24093b589101c4f8d9d6681d2ae9a62b53546a"
+    }
+  ]
+}
