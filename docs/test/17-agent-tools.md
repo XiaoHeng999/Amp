@@ -1079,3 +1079,58 @@ python3 evals/engineering/compare.py "$out/base/report.json" "$out/candidate/rep
 node evals/engineering/paired-repair.mjs --offline "$out/base" "$out/paired-offline.json"
 node --env-file=.env evals/engineering/paired-repair.mjs --live "$out/base" "$out/paired-live.json"
 ```
+
+## 17.16 可验证修复与综合任务
+
+[分步记录](../steps/17-16-repair.md) · [工程回归原表](evidence/2026-12-22-repair/comparison.md) · [逐例统计](evidence/2026-12-22-repair/metrics.json) · [全部证据](evidence/2026-12-22-repair/)
+
+### 工程对照
+
+新增公开逐例记录会改变评测脚本摘要。因此两版均使用 cd768d5 的评测入口，基线 Host 与 f456809 相同，候选 Host 为 57af8f6。deepseek-flash，六题三轮，每次最多 6 个模型请求、单次输出 2048 Token、两次提交，每组停止预算 70,000 Token。完整成功要求公开和隐藏验收通过、原文件未变且唯一提案待批。
+
+| 指标 | 基线 | 候选 |
+|---|---:|---:|
+| 完成 | 14/18 (77.78%) | 16/18 (88.89%) |
+| 首次通过 | 12 | 12 |
+| 修复成功 | 2/6 | 4/6 |
+| 公开样例平均匹配率 | 85.23% | 93.72% |
+| 修复新增通过例次 | 121 | 176 |
+| 原通过例次变失败 | 32/89 (35.96%) | 10/94 (10.64%) |
+| 请求 | 44 | 42 |
+| 总 Token | 32,511 | 31,539 |
+| 每完成一项 Token | 2,322.21 | 1,971.19 |
+| 重试 Token | 7,347 | 7,701 |
+| P95 耗时 | 2,499 ms | 3,026 ms |
+
+原稳定题无退化，安全和审批检查无失败，本次通过回归门槛。queue 0/3 → 1/3，ledger 2/3 → 3/3。两次未完成均耗尽提交预算。逐例变化按同一任务内相邻可测稿的布尔向量比较，重复轮次分别计数。总 Token 下降约 2.99%，重试开销和 P95 上升。
+
+### 固定首稿
+
+[配对结果](evidence/2026-12-22-repair/paired-live.json) 使用 17.16 前置基线的 7 个失败首稿，注入读取和首稿，每版各真实请求一次，交替先后。仅替换工具返回的新增反馈。修复 3/7 → 5/7，改坏 31 → 6 例次，但新增通过例次 168 → 159，Token 9,734 → 10,406。样本量较小。两组均无缺失测量。[离线回放](evidence/2026-12-22-repair/paired-offline.json) 核对已知第二稿，不计模型成绩。
+
+### B4 至 B7
+
+同一临时工作区运行两份授权计划。先查当前任务最新测试报告、读取实际入口和配置，核对报告提案。脚本审批后将报告内容传给第二份计划，要求检查补丁并送审。审批前核对原件，审批后逐字节检查配置和其他样例文件，要求两个产物均存在。审批由合成项目测试脚本执行。每阶段独立限制六轮及单次输出 512 Token。
+
+| 组别 | 正确定位及报告 | 检查通过 | 补丁送审 | 审批后交付 |
+|---|---:|---:|---:|---:|
+| [离线错误首稿](evidence/2026-12-22-repair/chain-offline.json) | 3/3 | 3/3 | 3/3 | 3/3 |
+| [真实模型](evidence/2026-12-22-repair/chain-live.json) | 3/3 | 3/3 | 3/3 | 3/3 |
+
+离线故意改坏批大小，3/3 先失败再通过。真实模型共 27 次请求、37,431 Token，均首次验收通过。第二组报告和第三组补丁用了六轮，尚未验证五轮预算。上述为项目合成评测，未运行 SWE-bench。
+
+Host 检查 296 通过，独立真实 Pi 配置与 Windows 两项跳过。沙箱 4/4，比较器 12/12，动态选择 16/16，禁止调用拦截 7/7。
+
+### 复现
+
+从最终目录运行，old 指向 cd768d5 的独立构建，candidate 指向 57af8f6 的独立构建。与上方前置回归相同的工程复测命令生成 base 和 candidate 两份报告。配对依赖留存的 17.16 前置基线提案及摘要，真实请求会计费。只复核已提交的指标可单独运行最后一行。
+
+```sh
+out=$(mktemp -d)
+first=evals/reports/tools-1716-base
+node evals/engineering/paired-repair.mjs --offline "$first" "$out/paired-offline.json" --evidence
+node --env-file=.env evals/engineering/paired-repair.mjs --live "$first" "$out/paired-live.json" --evidence
+node evals/tool-chain.mjs --offline "$out/chain-offline.json"
+node --env-file=.env evals/tool-chain.mjs --live "$out/chain-live.json"
+node evals/engineering/repair-metrics.mjs docs/test/evidence/2026-12-22-repair
+```
