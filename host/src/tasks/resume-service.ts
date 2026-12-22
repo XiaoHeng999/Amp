@@ -179,6 +179,12 @@ export function failRun(db: DatabaseSync, workspace: string, runId: string, reas
     const version = Number(row.version) + 1
     db.prepare("UPDATE runs SET status = 'failed', ended_at = ?, result = ? WHERE id = ?").run(new Date().toISOString(), reason, runId)
     db.prepare("UPDATE steps SET status = 'failed', checkpoint = 'failed' WHERE id = ?").run(String(row.step_id))
+    // Drop unverified drafts and restore the prior paused version on failure or restart.
+    const abandoned=db.prepare("UPDATE patch_candidates SET status='cancelled' WHERE run_id=? AND status='draft'").run(runId)
+    if(abandoned.changes) db.prepare(`UPDATE patch_candidates SET status='draft' WHERE id=(
+      SELECT p.id FROM patch_candidates p JOIN runs r ON r.id=p.run_id JOIN steps s ON s.id=r.step_id
+      WHERE p.task_id=? AND p.status='superseded' AND r.result=p.id AND s.checkpoint='patch_revision'
+      ORDER BY p.version DESC LIMIT 1)`).run(taskId)
     // Failed revisions leave the previous immutable candidate available for another attempt.
     const prior=db.prepare(`SELECT r.id,r.step_id FROM patch_candidates p
       JOIN runs r ON r.id=p.run_id JOIN steps s ON s.id=r.step_id

@@ -45,7 +45,8 @@ export function storePatch(ctx: RunContext,path: string,original: Buffer,propose
     if (baseDigest===nextDigest) throw new Error('PATCH_NO_CHANGE')
     if (current?.baseDigest===baseDigest && current.digest===nextDigest) throw new Error('DUPLICATE_CANDIDATE')
     if (current) db.prepare("UPDATE patch_candidates SET status='superseded' WHERE id=?").run(current.candidateId)
-    const candidate={candidateId:randomUUID(),version:(current?.version??0)+1,runId,path,baseDigest,digest:nextDigest}
+    const version=Number(db.prepare('SELECT coalesce(max(version),0)+1 n FROM patch_candidates WHERE task_id=?').get(taskId)?.n)
+    const candidate={candidateId:randomUUID(),version,runId,path,baseDigest,digest:nextDigest}
     db.prepare(`INSERT INTO patch_candidates
       (id,task_id,run_id,target,version,original_id,proposed_id,base_digest,digest,status)
       VALUES (?,?,?,?,?,?,?,?,?,'draft')`).run(candidate.candidateId,taskId,runId,path,candidate.version,

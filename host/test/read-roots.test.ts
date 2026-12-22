@@ -402,3 +402,62 @@ await test('17.12d only a fresh target read can create a scoped patch, leaving a
   assert.equal(readFileSync(file,'utf8'),content)
   assert.equal(db.prepare('SELECT count(*) n FROM actions').get()?.n,0)
 })
+
+import { registerPatchCheck,checkStop } from '../src/tools/patch-check-tool.js'
+import { currentCheck } from '../src/tools/patch-check.js'
+import { failRun } from '../src/tasks/resume-service.js'
+
+async function checkedPlan(t:TestContext,source='batch_size = 32\nlearning_rate = 0.01\n') {
+  const {db,workspace,submit,conversationId}=setup(t)
+  const path='src/config.py'
+  writeFileSync(join(workspace,path),source)
+  const draft={...step,target:path,readRoots:['src'],patchDraft:true,checkId:'training-rate' as const}
+  const planId=submit({intent:'plan',steps:[draft]})
+  submit({intent:'execute',launch:{planId,positions:[1]}})
+  const task=workItems(db,workspace,conversationId)[0]
+  assert.ok(task)
+  const {taskId}=task
+  const {runId}=startRun(db,workspace,taskId,'model')
+  const dispatcher=dispatcherForRun(db,workspace,runId)
+  const read=await registerReadFile(dispatcher).dispatch('read',{path})
+  const base_digest=createHash('sha256').update(source).digest('hex')
+  assert.ok(read.content.includes(base_digest))
+  const patch=registerPatch(dispatcher)
+  const check=registerPatchCheck(dispatcher)
+  const propose=(size:number)=>patch.dispatch('p',{path,base_digest,old_text:source,new_text:'batch_size = '+size+'\nlearning_rate = 0.001\n'})
+  const run=(version:number)=>check.dispatch('c',{check_id:draft.checkId,candidate_version:version})
+  return {dispatcher,check,propose,run,db,workspace,runId,taskId,conversationId}
+}
+
+await test('17.14c reject skipped, stale, arbitrary and repeated checks, retry once against original',async t=>{
+  const {dispatcher,check,propose,run,db,workspace,conversationId}=await checkedPlan(t)
+  assert.throws(()=>check.dispatch('x',{check_id:'training-rate',candidate_version:1,command:'bad'}),/INVALID_TOOL_ARGUMENT/)
+  assert.equal((await propose(64)).terminate,false)
+  await assert.rejects(propose(32),/PATCH_CHECK_REQUIRED/)
+  assert.throws(()=>run(2),/STALE_CANDIDATE/)
+  assert.equal((await run(1)).details.passed,false)
+  assert.throws(()=>run(1),/ALREADY_CHECKED/)
+  await propose(32)
+  assert.equal(currentCheck(dispatcher.context),null)
+  assert.equal((await run(2)).details.passed,true)
+  assert.equal(workItems(db,workspace,conversationId)[0]?.draft?.version,2)
+  assert.equal(db.prepare('SELECT count(*) n FROM actions').get()?.n,0)
+})
+
+await test('17.14c identical failure, exhausted budget and unavailable rule stop without approval',async t=>{
+  for(const kind of ['repeat','limit','unsupported']) {
+    const {dispatcher,propose,run,db,workspace,runId}=await checkedPlan(t,kind==='unsupported'?'print(1)\n':undefined)
+    await propose(64)
+    if(kind==='unsupported') assert.throws(()=>run(1),/CHECK_UNAVAILABLE/)
+    else {
+      await run(1)
+      if(kind==='repeat') await assert.rejects(propose(64),/REPEATED_FAILED_PROPOSAL/)
+      else { await propose(128); await run(2) }
+    }
+    const reason=checkStop(dispatcher)
+    assert.equal(reason,kind==='repeat'?'REPEATED_FAILED_PROPOSAL':kind==='limit'?'CHECK_ATTEMPTS_EXHAUSTED':'CHECK_UNAVAILABLE')
+    failRun(db,workspace,runId,reason)
+    assert.equal(currentPatch(dispatcher.context),null)
+    assert.equal(db.prepare('SELECT count(*) n FROM actions').get()?.n,0)
+  }
+})
