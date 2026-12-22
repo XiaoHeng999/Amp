@@ -291,3 +291,47 @@ await test('17.09b summaries and slices share the complete raw digest, including
   await assert.rejects(readJSON({summary:true,start_line:1,end_line:1}),/INVALID_TOOL_ARGUMENT/)
   await assert.rejects(readJSON({summary:'true'}),/INVALID_TOOL_ARGUMENT/)
 })
+
+await test('17.09d even a range covering every line cannot satisfy a checked input', async t => {
+  const {workspace,dispatcher} = discovery(t)
+  const {db,taskId,runId} = dispatcher.context
+  const path = 'src/sub/config.txt'
+  const gate = proposalCheck(db,taskId,runId,{target:step.target,inputs:[path],maxAttempts:1,
+    check:()=>Promise.resolve({passed:true})})
+  const ordinary = piReadTool(db,workspace,taskId,runId)
+  const checked = piReadTool(db,workspace,taskId,runId,gate)
+  for (const args of [{path,summary:true},{path,start_line:1,end_line:1}]) {
+    await ordinary.execute('explore',args)
+    await assert.rejects(async()=>checked.execute('checked',args),/INVALID_TOOL_ARGUMENT/)
+  }
+  const evidence = () => getEvents(db,workspace,taskId,0)?.filter(e=>e.kind.startsWith('tool.read')).map(e=>e.kind)
+  assert.deepEqual(evidence(),['tool.read_summary','tool.read_range'])
+  assert.deepEqual(gate.pendingInputs,[path])
+  await assert.rejects(gate.validate(step.target,'ok'),/REQUIRED_INPUTS_MISSING/)
+  await checked.execute('full',{path})
+  assert.deepEqual(gate.pendingInputs,[])
+  assert.deepEqual(evidence(),['tool.read_summary','tool.read_range','tool.read'])
+  await gate.validate(step.target,'ok')
+})
+
+await test('17.09d partial reads enforce path and permissions before returning data', async t => {
+  const {workspace,dispatcher} = discovery(t)
+  const {db,taskId,runId} = dispatcher.context
+  const allowed = new Set(['workspace.read'])
+  const tool = piReadTool(db,workspace,taskId,runId,undefined,()=>allowed)
+  for (const args of [{summary:true},{start_line:1,end_line:1}]) {
+    allowed.add('workspace.read')
+    for (const path of ['src-private/a','src/../source.txt','src/.env','src/link/config.txt','src/hard']) {
+      await assert.rejects(async()=>tool.execute('deny',{path,...args}),/OUTSIDE_PLAN|INVALID_TARGET/)
+    }
+    const input = {path:'src/sub/config.txt',...args}
+    const controller = new AbortController()
+    const cancelled = tool.execute('cancel',input,controller.signal)
+    controller.abort()
+    await assert.rejects(cancelled,/RUN_NOT_ACTIVE/)
+    const revoked = tool.execute('revoke',input)
+    allowed.clear()
+    await assert.rejects(revoked,/TOOL_FORBIDDEN/)
+  }
+  assert.equal(getEvents(db,workspace,taskId,0)?.some(e=>e.kind.startsWith('tool.read')),false)
+})
