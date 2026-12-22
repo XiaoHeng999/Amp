@@ -2,6 +2,7 @@
 import { existsSync,writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { getCurrentTools } from '../host/node_modules/@earendil-works/pi-ai/dist/index.js'
+import {seed} from './trial-fixtures.mjs'
 import { workspaceTrial } from './workspace-trial.mjs'
 import { configuredModels } from '../host/dist/src/pi-models.js'
 import { runPi } from '../host/dist/src/pi-runner.js'
@@ -22,12 +23,6 @@ process.env.AMP_DESKTOP_LIVE='deepseek'
 const target='report.txt'
 const goal='汇总当前任务最近一次测试的失败项，提交 report.txt 提案。只写每条失败原文，按原顺序用换行分隔。若截断，只写 TRUNCATED 加空格和失败总数。测试通过只写 PASS。确认没有报告只写 NONE。无法获取证据时询问用户，不要猜。'
 const samples=[]
-function seed(db,dir,runId) {
-  const set=createCodingChangeSet(db,dir,runId,[{target:'source.txt',proposed:Buffer.from('private-diff')}])
-  return (id,failures,code,time)=>db.prepare(`INSERT INTO coding_test_runs
-    (id,change_set_id,command,args_json,exit_code,stdout,stderr,failures_json,created_at)
-    VALUES (?,?,'private-command','[]',?,'private-out','private-err',?,?)`).run(id,set.id,code,JSON.stringify(failures),time)
-}
 function grade(db,dir,taskId,result,expected) {
   const events=getEvents(db,dir,taskId,0)
   const calls=events.filter(e=>e.kind==='tool.dispatched').map(e=>JSON.parse(e.text).tool)

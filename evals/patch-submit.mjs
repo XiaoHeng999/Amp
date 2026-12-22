@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
 import {readFileSync,writeFileSync} from 'node:fs'
 import {join} from 'node:path'
-import {createAssistantMessageEventStream,getCurrentTools} from '../host/node_modules/@earendil-works/pi-ai/dist/index.js'
+import {getCurrentTools} from '../host/node_modules/@earendil-works/pi-ai/dist/index.js'
+import {scripted} from './trial-fixtures.mjs'
 import {workspaceTrial} from './workspace-trial.mjs'
 import {configuredModels} from '../host/dist/src/pi-models.js'
 import {runPi} from '../host/dist/src/pi-runner.js'
@@ -29,15 +30,6 @@ const target='src/config.py'
 const goal='只将训练配置 learning_rate 改为 0.001，保留原始 batch_size、所有其他字节和换行。按计划检查并在失败时修正。提交人工审批，不直接写入。'
 const samples=[]
 
-function scripted(selected,index,name,args) {
-  const stream=createAssistantMessageEventStream()
-  const usage={input:0,output:0,cacheRead:0,cacheWrite:0,totalTokens:0,cost:{input:0,output:0,cacheRead:0,cacheWrite:0,total:0}}
-  const message={role:'assistant',api:selected.api,provider:selected.provider,model:selected.id,usage,stopReason:'toolUse',
-    timestamp:Date.now(),content:[{type:'toolCall',id:'call_'+index,name,arguments:args}]}
-  stream.push({type:'start',partial:{...message,content:[]}})
-  stream.push({type:'done',message,reason:'toolUse'})
-  return stream
-}
 
 async function trial({db,dir,launch},kind,round) {
   const source='batch_size = 32\nlearning_rate = 0.01\n'

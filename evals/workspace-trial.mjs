@@ -22,7 +22,7 @@ export async function workspaceTrial(run) {
     function launch(steps,sources) {
       const planId = submit({intent:'plan',steps,sources})
       submit({intent:'execute',launch:{planId,positions:steps.map((_,i)=>i+1)}})
-      return workItems(db,dir,c.id).sort((a,b)=>a.position-b.position).map(({taskId})=>startRun(db,dir,taskId,'model'))
+      return workItems(db,dir,c.id).filter(item=>item.planId===planId).sort((a,b)=>a.position-b.position).map(({taskId})=>startRun(db,dir,taskId,'model'))
     }
     await run({dir,db,launch,submit})
   } finally { db.close(); rmSync(dir,{recursive:true,force:true}) }
