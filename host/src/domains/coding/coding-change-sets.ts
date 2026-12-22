@@ -11,7 +11,7 @@ import { getPageRequirement, type PageRequirement } from '../browser/page-requir
 export interface CodingFile { target: string; original: Snapshot; proposed: Snapshot; status: string; actual: Snapshot | null }
 export interface CodingChangeSet { id: string; taskId: string; runId: string; status: string; approvedBy: string | null; files: CodingFile[] }
 
-export function createCodingChangeSet(db: DatabaseSync, workspace: string, runId: string, files: { target: string; proposed: Buffer }[], sourcePageId?: string): CodingChangeSet {
+export function createCodingChangeSet(db: DatabaseSync, workspace: string, runId: string, files: { target: string; proposed: Buffer; expectedOriginal?: Buffer }[], sourcePageId?: string): CodingChangeSet {
   if (files.length === 0 || new Set(files.map(file => file.target)).size !== files.length) throw new Error('INVALID_CHANGE_SET')
   for (const file of files) resolveWorkspaceTarget(workspace, file.target)
   db.exec('BEGIN IMMEDIATE')
@@ -23,6 +23,7 @@ export function createCodingChangeSet(db: DatabaseSync, workspace: string, runId
     db.prepare("INSERT INTO coding_change_sets (id, task_id, run_id, status, created_at) VALUES (?, ?, ?, 'proposed', ?)").run(id, String(run.task_id), runId, new Date().toISOString())
     files.forEach((file, ordinal) => {
       const original = captureOriginal(db, workspace, file.target)
+      if (file.expectedOriginal && !original.bytes?.equals(file.expectedOriginal)) throw new Error('STALE_PATCH_BASE')
       const proposed = saveBytes(db, file.proposed)
       db.prepare("INSERT INTO coding_change_files (change_set_id, ordinal, target, original_id, proposed_id, status) VALUES (?, ?, ?, ?, ?, 'pending')").run(id, ordinal, file.target, original.id, proposed.id)
     })
