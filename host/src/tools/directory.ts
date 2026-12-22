@@ -1,0 +1,69 @@
+import { lstatSync } from 'node:fs'
+import { opendir } from 'node:fs/promises'
+import { join } from 'node:path'
+import { workScope } from '../conversations/plans.js'
+import { projectPath, validPath } from '../conversations/project.js'
+import { nativeTools } from './selection.js'
+import type { ToolDispatcher } from './dispatcher.js'
+
+type Item = { path: string; directory: boolean }
+
+// Sort before paging, independently of Desktop's 500-entry preview.
+async function children(workspace: string, path: string, budget: { remaining: number }, signal?: AbortSignal) {
+  const items: Item[] = []
+  try {
+    const dir = projectPath(workspace, path)
+    const before = lstatSync(dir)
+    if (!before.isDirectory()) throw new Error('INVALID_TARGET')
+    for await (const entry of await opendir(dir)) {
+      if (signal?.aborted) throw new Error('RUN_NOT_ACTIVE')
+      if (--budget.remaining < 0) throw new Error('DIRECTORY_SCAN_LIMIT')
+      const child = path + '/' + entry.name
+      if (!validPath(child) || (!entry.isFile() && !entry.isDirectory())) continue
+      const stat = lstatSync(join(dir, entry.name))
+      if (stat.isDirectory() || (stat.isFile() && stat.nlink === 1)) {
+        items.push({ path: child, directory: stat.isDirectory() })
+      }
+    }
+    const after = lstatSync(projectPath(workspace, path))
+    if (before.dev !== after.dev || before.ino !== after.ino) throw new Error('INVALID_TARGET')
+  } catch (error) {
+    if (error instanceof Error && ['RUN_NOT_ACTIVE', 'DIRECTORY_SCAN_LIMIT'].includes(error.message)) throw error
+    throw new Error('INVALID_TARGET')
+  }
+  return items.sort((a,b) => Number(b.directory) - Number(a.directory) || (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))
+}
+
+export function registerDirectory(dispatcher: ToolDispatcher) {
+  const { db, workspace, taskId, runId, currentPermissions } = dispatcher.context
+  const { id, permission } = nativeTools.list_directory
+  function check(path: string) {
+    if (!currentPermissions().has(permission)) throw new Error('TOOL_FORBIDDEN')
+    if (!validPath(path) || !workScope(db, taskId)?.readRoots.some(root => path === root || path.startsWith(root + '/'))) {
+      throw new Error('OUTSIDE_PLAN')
+    }
+  }
+  return dispatcher.register({
+    id, permission, environment: 'local',
+    description: 'List immediate children of an authorized workspace-relative directory. Pass nextOffset as offset for more. Default limit 30.',
+    parameters: {
+      type: 'object', additionalProperties: false, required: ['path'],
+      properties: {
+        path: { type: 'string', minLength: 1, maxLength: 400 },
+        offset: { type: 'integer', minimum: 0, maximum: 10000 },
+        limit: { type: 'integer', minimum: 1, maximum: 100 },
+      },
+    },
+    async execute({ path, offset = 0, limit = 30 }, signal) {
+      if (typeof path !== 'string' || typeof offset !== 'number' || typeof limit !== 'number') throw new Error('INVALID_TOOL_ARGUMENT')
+      check(path)
+      const all = await children(workspace, path, { remaining: 10000 }, signal)
+      dispatcher.assertActive(signal)
+      check(path)
+      const items = all.slice(offset, offset + limit)
+      const truncated = all.length > offset + limit
+      const nextOffset = truncated ? offset + limit : null
+      return { content: JSON.stringify({ items, truncated, nextOffset }), details: { runId, path } }
+    },
+  })
+}

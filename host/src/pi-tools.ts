@@ -2,6 +2,7 @@ import type { proposalCheck } from './tasks/proposal-check.js'
 import type { AgentTool } from '@earendil-works/pi-agent-core'
 import type { DatabaseSync } from 'node:sqlite'
 import { defaultRunPermissions, dispatcherForRun, ToolDispatcher } from './tools/dispatcher.js'
+import { registerDirectory } from './tools/directory.js'
 import { registerReadFile } from './tools/read-file.js'
 import { registerProposal } from './tools/propose-file.js'
 import { registerQuestion } from './tools/ask-user.js'
@@ -32,9 +33,16 @@ export function piReadTool(db: DatabaseSync, workspace: string, taskId: string, 
 }
 
 export function adaptReadTool(dispatcher: ToolDispatcher, gate?: ReturnType<typeof proposalCheck>): AgentTool {
-  const read = registerReadFile(dispatcher, gate)
+  return readTool('read_file', 'Read workspace file', registerReadFile(dispatcher, gate))
+}
+
+export function adaptDirectoryTool(dispatcher: ToolDispatcher): AgentTool {
+  return readTool('list_directory', 'List directory', registerDirectory(dispatcher))
+}
+
+function readTool(name: string, label: string, read: ReturnType<typeof registerReadFile>): AgentTool {
   return {
-    name: 'read_file', label: 'Read workspace file', description: read.description, parameters: read.parameters,
+    name, label, description: read.description, parameters: read.parameters,
     execute(callId, params, signal) {
       return read.dispatch(callId, params, signal).then(({ content, details }) => ({
         content: [{ type: 'text' as const, text: content }], details,

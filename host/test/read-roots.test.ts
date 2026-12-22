@@ -122,3 +122,61 @@ await test('17.06b linked and swapped directory entries cannot expand the author
   await assert.rejects(read.execute('new',{path:'src/sub/config.txt'}),/INVALID_TARGET/)
   assert.equal(getEvents(db,workspace,task.taskId,0)?.filter(e=>e.kind==='tool.read').length, 0)
 })
+
+import { adaptDirectoryTool } from '../src/pi-tools.js'
+import { dispatcherForRun } from '../src/tools/dispatcher.js'
+import { selectRunTools } from '../src/tools/selection.js'
+
+function discovery(t: TestContext) {
+  const { db, workspace, submit, conversationId } = setup(t)
+  const planId = submit({ intent:'plan', steps:[{ ...step, readRoots:['src'] }] })
+  submit({ intent:'execute', launch:{ planId, positions:[1] } })
+  const [item] = workItems(db,workspace,conversationId)
+  assert.ok(item)
+  const { taskId } = item
+  const { runId } = startRun(db,workspace,taskId,'model')
+  const dispatcher = dispatcherForRun(db,workspace,runId)
+  symlinkSync('sub', join(workspace,'src/link'))
+  linkSync(join(workspace,'source.txt'), join(workspace,'src/hard'))
+  for (const name of ['.env','a.pem']) writeFileSync(join(workspace,'src',name),'secret')
+  return { workspace, dispatcher }
+}
+
+await test('17.07a directory pagination crosses Desktop cutoff without unsafe entries', async t => {
+  const { workspace, dispatcher } = discovery(t)
+  const permissions = new Set(['workspace.read'])
+  dispatcher.context.currentPermissions = () => permissions
+  const tool = adaptDirectoryTool(dispatcher)
+  const expected = ['src/sub']
+  for (let i=1000; i<1502; i++) {
+    expected.push('src/'+i)
+    writeFileSync(join(workspace,'src',String(i)),'')
+  }
+  const paths: string[] = []
+  let offset: number | null = 0
+  do {
+    const result = await tool.execute('page',{path:'src',offset,limit:100})
+    const [block] = result.content
+    assert.ok(block?.type === 'text')
+    const page = JSON.parse(block.text) as { items: {path:string}[]; nextOffset:number|null; truncated:boolean }
+    assert.ok(page.items.length <= 100)
+    paths.push(...page.items.map(i=>i.path))
+    assert.equal(page.truncated, paths.length < expected.length)
+    offset = page.nextOffset
+    assert.equal(offset, page.truncated ? paths.length : null)
+  } while (offset !== null)
+  assert.deepEqual(paths, expected)
+  for (const path of ['src-private','src/..','source.txt','src/link','src/sub/config.txt']) {
+    await assert.rejects(async () => tool.execute('deny',{path}),/OUTSIDE_PLAN|INVALID_TARGET/)
+  }
+  for (const args of [{limit:101},{limit:0},{offset:-1},{offset:0.1},{other:true}]) {
+    await assert.rejects(async () => tool.execute('deny',{path:'src',...args}),/INVALID_TOOL_ARGUMENT/)
+  }
+  const read = new Set(['workspace.read'])
+  assert.ok(selectRunTools(true,undefined,read,true).names.includes('list_directory'))
+  assert.deepEqual(selectRunTools(true,['file'],read,true).names,['read_file'])
+  assert.deepEqual(selectRunTools(true,undefined,new Set(),true).names,[])
+  const pending = tool.execute('late',{path:'src'})
+  permissions.clear()
+  await assert.rejects(pending,/TOOL_FORBIDDEN/)
+})
