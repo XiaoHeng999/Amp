@@ -1,3 +1,4 @@
+import { repairEvidence, type PublicEvidence } from './repair-evidence.js'
 import { checkFeedback } from './check-feedback.js'
 import { createHash } from 'node:crypto'
 import type { DatabaseSync } from 'node:sqlite'
@@ -8,12 +9,13 @@ export interface ProposalPolicy {
   target: string
   inputs: readonly string[]
   maxAttempts: number
-  check: (source: string, signal?: AbortSignal) => Promise<{passed:true} | {passed:false; diagnostic:string}>
+  check: (source: string, signal?: AbortSignal) => Promise<PublicEvidence & ({passed:true} | {passed:false; diagnostic:string})>
 }
 
 export function proposalCheck(db:DatabaseSync, taskId:string, runId:string, policy:ProposalPolicy) {
   if (!policy.target || !Number.isSafeInteger(policy.maxAttempts) || policy.maxAttempts < 1 || policy.maxAttempts > 5)
     throw new Error('INVALID_PROPOSAL_POLICY')
+  const observe = repairEvidence()
   const remaining = new Set(policy.inputs)
   const seen = new Set<string>()
   let stopped = ''
@@ -41,7 +43,12 @@ export function proposalCheck(db:DatabaseSync, taskId:string, runId:string, poli
       const label = `第 ${seen.size}/${policy.maxAttempts} 次验收 · ${hash.slice(0,12)}`
       appendTaskEvent(db,taskId,'check.started',label)
       let result
-      try { result = await policy.check(source,signal) }
+      let evidence
+      try {
+        result = await policy.check(source,signal)
+        active(signal)
+        evidence = observe(result,seen.size)
+      }
       catch {
         active(signal)
         stopped = 'CHECK_UNAVAILABLE'
@@ -49,6 +56,7 @@ export function proposalCheck(db:DatabaseSync, taskId:string, runId:string, poli
         throw new Error(stopped)
       }
       active(signal)
+      if (evidence) appendTaskEvent(db,taskId,'check.evidence',JSON.stringify(evidence.summary))
       if (result.passed === true) {
         accepted = true
         appendTaskEvent(db,taskId,'check.passed',label + ' 通过，仍需审批')
@@ -57,7 +65,7 @@ export function proposalCheck(db:DatabaseSync, taskId:string, runId:string, poli
       if (seen.size >= policy.maxAttempts) stopped = 'CHECK_ATTEMPTS_EXHAUSTED'
       const diagnostic = result.diagnostic.slice(0,600)
       appendTaskEvent(db,taskId,'check.failed',label + ' 未通过 · ' + diagnostic)
-      throw new Error(stopped || checkFeedback(result.diagnostic))
+      throw new Error(stopped || checkFeedback(result.diagnostic)+(evidence?.hint??''))
     }
   }
 }
