@@ -1,0 +1,39 @@
+{
+  "mode": "--offline",
+  "model": {
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "credentialRef": "DEEPSEEK_API_KEY",
+    "maxTurns": 5
+  },
+  "maxTokens": 512,
+  "samples": [
+    {
+      "port": 8181,
+      "drafts": 2,
+      "requests": 4,
+      "tokens": 0,
+      "submitted": true,
+      "delivered": true,
+      "inconsistentRejected": true
+    },
+    {
+      "port": 8282,
+      "drafts": 2,
+      "requests": 4,
+      "tokens": 0,
+      "submitted": true,
+      "delivered": true,
+      "inconsistentRejected": true
+    },
+    {
+      "port": 8383,
+      "drafts": 2,
+      "requests": 4,
+      "tokens": 0,
+      "submitted": true,
+      "delivered": true,
+      "inconsistentRejected": true
+    }
+  ]
+}
