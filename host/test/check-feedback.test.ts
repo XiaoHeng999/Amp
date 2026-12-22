@@ -18,3 +18,17 @@ await test('unstructured, malformed and oversized diagnostics are quoted and bou
     assert.ok(checkFeedback(input).endsWith(JSON.stringify(input.slice(0,600))))
   }
 })
+await test('projections preserve expected order and require complete numeric pairs',()=>{
+  const row={input:[['x',8],['y',3],['x',-1]],expected:['y','x'],sourcePositionsInExpectedOrder:[[1],[0,2]]}
+  assert.match(checkFeedback(JSON.stringify([row])),/"first":\[3,8\],"last":\[3,-1\]/)
+  for(const expected of [['missing','x'],null]) {
+    assert.doesNotMatch(checkFeedback(JSON.stringify([{...row,expected}])),/first vs last/)
+  }
+})
+await test('only distinct singleton numbers with equal expected results suggest saturation',()=>{
+  const row={input:[8],expected:5}
+  assert.match(checkFeedback(JSON.stringify([row,{input:[12],expected:5}])),/saturation/)
+  for(const other of [row,{input:[9],expected:6},{input:['9'],expected:5}]) {
+    assert.doesNotMatch(checkFeedback(JSON.stringify([row,other])),/saturation/)
+  }
+})
