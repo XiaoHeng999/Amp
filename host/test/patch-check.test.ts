@@ -86,3 +86,12 @@ await test('17.14b cancelled or revoked checks cannot persist evidence, third at
   const c=save(correct,b.candidateId)
   assert.throws(()=>checkDraft(ctx,c),/CHECK_ATTEMPTS_EXHAUSTED/)
 })
+
+await test('17.14e damaged snapshot cannot display a passing receipt',t=>{
+  const {ctx,save,db}=sample(t)
+  const draft=save(correct)
+  assert.ok(checkDraft(ctx,draft).passed)
+  db.prepare('UPDATE snapshots SET content=? WHERE id=(SELECT proposed_id FROM patch_candidates WHERE id=?)')
+    .run(Buffer.from('broken'),draft.candidateId)
+  assert.equal(currentCheck(ctx),null)
+})

@@ -405,7 +405,7 @@ await test('17.12d only a fresh target read can create a scoped patch, leaving a
 
 import { registerPatchCheck,checkStop } from '../src/tools/patch-check-tool.js'
 import { currentCheck } from '../src/tools/patch-check.js'
-import { failRun } from '../src/tasks/resume-service.js'
+import { failRun,recoverInterruptedRuns } from '../src/tasks/resume-service.js'
 
 async function checkedPlan(t:TestContext,source='batch_size = 32\nlearning_rate = 0.01\n') {
   const {db,workspace,submit,conversationId}=setup(t)
@@ -464,4 +464,24 @@ await test('17.14c identical failure, exhausted budget and unavailable rule stop
     assert.equal(currentPatch(dispatcher.context),null)
     assert.equal(db.prepare('SELECT count(*) n FROM actions').get()?.n,0)
   }
+})
+
+await test('17.14e interrupted revision restores prior verified version without reusing abandoned numbers',async t=>{
+  const {dispatcher,propose,run,db,workspace,taskId}=await checkedPlan(t)
+  const first=await propose(32)
+  const passed=(await run(1)).details
+  const revise=async()=>{
+    const revision=startRun(db,workspace,taskId,'user_start',first.details.candidateId)
+    const next=dispatcherForRun(db,workspace,revision.runId)
+    await registerPreview(next).dispatch('preview',{})
+    const path=first.details.path
+    await registerReadFile(next).dispatch('read',{path})
+    return registerPatch(next).dispatch('revise',{path,base_digest:first.details.baseDigest,old_text:'32',new_text:'64'})
+  }
+  assert.equal((await revise()).details.version,2)
+  assert.equal(currentCheck(dispatcher.context),null)
+  recoverInterruptedRuns(db)
+  assert.deepEqual(currentCheck(dispatcher.context),passed)
+  assert.equal((await revise()).details.version,3)
+  assert.equal(currentCheck(dispatcher.context),null)
 })

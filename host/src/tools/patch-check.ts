@@ -13,6 +13,12 @@ export function currentCheck(owner:Owner) {
     AND base_digest=? AND digest=? AND check_id=? AND check_version=?`).get(draft.candidateId,draft.runId,
     draft.version,draft.baseDigest,draft.digest,trainingRate.id,trainingRate.version)
   if (!row || draft.path!==trainingRate.target) return null
+  // Do not present a valid receipt when either saved snapshot is no longer intact.
+  try { patchBytes(owner,draft.candidateId) }
+  catch(error) {
+    if(error instanceof Error && ['INVALID_SNAPSHOT','INVALID_PATCH_SNAPSHOT','STALE_CANDIDATE'].includes(error.message)) return null
+    throw error
+  }
   return {candidateId:draft.candidateId,version:draft.version,digest:draft.digest,checkId:trainingRate.id,
     checkVersion:trainingRate.version,attempt:Number(row.attempt),passed:!!row.passed,diagnostic:String(row.diagnostic)}
 }
