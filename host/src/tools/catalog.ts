@@ -26,6 +26,10 @@ function freezeSchema(value: unknown): void {
   for (const field of Object.values(value)) freezeSchema(field)
 }
 
+export function validToolId(id: string) {
+  return /^[a-z][a-z0-9]*(?:[._-][a-z0-9]+)+$/.test(id)
+}
+
 export class ToolCatalog {
   private readonly tools = new Map<string, { tool: CatalogTool; validate: (value: unknown) => boolean }>()
   private compiler?: Ajv
@@ -58,7 +62,7 @@ export class ToolCatalog {
   }
 
   private add(tool: CatalogTool, validate: (value: unknown) => boolean): void {
-    if (!/^[a-z][a-z0-9]*(?:[._-][a-z0-9]+)+$/.test(tool.id)) throw new Error('INVALID_TOOL_ID')
+    if (!validToolId(tool.id)) throw new Error('INVALID_TOOL_ID')
     if (this.tools.has(tool.id)) throw new Error('DUPLICATE_TOOL_ID')
     this.tools.set(tool.id, { tool: Object.freeze(tool), validate })
   }

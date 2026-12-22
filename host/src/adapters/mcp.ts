@@ -13,28 +13,61 @@ export async function connectMcpServer(id: string, credentialRef: string, connec
   log(`MCP server ${id} connected`)
   return { id, server }
 }
-import type { ToolCatalog } from '../tools/catalog.js'
+import { validToolId, type ToolCatalog } from '../tools/catalog.js'
 import { randomUUID } from 'node:crypto'
 import type { DatabaseSync } from 'node:sqlite'
 import { appendTaskEvent } from '../storage/task-events.js'
 
 
-export async function registerMcpTools(catalog: ToolCatalog, connections: McpConnection[]): Promise<string[]> {
-  const ids: string[] = []
-  for (const connection of connections) {
-    for (const tool of await connection.server.listTools()) {
-      if (!/^[a-z][a-z0-9_-]*$/.test(tool.name)) throw new Error('INVALID_MCP_TOOL_NAME')
-      const id = `mcp.${connection.id}.${tool.name}`
-      catalog.register({ id, parameters: tool.parameters, permission: tool.write ? 'write' : 'read', environment: 'mcp', execute: input => connection.server.callTool(tool.name, input) })
-      ids.push(id)
+export function mcpModelName(id: string) {
+  const match = /^mcp\.([a-z][a-z0-9-]*)\.([a-z][a-z0-9_-]*)$/.exec(id)
+  if (!match || !validToolId(id) || id.length > 64) throw new Error('INVALID_MCP_TOOL_NAME')
+  // Server names cannot contain underscores, so the first separator is unambiguous.
+  return 'mcp_' + match[1] + '_' + match[2]
+}
+
+type RemoteCall = (input: Record<string,unknown>) => Promise<unknown>
+const approvedWrites = new WeakMap<object, RemoteCall>()
+
+async function discover(connections: McpConnection[]) {
+  const definitions = new Map<string, {parameters: McpToolDefinition['parameters']; write: boolean; call: RemoteCall}>()
+  for (const {id:serverId,server} of connections) {
+    if (!/^[a-z][a-z0-9-]*$/.test(serverId)) throw new Error('INVALID_MCP_CONFIG')
+    for (const {name,parameters,write} of await server.listTools()) {
+      const id = 'mcp.' + serverId + '.' + name
+      if (typeof name !== 'string') throw new Error('INVALID_MCP_TOOL_NAME')
+      mcpModelName(id)
+      if (definitions.has(id)) throw new Error('DUPLICATE_TOOL_ID')
+      if (typeof write !== 'boolean' || !parameters || Array.isArray(parameters) || typeof parameters !== 'object' ||
+          Object.keys(parameters).length > 32 || Object.entries(parameters).some(([key,type]) =>
+            !/^[a-zA-Z][a-zA-Z0-9_-]{0,63}$/.test(key) || ['constructor','prototype'].includes(key) ||
+            !['string','number','boolean'].includes(type))) throw new Error('INVALID_MCP_DEFINITION')
+      definitions.set(id,{parameters:{...parameters},write,call:server.callTool.bind(server,name)})
     }
   }
-  return ids
+  return definitions
+}
+
+function install(catalog: ToolCatalog, definitions: Awaited<ReturnType<typeof discover>>) {
+  for (const id of definitions.keys()) if (catalog.resolve(id)) throw new Error('DUPLICATE_TOOL_ID')
+  for (const [id,{parameters,write,call}] of definitions) {
+    catalog.register({ id, parameters, permission: write ? 'write' : 'read', environment: 'mcp',
+      execute: write ? () => Promise.reject(new Error('MCP_APPROVAL_REQUIRED')) : call })
+    const tool = catalog.resolve(id)
+    if (write && tool) approvedWrites.set(tool,call)
+  }
+  return [...definitions.keys()]
+}
+
+export async function registerMcpTools(catalog: ToolCatalog, connections: McpConnection[]): Promise<string[]> {
+  return install(catalog,await discover(connections))
 }
 
 export async function refreshMcpTools(catalog: ToolCatalog, connection: McpConnection): Promise<string[]> {
-  catalog.removeByPrefix(`mcp.${connection.id}.`)
-  return await registerMcpTools(catalog, [connection])
+  const serverId = connection.id
+  const definitions = await discover([connection])
+  catalog.removeByPrefix('mcp.' + serverId + '.')
+  return install(catalog,definitions)
 }
 
 export type McpInvocation = { status: 'completed'; result: unknown } | { status: 'pending'; actionId: string }
@@ -74,7 +107,10 @@ export async function approveMcpAction(db: DatabaseSync, catalog: ToolCatalog, w
     let timer: NodeJS.Timeout | undefined
     const timeout = new Promise<never>((_resolve, reject) => { timer = setTimeout(() => { reject(new Error('MCP_TIMEOUT')) }, timeoutMs) })
     let result: unknown
-    try { result = await Promise.race([catalog.execute(toolId, args, currentPermissions, 'mcp'), timeout]) }
+    try {
+      const call = approvedWrites.get(tool)
+      result = await Promise.race([call ? call(args) : catalog.execute(toolId, args, currentPermissions, 'mcp'), timeout])
+    }
     finally { if (timer) clearTimeout(timer) }
     db.prepare("UPDATE mcp_actions SET status = 'completed', result_json = ? WHERE id = ?").run(JSON.stringify(result ?? null), actionId)
     appendTaskEvent(db, String(row.task_id), 'mcp.completed', `动作 ${actionId} 已完成`)

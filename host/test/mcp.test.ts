@@ -95,3 +95,27 @@ await test('07.23 same named remote tools retain server-qualified IDs and calls'
   assert.equal(await catalog.execute(ids[0] ?? '', { text: 'hi' }, () => new Set(['read']), 'mcp'), 'alpha:hi')
   assert.equal(await catalog.execute(ids[1] ?? '', { text: 'hi' }, () => new Set(['read']), 'mcp'), 'beta:hi')
 })
+
+import { mcpModelName } from '../src/adapters/mcp.js'
+
+await test('17.11a validate all definitions before replacing a server and block raw catalog writes', async ()=>{
+  const catalog=new ToolCatalog()
+  let calls=0
+  const connection:McpConnection={id:'alpha-1',server:{
+    listTools:()=>Promise.resolve([{name:'save_doc',parameters:{doc:'string' as const},write:true}]),
+    callTool:()=>Promise.resolve(++calls),
+  }}
+  const id='mcp.alpha-1.save_doc'
+  assert.equal(mcpModelName(id),'mcp_alpha-1_save_doc')
+  assert.throws(()=>mcpModelName('mcp.a_b.c'),/INVALID_MCP_TOOL_NAME/)
+  await registerMcpTools(catalog,[connection])
+  const original=catalog.resolve(id)
+  await assert.rejects(catalog.execute(id,{doc:'x'},()=>new Set(['write']),'mcp'),/MCP_APPROVAL_REQUIRED/)
+  connection.server.listTools=()=>Promise.resolve([
+    {name:'new',parameters:{},write:false},{name:'bad',parameters:{prototype:'string' as const},write:true},
+  ])
+  await assert.rejects(refreshMcpTools(catalog,connection),/INVALID_MCP_DEFINITION/)
+  assert.equal(catalog.resolve(id),original)
+  assert.equal(catalog.resolve('mcp.alpha-1.new'),null)
+  assert.equal(calls,0)
+})
