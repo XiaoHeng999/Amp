@@ -1,3 +1,4 @@
+import { hasPreview } from './preview-tool.js'
 import { nativeTools } from './selection.js'
 import { canReadPlanFile, workScope } from '../conversations/plans.js'
 import type { ToolDispatcher } from './dispatcher.js'
@@ -29,6 +30,7 @@ export function registerPatch(dispatcher: ToolDispatcher) {
       }
       checkTarget(path)
       const head=currentPatch(ctx)
+      if(head && !hasPreview(dispatcher,head.candidateId)) throw new Error('PATCH_PREVIEW_REQUIRED')
       const original=await verifyPatchBase(dispatcher,path,base_digest,signal)
       checkTarget(path)
       const proposed=replaceUnique(original,old_text,new_text)

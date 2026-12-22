@@ -7,6 +7,7 @@ import { defaultRunPermissions, dispatcherForRun, ToolDispatcher } from './tools
 import { registerTextSearch } from './tools/text-search.js'
 import { registerDirectory } from './tools/directory.js'
 import { registerReadFile } from './tools/read-file.js'
+import { registerPreview } from './tools/preview-tool.js'
 import { registerPatch } from './tools/patch-tool.js'
 import { registerProposal } from './tools/propose-file.js'
 import { registerQuestion } from './tools/ask-user.js'
@@ -20,6 +21,10 @@ function waitingTool(name: string, label: string, tool: ReturnType<typeof regist
     },
     replay: 'never', executionMode: 'sequential',
   }
+}
+
+export function adaptPreviewTool(dispatcher:ToolDispatcher) {
+  return readTool('preview_diff','Preview draft changes',registerPreview(dispatcher))
 }
 
 export function adaptPatchTool(dispatcher: ToolDispatcher): AgentTool {

@@ -103,3 +103,18 @@ await test('17.12e2 revoked proposal permission prevents draft after read',async
   assert.equal(run.approvals,0)
   assert.equal(run.result.status,'failed')
 })
+
+await test('17.13b explicit revision must preview, then read the current target before editing',async()=>{
+  const run=await exercise([['preview_diff','read_file'],['read_file'],['propose_patch']],new Set(defaultRunPermissions()),false,undefined,'revision')
+  assert.deepEqual(run.offered,[['preview_diff'],['read_file'],['read_file','propose_patch']])
+  assert.equal(run.result.candidate?.version,2)
+  assert.equal(run.approvals,0)
+  assert.equal(run.blocked,1)
+})
+await test('17.13b revoked read permission denies a declared preview',async()=>{
+  const permissions=new Set(defaultRunPermissions())
+  const run=await exercise([['preview_diff']],permissions,false,()=>permissions.delete('workspace.read'),'revision')
+  assert.equal(run.dispatches,0)
+  assert.equal(run.blocked,1)
+  assert.equal(run.result.status,'failed')
+})
