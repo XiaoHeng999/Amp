@@ -126,13 +126,26 @@ export async function runCodingProjectTests(db: DatabaseSync, workspace: string,
   return run
 }
 
-export function listCodingTestReports(db: DatabaseSync, workspace: string, taskId: string): CodingTestReport[] {
+type ReportFields = Pick<CodingTestReport, 'exitCode' | 'failures'>
+
+function reportFields(row: { failures_json?: unknown; exit_code?: unknown }): ReportFields {
+  let failures: unknown
+  try { failures = JSON.parse(String(row.failures_json)) } catch { throw new Error('INVALID_TEST_REPORT') }
+  if (!Array.isArray(failures) || failures.some(item => typeof item !== 'string')) throw new Error('INVALID_TEST_REPORT')
+  return { exitCode: row.exit_code === null ? null : Number(row.exit_code), failures: failures as string[] }
+}
+
+export function listCodingTestReports(db: DatabaseSync, workspace: string, taskId: string): CodingTestReport[]
+export function listCodingTestReports(db: DatabaseSync, workspace: string, taskId: string, view: 'latest-summary'): ReportFields[]
+export function listCodingTestReports(db: DatabaseSync, workspace: string, taskId: string, view?: 'latest-summary') {
   if (!db.prepare('SELECT 1 FROM tasks WHERE id = ? AND workspace = ?').get(taskId, workspace)) throw new Error('TASK_NOT_FOUND')
-  return db.prepare('SELECT tr.* FROM coding_test_runs tr JOIN coding_change_sets cs ON cs.id = tr.change_set_id WHERE cs.task_id = ? ORDER BY tr.created_at DESC, tr.rowid DESC').all(taskId).map(row => {
+  const query = ' FROM coding_test_runs tr JOIN coding_change_sets cs ON cs.id = tr.change_set_id WHERE cs.task_id = ? ORDER BY tr.created_at DESC, tr.rowid DESC'
+  if (view === 'latest-summary') {
+    return db.prepare('SELECT tr.exit_code, tr.failures_json' + query + ' LIMIT 1').all(taskId).map(reportFields)
+  }
+  return db.prepare('SELECT tr.*' + query).all(taskId).map(row => {
     const set = getCodingChangeSet(db, workspace, String(row.change_set_id))
     if (!set) throw new Error('CHANGE_SET_NOT_FOUND')
-    const failures: unknown = JSON.parse(String(row.failures_json))
-    if (!Array.isArray(failures) || failures.some(item => typeof item !== 'string')) throw new Error('INVALID_TEST_REPORT')
-    return { id: String(row.id), taskId, changeSetId: set.id, exitCode: row.exit_code === null ? null : Number(row.exit_code), stdout: String(row.stdout), stderr: String(row.stderr), failures: failures as string[], diff: set.files.map(file => previewAction(file)).join('\n') }
+    return { id: String(row.id), taskId, changeSetId: set.id, ...reportFields(row), stdout: String(row.stdout), stderr: String(row.stderr), diff: set.files.map(file => previewAction(file)).join('\n') }
   })
 }
