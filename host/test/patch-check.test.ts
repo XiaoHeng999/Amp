@@ -30,3 +30,59 @@ await test('17.14a only the declared Host check and target can opt in',()=>{
     assert.throws(()=>parseSteps([{...plan,...override}]),/INVALID_PLAN/)
   }
 })
+
+import { mkdtempSync,rmSync } from 'node:fs'
+import { join } from 'node:path'
+import { tmpdir } from 'node:os'
+import { openDatabase } from '../src/storage/database.js'
+import { createTask } from '../src/tasks/task-service.js'
+import { startRun,cancelTask } from '../src/tasks/resume-service.js'
+import { dispatcherForRun } from '../src/tools/dispatcher.js'
+import { storePatch } from '../src/tools/patch-store.js'
+import { checkDraft,currentCheck } from '../src/tools/patch-check.js'
+
+function sample(t:import('node:test').TestContext) {
+  const workspace=mkdtempSync(join(tmpdir(),'amp-check-'))
+  const db=openDatabase(workspace)
+  t.after(()=>{db.close();rmSync(workspace,{recursive:true,force:true})})
+  const {taskId}=createTask(db,workspace,'a','check')
+  const {runId}=startRun(db,workspace,taskId,'model')
+  const ctx=dispatcherForRun(db,workspace,runId).context
+  ctx.currentPermissions=()=>new Set(['workspace.read','workspace.check'])
+  const save=(text:string,prior:string|null=null)=>storePatch(ctx,trainingRate.target,Buffer.from(original),Buffer.from(text),prior,true)
+  return {ctx,save,workspace,db,taskId}
+}
+
+await test('17.14b evidence follows the exact draft and rule across restart and cancellation',t=>{
+  const {ctx,save,db,workspace,taskId}=sample(t)
+  const a=save(correct.replace('32','64'))
+  assert.equal(checkDraft(ctx,a).passed,false)
+  assert.throws(()=>checkDraft(ctx,a),/REPEATED_FAILED_PROPOSAL/)
+  const b=save(correct,a.candidateId)
+  assert.equal(currentCheck(ctx),null)
+  assert.throws(()=>checkDraft(ctx,a),/STALE_CANDIDATE/)
+  const result=checkDraft(ctx,b)
+  assert.equal(result.attempt,2)
+  assert.equal(result.passed,true)
+  const again=openDatabase(workspace)
+  try { assert.deepEqual(currentCheck({...ctx,db:again}),result) } finally {again.close()}
+  assert.equal(currentCheck({...ctx,workspace:'other'}),null)
+  db.prepare('UPDATE patch_checks SET check_version=0').run()
+  assert.equal(currentCheck(ctx),null)
+  cancelTask(db,workspace,taskId)
+  assert.equal(currentCheck(ctx),null)
+  assert.equal(db.prepare('SELECT count(*) n FROM actions').get()?.n,0)
+})
+
+await test('17.14b cancelled or revoked checks cannot persist evidence, third attempt denied',t=>{
+  const {ctx,save}=sample(t)
+  const a=save(correct.replace('32','64'))
+  assert.throws(()=>checkDraft(ctx,a,AbortSignal.abort()),/RUN_NOT_ACTIVE/)
+  assert.throws(()=>checkDraft({...ctx,currentPermissions:()=>new Set()},a),/TOOL_FORBIDDEN/)
+  assert.equal(currentCheck(ctx),null)
+  checkDraft(ctx,a)
+  const b=save(correct.replace('32','128'),a.candidateId)
+  checkDraft(ctx,b)
+  const c=save(correct,b.candidateId)
+  assert.throws(()=>checkDraft(ctx,c),/CHECK_ATTEMPTS_EXHAUSTED/)
+})

@@ -44,6 +44,20 @@ export function openDatabase(dataDir: string): DatabaseSync {
         INSERT INTO schema_migrations(version) VALUES(63);
       `)
     }
+    if (!db.prepare('SELECT 1 FROM schema_migrations WHERE version=64').get()) {
+      db.exec(`
+        CREATE TABLE patch_checks (
+          candidate_id TEXT PRIMARY KEY REFERENCES patch_candidates(id),
+          run_id TEXT NOT NULL REFERENCES runs(id), candidate_version INTEGER NOT NULL,
+          base_digest TEXT NOT NULL, digest TEXT NOT NULL,
+          check_id TEXT NOT NULL, check_version INTEGER NOT NULL,
+          attempt INTEGER NOT NULL CHECK(attempt BETWEEN 1 AND 2),
+          passed INTEGER NOT NULL CHECK(passed IN (0,1)), diagnostic TEXT NOT NULL,
+          UNIQUE(run_id,attempt), UNIQUE(run_id,digest)
+        );
+        INSERT INTO schema_migrations(version) VALUES(64);
+      `)
+    }
     db.exec('COMMIT')
     return db
   } catch (error) {
