@@ -1,0 +1,4041 @@
+{
+  "summary": {
+    "all": {
+      "n": 100,
+      "status": {
+        "budget_exhausted": 20,
+        "resolved": 8,
+        "regression": 4,
+        "target_failed": 6,
+        "invalid_edit": 1,
+        "MODEL_ERROR": 59,
+        "unstarted": 2
+      },
+      "verified": 83,
+      "located": 41,
+      "proposed": 19,
+      "requests": 484,
+      "tokens": 2247427,
+      "lookupCalls": 596,
+      "repeated": 1,
+      "toolErrors": 17
+    },
+    "completed": {
+      "n": 39,
+      "status": {
+        "budget_exhausted": 20,
+        "resolved": 8,
+        "regression": 4,
+        "target_failed": 6,
+        "invalid_edit": 1
+      },
+      "verified": 33,
+      "located": 36,
+      "proposed": 19,
+      "requests": 388,
+      "tokens": 2101727,
+      "lookupCalls": 538,
+      "repeated": 1,
+      "toolErrors": 16
+    },
+    "validated": {
+      "n": 33,
+      "status": {
+        "budget_exhausted": 19,
+        "resolved": 7,
+        "regression": 1,
+        "target_failed": 6
+      },
+      "verified": 33,
+      "located": 30,
+      "proposed": 14,
+      "requests": 335,
+      "tokens": 1799147,
+      "lookupCalls": 470,
+      "repeated": 1,
+      "toolErrors": 12
+    },
+    "django": {
+      "n": 19,
+      "status": {
+        "budget_exhausted": 8,
+        "regression": 3,
+        "resolved": 4,
+        "target_failed": 4
+      },
+      "verified": 14,
+      "located": 17,
+      "proposed": 11,
+      "requests": 179,
+      "tokens": 899135,
+      "lookupCalls": 245,
+      "repeated": 0,
+      "toolErrors": 7
+    },
+    "sympy": {
+      "n": 20,
+      "status": {
+        "resolved": 4,
+        "budget_exhausted": 12,
+        "regression": 1,
+        "target_failed": 2,
+        "invalid_edit": 1
+      },
+      "verified": 19,
+      "located": 19,
+      "proposed": 8,
+      "requests": 209,
+      "tokens": 1202592,
+      "lookupCalls": 293,
+      "repeated": 1,
+      "toolErrors": 9
+    }
+  },
+  "rows": [
+    {
+      "key": "django__django-14007",
+      "group": "dev",
+      "verified": true,
+      "checks": {
+        "reason": "verified",
+        "original": {
+          "exit": 1,
+          "observed": 15,
+          "failed": 1,
+          "fixed": 0,
+          "preserved": 12,
+          "missing": []
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 15,
+          "failed": 0,
+          "fixed": 1,
+          "preserved": 12,
+          "missing": []
+        },
+        "f2p": 1,
+        "p2p": 12
+      },
+      "status": "budget_exhausted",
+      "grade": {
+        "reason": "budget_exhausted"
+      },
+      "requests": 12,
+      "tokens": 54690,
+      "located": false,
+      "proposed": false,
+      "lookupCalls": 12,
+      "repeated": 0,
+      "toolErrors": 0
+    },
+    {
+      "key": "sympy__sympy-14711",
+      "group": "dev",
+      "verified": true,
+      "checks": {
+        "reason": "verified",
+        "original": {
+          "exit": 1,
+          "observed": 4,
+          "failed": 1,
+          "fixed": 0,
+          "preserved": 2,
+          "missing": []
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 4,
+          "failed": 0,
+          "fixed": 1,
+          "preserved": 2,
+          "missing": []
+        },
+        "f2p": 1,
+        "p2p": 2
+      },
+      "status": "resolved",
+      "grade": {
+        "reason": "resolved",
+        "score": {
+          "exit": 0,
+          "observed": 4,
+          "failed": 0,
+          "fixed": 1,
+          "preserved": 2,
+          "missing": []
+        },
+        "paths": [
+          "sympy/physics/vector/vector.py"
+        ]
+      },
+      "requests": 9,
+      "tokens": 43487,
+      "located": true,
+      "proposed": true,
+      "lookupCalls": 15,
+      "repeated": 0,
+      "toolErrors": 0
+    },
+    {
+      "key": "django__django-14792",
+      "group": "dev",
+      "verified": false,
+      "checks": {
+        "reason": "environment",
+        "original": {
+          "exit": 1,
+          "observed": 24,
+          "failed": 0,
+          "fixed": 0,
+          "preserved": 23,
+          "missing": []
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 25,
+          "failed": 0,
+          "fixed": 2,
+          "preserved": 23,
+          "missing": []
+        },
+        "f2p": 2,
+        "p2p": 23
+      },
+      "status": "budget_exhausted",
+      "grade": {
+        "reason": "budget_exhausted"
+      },
+      "requests": 12,
+      "tokens": 122914,
+      "located": true,
+      "proposed": false,
+      "lookupCalls": 21,
+      "repeated": 0,
+      "toolErrors": 0
+    },
+    {
+      "key": "sympy__sympy-21596",
+      "group": "dev",
+      "verified": true,
+      "checks": {
+        "reason": "verified",
+        "original": {
+          "exit": 1,
+          "observed": 49,
+          "failed": 1,
+          "fixed": 0,
+          "preserved": 46,
+          "missing": []
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 49,
+          "failed": 0,
+          "fixed": 1,
+          "preserved": 46,
+          "missing": []
+        },
+        "f2p": 1,
+        "p2p": 46
+      },
+      "status": "budget_exhausted",
+      "grade": {
+        "reason": "budget_exhausted"
+      },
+      "requests": 12,
+      "tokens": 72331,
+      "located": true,
+      "proposed": false,
+      "lookupCalls": 16,
+      "repeated": 0,
+      "toolErrors": 1
+    },
+    {
+      "key": "django__django-16667",
+      "group": "dev",
+      "verified": false,
+      "checks": {
+        "reason": "environment",
+        "original": {
+          "exit": 1,
+          "observed": 25,
+          "failed": 1,
+          "fixed": 0,
+          "preserved": 23,
+          "missing": [
+            "test_value_omitted_from_data (forms_tests.widget_tests.test_selectdatewidget.SelectDateWidgetTest)"
+          ]
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 26,
+          "failed": 0,
+          "fixed": 2,
+          "preserved": 24,
+          "missing": []
+        },
+        "f2p": 2,
+        "p2p": 24
+      },
+      "status": "regression",
+      "grade": {
+        "reason": "regression",
+        "score": {
+          "exit": 1,
+          "observed": 25,
+          "failed": 0,
+          "fixed": 1,
+          "preserved": 23,
+          "missing": [
+            "test_value_omitted_from_data (forms_tests.widget_tests.test_selectdatewidget.SelectDateWidgetTest)"
+          ]
+        },
+        "paths": [
+          "django/forms/widgets.py"
+        ]
+      },
+      "requests": 8,
+      "tokens": 22190,
+      "located": true,
+      "proposed": true,
+      "lookupCalls": 9,
+      "repeated": 0,
+      "toolErrors": 2
+    },
+    {
+      "key": "sympy__sympy-16597",
+      "group": "dev",
+      "verified": true,
+      "checks": {
+        "reason": "verified",
+        "original": {
+          "exit": 1,
+          "observed": 83,
+          "failed": 3,
+          "fixed": 0,
+          "preserved": 74,
+          "missing": []
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 83,
+          "failed": 0,
+          "fixed": 3,
+          "preserved": 74,
+          "missing": []
+        },
+        "f2p": 3,
+        "p2p": 74
+      },
+      "status": "regression",
+      "grade": {
+        "reason": "regression",
+        "score": {
+          "exit": 4,
+          "observed": 0,
+          "failed": 0,
+          "fixed": 0,
+          "preserved": 0,
+          "missing": [
+            "test_symbol_unset",
+            "test_zero",
+            "test_one"
+          ]
+        },
+        "paths": [
+          "sympy/core/assumptions.py"
+        ]
+      },
+      "requests": 11,
+      "tokens": 47185,
+      "located": true,
+      "proposed": true,
+      "lookupCalls": 12,
+      "repeated": 0,
+      "toolErrors": 0
+    },
+    {
+      "key": "django__django-15277",
+      "group": "dev",
+      "verified": false,
+      "checks": {
+        "reason": "environment",
+        "original": {
+          "exit": 1,
+          "observed": 162,
+          "failed": 0,
+          "fixed": 0,
+          "preserved": 158,
+          "missing": []
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 163,
+          "failed": 0,
+          "fixed": 2,
+          "preserved": 158,
+          "missing": []
+        },
+        "f2p": 2,
+        "p2p": 158
+      },
+      "status": "resolved",
+      "grade": {
+        "reason": "resolved",
+        "score": {
+          "exit": 0,
+          "observed": 163,
+          "failed": 0,
+          "fixed": 2,
+          "preserved": 158,
+          "missing": []
+        },
+        "paths": [
+          "django/db/models/fields/__init__.py"
+        ]
+      },
+      "requests": 10,
+      "tokens": 50366,
+      "located": true,
+      "proposed": true,
+      "lookupCalls": 14,
+      "repeated": 0,
+      "toolErrors": 0
+    },
+    {
+      "key": "sympy__sympy-22456",
+      "group": "dev",
+      "verified": true,
+      "checks": {
+        "reason": "verified",
+        "original": {
+          "exit": 1,
+          "observed": 31,
+          "failed": 1,
+          "fixed": 0,
+          "preserved": 29,
+          "missing": []
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 31,
+          "failed": 0,
+          "fixed": 1,
+          "preserved": 29,
+          "missing": []
+        },
+        "f2p": 1,
+        "p2p": 29
+      },
+      "status": "budget_exhausted",
+      "grade": {
+        "reason": "budget_exhausted"
+      },
+      "requests": 12,
+      "tokens": 70884,
+      "located": true,
+      "proposed": false,
+      "lookupCalls": 22,
+      "repeated": 1,
+      "toolErrors": 0
+    },
+    {
+      "key": "django__django-15127",
+      "group": "dev",
+      "verified": true,
+      "checks": {
+        "reason": "verified",
+        "original": {
+          "exit": 1,
+          "observed": 2,
+          "failed": 1,
+          "fixed": 0,
+          "preserved": 1,
+          "missing": []
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 2,
+          "failed": 0,
+          "fixed": 1,
+          "preserved": 1,
+          "missing": []
+        },
+        "f2p": 1,
+        "p2p": 1
+      },
+      "status": "target_failed",
+      "grade": {
+        "reason": "target_failed",
+        "score": {
+          "exit": 1,
+          "observed": 2,
+          "failed": 1,
+          "fixed": 0,
+          "preserved": 1,
+          "missing": []
+        },
+        "paths": [
+          "django/contrib/messages/storage/base.py"
+        ]
+      },
+      "requests": 9,
+      "tokens": 32127,
+      "located": false,
+      "proposed": true,
+      "lookupCalls": 12,
+      "repeated": 0,
+      "toolErrors": 0
+    },
+    {
+      "key": "sympy__sympy-14976",
+      "group": "dev",
+      "verified": true,
+      "checks": {
+        "reason": "verified",
+        "original": {
+          "exit": 1,
+          "observed": 18,
+          "failed": 1,
+          "fixed": 0,
+          "preserved": 13,
+          "missing": []
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 18,
+          "failed": 0,
+          "fixed": 1,
+          "preserved": 13,
+          "missing": []
+        },
+        "f2p": 1,
+        "p2p": 13
+      },
+      "status": "budget_exhausted",
+      "grade": {
+        "reason": "budget_exhausted"
+      },
+      "requests": 12,
+      "tokens": 64927,
+      "located": true,
+      "proposed": false,
+      "lookupCalls": 15,
+      "repeated": 0,
+      "toolErrors": 0
+    },
+    {
+      "key": "django__django-16569",
+      "group": "dev",
+      "verified": false,
+      "checks": {
+        "reason": "environment",
+        "original": {
+          "exit": 1,
+          "observed": 156,
+          "failed": 2,
+          "fixed": 0,
+          "preserved": 110,
+          "missing": [
+            "test_absolute_max (forms_tests.tests.test_formsets.FormsFormsetTestCase)"
+          ]
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 156,
+          "failed": 0,
+          "fixed": 2,
+          "preserved": 110,
+          "missing": [
+            "test_absolute_max (forms_tests.tests.test_formsets.FormsFormsetTestCase)"
+          ]
+        },
+        "f2p": 2,
+        "p2p": 111
+      },
+      "status": "regression",
+      "grade": {
+        "reason": "regression",
+        "score": {
+          "exit": 0,
+          "observed": 156,
+          "failed": 0,
+          "fixed": 2,
+          "preserved": 110,
+          "missing": [
+            "test_absolute_max (forms_tests.tests.test_formsets.FormsFormsetTestCase)"
+          ]
+        },
+        "paths": [
+          "django/forms/formsets.py"
+        ]
+      },
+      "requests": 4,
+      "tokens": 8312,
+      "located": true,
+      "proposed": true,
+      "lookupCalls": 3,
+      "repeated": 0,
+      "toolErrors": 0
+    },
+    {
+      "key": "sympy__sympy-21930",
+      "group": "dev",
+      "verified": true,
+      "checks": {
+        "reason": "verified",
+        "original": {
+          "exit": 1,
+          "observed": 53,
+          "failed": 6,
+          "fixed": 0,
+          "preserved": 45,
+          "missing": []
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 53,
+          "failed": 0,
+          "fixed": 6,
+          "preserved": 45,
+          "missing": []
+        },
+        "f2p": 6,
+        "p2p": 45
+      },
+      "status": "budget_exhausted",
+      "grade": {
+        "reason": "budget_exhausted"
+      },
+      "requests": 12,
+      "tokens": 55752,
+      "located": true,
+      "proposed": false,
+      "lookupCalls": 17,
+      "repeated": 0,
+      "toolErrors": 0
+    },
+    {
+      "key": "django__django-14140",
+      "group": "dev",
+      "verified": true,
+      "checks": {
+        "reason": "verified",
+        "original": {
+          "exit": 1,
+          "observed": 207,
+          "failed": 4,
+          "fixed": 0,
+          "preserved": 199,
+          "missing": []
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 207,
+          "failed": 0,
+          "fixed": 4,
+          "preserved": 199,
+          "missing": []
+        },
+        "f2p": 4,
+        "p2p": 199
+      },
+      "status": "target_failed",
+      "grade": {
+        "reason": "target_failed",
+        "score": {
+          "exit": 1,
+          "observed": 207,
+          "failed": 2,
+          "fixed": 2,
+          "preserved": 199,
+          "missing": []
+        },
+        "paths": [
+          "django/db/models/query_utils.py"
+        ]
+      },
+      "requests": 8,
+      "tokens": 24815,
+      "located": true,
+      "proposed": true,
+      "lookupCalls": 9,
+      "repeated": 0,
+      "toolErrors": 0
+    },
+    {
+      "key": "sympy__sympy-19495",
+      "group": "dev",
+      "verified": true,
+      "checks": {
+        "reason": "verified",
+        "original": {
+          "exit": 1,
+          "observed": 10,
+          "failed": 1,
+          "fixed": 0,
+          "preserved": 8,
+          "missing": []
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 10,
+          "failed": 0,
+          "fixed": 1,
+          "preserved": 8,
+          "missing": []
+        },
+        "f2p": 1,
+        "p2p": 8
+      },
+      "status": "target_failed",
+      "grade": {
+        "reason": "target_failed",
+        "score": {
+          "exit": 1,
+          "observed": 10,
+          "failed": 1,
+          "fixed": 0,
+          "preserved": 8,
+          "missing": []
+        },
+        "paths": [
+          "sympy/sets/conditionset.py"
+        ]
+      },
+      "requests": 12,
+      "tokens": 95626,
+      "located": true,
+      "proposed": true,
+      "lookupCalls": 14,
+      "repeated": 0,
+      "toolErrors": 0
+    },
+    {
+      "key": "django__django-16877",
+      "group": "dev",
+      "verified": true,
+      "checks": {
+        "reason": "verified",
+        "original": {
+          "exit": 1,
+          "observed": 4,
+          "failed": 4,
+          "fixed": 0,
+          "preserved": 0,
+          "missing": []
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 4,
+          "failed": 0,
+          "fixed": 4,
+          "preserved": 0,
+          "missing": []
+        },
+        "f2p": 4,
+        "p2p": 0
+      },
+      "status": "target_failed",
+      "grade": {
+        "reason": "target_failed",
+        "score": {
+          "exit": 1,
+          "observed": 4,
+          "failed": 2,
+          "fixed": 2,
+          "preserved": 0,
+          "missing": []
+        },
+        "paths": [
+          "django/template/defaultfilters.py"
+        ]
+      },
+      "requests": 6,
+      "tokens": 14916,
+      "located": true,
+      "proposed": true,
+      "lookupCalls": 7,
+      "repeated": 0,
+      "toolErrors": 1
+    },
+    {
+      "key": "sympy__sympy-16886",
+      "group": "dev",
+      "verified": true,
+      "checks": {
+        "reason": "verified",
+        "original": {
+          "exit": 1,
+          "observed": 44,
+          "failed": 1,
+          "fixed": 0,
+          "preserved": 42,
+          "missing": []
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 44,
+          "failed": 0,
+          "fixed": 1,
+          "preserved": 42,
+          "missing": []
+        },
+        "f2p": 1,
+        "p2p": 42
+      },
+      "status": "resolved",
+      "grade": {
+        "reason": "resolved",
+        "score": {
+          "exit": 0,
+          "observed": 44,
+          "failed": 0,
+          "fixed": 1,
+          "preserved": 42,
+          "missing": []
+        },
+        "paths": [
+          "sympy/crypto/crypto.py"
+        ]
+      },
+      "requests": 4,
+      "tokens": 9560,
+      "located": true,
+      "proposed": true,
+      "lookupCalls": 5,
+      "repeated": 0,
+      "toolErrors": 0
+    },
+    {
+      "key": "django__django-15554",
+      "group": "dev",
+      "verified": true,
+      "checks": {
+        "reason": "verified",
+        "original": {
+          "exit": 1,
+          "observed": 43,
+          "failed": 1,
+          "fixed": 0,
+          "preserved": 41,
+          "missing": []
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 43,
+          "failed": 0,
+          "fixed": 1,
+          "preserved": 41,
+          "missing": []
+        },
+        "f2p": 1,
+        "p2p": 41
+      },
+      "status": "budget_exhausted",
+      "grade": {
+        "reason": "budget_exhausted"
+      },
+      "requests": 12,
+      "tokens": 85790,
+      "located": true,
+      "proposed": false,
+      "lookupCalls": 16,
+      "repeated": 0,
+      "toolErrors": 1
+    },
+    {
+      "key": "sympy__sympy-12096",
+      "group": "dev",
+      "verified": true,
+      "checks": {
+        "reason": "verified",
+        "original": {
+          "exit": 1,
+          "observed": 71,
+          "failed": 1,
+          "fixed": 0,
+          "preserved": 43,
+          "missing": []
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 71,
+          "failed": 0,
+          "fixed": 1,
+          "preserved": 43,
+          "missing": []
+        },
+        "f2p": 1,
+        "p2p": 43
+      },
+      "status": "budget_exhausted",
+      "grade": {
+        "reason": "budget_exhausted"
+      },
+      "requests": 12,
+      "tokens": 37839,
+      "located": true,
+      "proposed": false,
+      "lookupCalls": 12,
+      "repeated": 0,
+      "toolErrors": 4
+    },
+    {
+      "key": "django__django-15375",
+      "group": "dev",
+      "verified": true,
+      "checks": {
+        "reason": "verified",
+        "original": {
+          "exit": 1,
+          "observed": 96,
+          "failed": 1,
+          "fixed": 0,
+          "preserved": 95,
+          "missing": []
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 96,
+          "failed": 0,
+          "fixed": 1,
+          "preserved": 95,
+          "missing": []
+        },
+        "f2p": 1,
+        "p2p": 95
+      },
+      "status": "budget_exhausted",
+      "grade": {
+        "reason": "budget_exhausted"
+      },
+      "requests": 12,
+      "tokens": 94617,
+      "located": true,
+      "proposed": false,
+      "lookupCalls": 20,
+      "repeated": 0,
+      "toolErrors": 0
+    },
+    {
+      "key": "sympy__sympy-12419",
+      "group": "dev",
+      "verified": true,
+      "checks": {
+        "reason": "verified",
+        "original": {
+          "exit": 1,
+          "observed": 27,
+          "failed": 1,
+          "fixed": 0,
+          "preserved": 25,
+          "missing": []
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 27,
+          "failed": 0,
+          "fixed": 1,
+          "preserved": 25,
+          "missing": []
+        },
+        "f2p": 1,
+        "p2p": 25
+      },
+      "status": "budget_exhausted",
+      "grade": {
+        "reason": "budget_exhausted"
+      },
+      "requests": 12,
+      "tokens": 73628,
+      "located": true,
+      "proposed": false,
+      "lookupCalls": 19,
+      "repeated": 0,
+      "toolErrors": 2
+    },
+    {
+      "key": "django__django-16145",
+      "group": "confirm",
+      "verified": false,
+      "checks": {
+        "reason": "environment",
+        "original": {
+          "exit": 1,
+          "observed": 188,
+          "failed": 1,
+          "fixed": 0,
+          "preserved": 155,
+          "missing": [
+            "Make sure an exception is raised when the provided",
+            "The startproject management command is able to use a different project",
+            "Make sure template context variables are rendered with proper values"
+          ]
+        },
+        "reference": {
+          "exit": 1,
+          "observed": 188,
+          "failed": 0,
+          "fixed": 1,
+          "preserved": 155,
+          "missing": [
+            "Make sure an exception is raised when the provided",
+            "The startproject management command is able to use a different project",
+            "Make sure template context variables are rendered with proper values"
+          ]
+        },
+        "f2p": 1,
+        "p2p": 174
+      },
+      "status": "regression",
+      "grade": {
+        "reason": "regression",
+        "score": {
+          "exit": 1,
+          "observed": 188,
+          "failed": 0,
+          "fixed": 1,
+          "preserved": 155,
+          "missing": [
+            "Make sure an exception is raised when the provided",
+            "The startproject management command is able to use a different project",
+            "Make sure template context variables are rendered with proper values"
+          ]
+        },
+        "paths": [
+          "django/core/management/commands/runserver.py"
+        ]
+      },
+      "requests": 11,
+      "tokens": 51055,
+      "located": true,
+      "proposed": true,
+      "lookupCalls": 11,
+      "repeated": 0,
+      "toolErrors": 0
+    },
+    {
+      "key": "sympy__sympy-12489",
+      "group": "confirm",
+      "verified": true,
+      "checks": {
+        "reason": "verified",
+        "original": {
+          "exit": 1,
+          "observed": 10,
+          "failed": 1,
+          "fixed": 0,
+          "preserved": 8,
+          "missing": []
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 10,
+          "failed": 0,
+          "fixed": 1,
+          "preserved": 8,
+          "missing": []
+        },
+        "f2p": 1,
+        "p2p": 8
+      },
+      "status": "budget_exhausted",
+      "grade": {
+        "reason": "budget_exhausted"
+      },
+      "requests": 12,
+      "tokens": 95942,
+      "located": true,
+      "proposed": false,
+      "lookupCalls": 20,
+      "repeated": 0,
+      "toolErrors": 0
+    },
+    {
+      "key": "django__django-16255",
+      "group": "confirm",
+      "verified": true,
+      "checks": {
+        "reason": "verified",
+        "original": {
+          "exit": 1,
+          "observed": 40,
+          "failed": 1,
+          "fixed": 0,
+          "preserved": 36,
+          "missing": []
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 40,
+          "failed": 0,
+          "fixed": 1,
+          "preserved": 36,
+          "missing": []
+        },
+        "f2p": 1,
+        "p2p": 36
+      },
+      "status": "resolved",
+      "grade": {
+        "reason": "resolved",
+        "score": {
+          "exit": 0,
+          "observed": 40,
+          "failed": 0,
+          "fixed": 1,
+          "preserved": 36,
+          "missing": []
+        },
+        "paths": [
+          "django/contrib/sitemaps/__init__.py"
+        ]
+      },
+      "requests": 5,
+      "tokens": 12609,
+      "located": true,
+      "proposed": true,
+      "lookupCalls": 5,
+      "repeated": 0,
+      "toolErrors": 0
+    },
+    {
+      "key": "sympy__sympy-22714",
+      "group": "confirm",
+      "verified": true,
+      "checks": {
+        "reason": "verified",
+        "original": {
+          "exit": 1,
+          "observed": 13,
+          "failed": 1,
+          "fixed": 0,
+          "preserved": 11,
+          "missing": []
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 13,
+          "failed": 0,
+          "fixed": 1,
+          "preserved": 11,
+          "missing": []
+        },
+        "f2p": 1,
+        "p2p": 11
+      },
+      "status": "budget_exhausted",
+      "grade": {
+        "reason": "budget_exhausted"
+      },
+      "requests": 12,
+      "tokens": 68087,
+      "located": true,
+      "proposed": false,
+      "lookupCalls": 19,
+      "repeated": 0,
+      "toolErrors": 0
+    },
+    {
+      "key": "django__django-15732",
+      "group": "confirm",
+      "verified": true,
+      "checks": {
+        "reason": "verified",
+        "original": {
+          "exit": 1,
+          "observed": 132,
+          "failed": 1,
+          "fixed": 0,
+          "preserved": 125,
+          "missing": []
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 132,
+          "failed": 0,
+          "fixed": 1,
+          "preserved": 125,
+          "missing": []
+        },
+        "f2p": 1,
+        "p2p": 125
+      },
+      "status": "budget_exhausted",
+      "grade": {
+        "reason": "budget_exhausted"
+      },
+      "requests": 12,
+      "tokens": 66422,
+      "located": true,
+      "proposed": false,
+      "lookupCalls": 21,
+      "repeated": 0,
+      "toolErrors": 0
+    },
+    {
+      "key": "sympy__sympy-20154",
+      "group": "confirm",
+      "verified": true,
+      "checks": {
+        "reason": "verified",
+        "original": {
+          "exit": 1,
+          "observed": 43,
+          "failed": 2,
+          "fixed": 0,
+          "preserved": 40,
+          "missing": []
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 43,
+          "failed": 0,
+          "fixed": 2,
+          "preserved": 40,
+          "missing": []
+        },
+        "f2p": 2,
+        "p2p": 40
+      },
+      "status": "budget_exhausted",
+      "grade": {
+        "reason": "budget_exhausted"
+      },
+      "requests": 12,
+      "tokens": 75916,
+      "located": true,
+      "proposed": false,
+      "lookupCalls": 17,
+      "repeated": 0,
+      "toolErrors": 0
+    },
+    {
+      "key": "django__django-13925",
+      "group": "confirm",
+      "verified": true,
+      "checks": {
+        "reason": "verified",
+        "original": {
+          "exit": 1,
+          "observed": 26,
+          "failed": 2,
+          "fixed": 0,
+          "preserved": 24,
+          "missing": []
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 26,
+          "failed": 0,
+          "fixed": 2,
+          "preserved": 24,
+          "missing": []
+        },
+        "f2p": 2,
+        "p2p": 24
+      },
+      "status": "budget_exhausted",
+      "grade": {
+        "reason": "budget_exhausted"
+      },
+      "requests": 12,
+      "tokens": 51063,
+      "located": true,
+      "proposed": false,
+      "lookupCalls": 16,
+      "repeated": 0,
+      "toolErrors": 0
+    },
+    {
+      "key": "sympy__sympy-17318",
+      "group": "confirm",
+      "verified": false,
+      "checks": {
+        "reason": "environment",
+        "original": {
+          "exit": 1,
+          "observed": 13,
+          "failed": 1,
+          "fixed": 0,
+          "preserved": 10,
+          "missing": []
+        },
+        "reference": {
+          "exit": -15,
+          "observed": 5,
+          "failed": 0,
+          "fixed": 0,
+          "preserved": 5,
+          "missing": [
+            "test_sqrtdenest4",
+            "test_sqrt_symbolic_denest",
+            "test_issue_5857"
+          ]
+        },
+        "f2p": 1,
+        "p2p": 10
+      },
+      "status": "invalid_edit",
+      "grade": {
+        "reason": "invalid_edit",
+        "detail": "invalid_edit"
+      },
+      "requests": 8,
+      "tokens": 47743,
+      "located": true,
+      "proposed": true,
+      "lookupCalls": 10,
+      "repeated": 0,
+      "toolErrors": 2
+    },
+    {
+      "key": "django__django-15368",
+      "group": "confirm",
+      "verified": true,
+      "checks": {
+        "reason": "verified",
+        "original": {
+          "exit": 1,
+          "observed": 30,
+          "failed": 1,
+          "fixed": 0,
+          "preserved": 29,
+          "missing": []
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 30,
+          "failed": 0,
+          "fixed": 1,
+          "preserved": 29,
+          "missing": []
+        },
+        "f2p": 1,
+        "p2p": 29
+      },
+      "status": "resolved",
+      "grade": {
+        "reason": "resolved",
+        "score": {
+          "exit": 0,
+          "observed": 30,
+          "failed": 0,
+          "fixed": 1,
+          "preserved": 29,
+          "missing": []
+        },
+        "paths": [
+          "django/db/models/query.py"
+        ]
+      },
+      "requests": 5,
+      "tokens": 13415,
+      "located": true,
+      "proposed": true,
+      "lookupCalls": 5,
+      "repeated": 0,
+      "toolErrors": 0
+    },
+    {
+      "key": "sympy__sympy-19346",
+      "group": "confirm",
+      "verified": true,
+      "checks": {
+        "reason": "verified",
+        "original": {
+          "exit": 1,
+          "observed": 44,
+          "failed": 1,
+          "fixed": 0,
+          "preserved": 40,
+          "missing": []
+        },
+        "reference": {
+          "exit": 1,
+          "observed": 44,
+          "failed": 0,
+          "fixed": 1,
+          "preserved": 40,
+          "missing": []
+        },
+        "f2p": 1,
+        "p2p": 40
+      },
+      "status": "budget_exhausted",
+      "grade": {
+        "reason": "budget_exhausted"
+      },
+      "requests": 12,
+      "tokens": 81604,
+      "located": true,
+      "proposed": false,
+      "lookupCalls": 20,
+      "repeated": 0,
+      "toolErrors": 0
+    },
+    {
+      "key": "django__django-16938",
+      "group": "confirm",
+      "verified": true,
+      "checks": {
+        "reason": "verified",
+        "original": {
+          "exit": 1,
+          "observed": 135,
+          "failed": 23,
+          "fixed": 0,
+          "preserved": 65,
+          "missing": []
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 135,
+          "failed": 0,
+          "fixed": 23,
+          "preserved": 65,
+          "missing": []
+        },
+        "f2p": 23,
+        "p2p": 65
+      },
+      "status": "budget_exhausted",
+      "grade": {
+        "reason": "budget_exhausted"
+      },
+      "requests": 12,
+      "tokens": 64269,
+      "located": true,
+      "proposed": false,
+      "lookupCalls": 20,
+      "repeated": 0,
+      "toolErrors": 0
+    },
+    {
+      "key": "sympy__sympy-18211",
+      "group": "confirm",
+      "verified": true,
+      "checks": {
+        "reason": "verified",
+        "original": {
+          "exit": 1,
+          "observed": 58,
+          "failed": 1,
+          "fixed": 0,
+          "preserved": 54,
+          "missing": []
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 58,
+          "failed": 0,
+          "fixed": 1,
+          "preserved": 54,
+          "missing": []
+        },
+        "f2p": 1,
+        "p2p": 54
+      },
+      "status": "budget_exhausted",
+      "grade": {
+        "reason": "budget_exhausted"
+      },
+      "requests": 12,
+      "tokens": 83790,
+      "located": false,
+      "proposed": false,
+      "lookupCalls": 16,
+      "repeated": 0,
+      "toolErrors": 0
+    },
+    {
+      "key": "django__django-15930",
+      "group": "confirm",
+      "verified": true,
+      "checks": {
+        "reason": "verified",
+        "original": {
+          "exit": 1,
+          "observed": 89,
+          "failed": 1,
+          "fixed": 0,
+          "preserved": 88,
+          "missing": []
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 89,
+          "failed": 0,
+          "fixed": 1,
+          "preserved": 88,
+          "missing": []
+        },
+        "f2p": 1,
+        "p2p": 88
+      },
+      "status": "budget_exhausted",
+      "grade": {
+        "reason": "budget_exhausted"
+      },
+      "requests": 12,
+      "tokens": 46991,
+      "located": true,
+      "proposed": false,
+      "lookupCalls": 18,
+      "repeated": 0,
+      "toolErrors": 0
+    },
+    {
+      "key": "sympy__sympy-13372",
+      "group": "confirm",
+      "verified": true,
+      "checks": {
+        "reason": "verified",
+        "original": {
+          "exit": 1,
+          "observed": 48,
+          "failed": 1,
+          "fixed": 0,
+          "preserved": 44,
+          "missing": []
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 48,
+          "failed": 0,
+          "fixed": 1,
+          "preserved": 44,
+          "missing": []
+        },
+        "f2p": 1,
+        "p2p": 44
+      },
+      "status": "resolved",
+      "grade": {
+        "reason": "resolved",
+        "score": {
+          "exit": 0,
+          "observed": 48,
+          "failed": 0,
+          "fixed": 1,
+          "preserved": 44,
+          "missing": []
+        },
+        "paths": [
+          "sympy/core/evalf.py"
+        ]
+      },
+      "requests": 7,
+      "tokens": 32097,
+      "located": true,
+      "proposed": true,
+      "lookupCalls": 10,
+      "repeated": 0,
+      "toolErrors": 0
+    },
+    {
+      "key": "django__django-16662",
+      "group": "confirm",
+      "verified": true,
+      "checks": {
+        "reason": "verified",
+        "original": {
+          "exit": 1,
+          "observed": 52,
+          "failed": 1,
+          "fixed": 0,
+          "preserved": 51,
+          "missing": []
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 52,
+          "failed": 0,
+          "fixed": 1,
+          "preserved": 51,
+          "missing": []
+        },
+        "f2p": 1,
+        "p2p": 51
+      },
+      "status": "resolved",
+      "grade": {
+        "reason": "resolved",
+        "score": {
+          "exit": 0,
+          "observed": 52,
+          "failed": 0,
+          "fixed": 1,
+          "preserved": 51,
+          "missing": []
+        },
+        "paths": [
+          "django/db/migrations/writer.py"
+        ]
+      },
+      "requests": 8,
+      "tokens": 36851,
+      "located": true,
+      "proposed": true,
+      "lookupCalls": 10,
+      "repeated": 0,
+      "toolErrors": 0
+    },
+    {
+      "key": "sympy__sympy-13615",
+      "group": "confirm",
+      "verified": true,
+      "checks": {
+        "reason": "verified",
+        "original": {
+          "exit": 1,
+          "observed": 74,
+          "failed": 1,
+          "fixed": 0,
+          "preserved": 70,
+          "missing": []
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 74,
+          "failed": 0,
+          "fixed": 1,
+          "preserved": 70,
+          "missing": []
+        },
+        "f2p": 1,
+        "p2p": 70
+      },
+      "status": "budget_exhausted",
+      "grade": {
+        "reason": "budget_exhausted"
+      },
+      "requests": 12,
+      "tokens": 84179,
+      "located": true,
+      "proposed": false,
+      "lookupCalls": 20,
+      "repeated": 0,
+      "toolErrors": 0
+    },
+    {
+      "key": "django__django-16315",
+      "group": "confirm",
+      "verified": true,
+      "checks": {
+        "reason": "verified",
+        "original": {
+          "exit": 1,
+          "observed": 51,
+          "failed": 1,
+          "fixed": 0,
+          "preserved": 42,
+          "missing": []
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 51,
+          "failed": 0,
+          "fixed": 1,
+          "preserved": 42,
+          "missing": []
+        },
+        "f2p": 1,
+        "p2p": 42
+      },
+      "status": "target_failed",
+      "grade": {
+        "reason": "target_failed",
+        "score": {
+          "exit": 1,
+          "observed": 51,
+          "failed": 1,
+          "fixed": 0,
+          "preserved": 42,
+          "missing": []
+        },
+        "paths": [
+          "django/db/backends/postgresql/operations.py"
+        ]
+      },
+      "requests": 9,
+      "tokens": 45723,
+      "located": true,
+      "proposed": true,
+      "lookupCalls": 16,
+      "repeated": 0,
+      "toolErrors": 3
+    },
+    {
+      "key": "sympy__sympy-15599",
+      "group": "confirm",
+      "verified": true,
+      "checks": {
+        "reason": "verified",
+        "original": {
+          "exit": 1,
+          "observed": 85,
+          "failed": 1,
+          "fixed": 0,
+          "preserved": 80,
+          "missing": []
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 85,
+          "failed": 0,
+          "fixed": 1,
+          "preserved": 80,
+          "missing": []
+        },
+        "f2p": 1,
+        "p2p": 80
+      },
+      "status": "target_failed",
+      "grade": {
+        "reason": "target_failed",
+        "score": {
+          "exit": 1,
+          "observed": 85,
+          "failed": 1,
+          "fixed": 0,
+          "preserved": 80,
+          "missing": []
+        },
+        "paths": [
+          "sympy/core/mod.py"
+        ]
+      },
+      "requests": 3,
+      "tokens": 7913,
+      "located": true,
+      "proposed": true,
+      "lookupCalls": 3,
+      "repeated": 0,
+      "toolErrors": 0
+    },
+    {
+      "key": "django__django-15252",
+      "group": "confirm",
+      "verified": true,
+      "checks": {
+        "reason": "verified",
+        "original": {
+          "exit": 1,
+          "observed": 36,
+          "failed": 2,
+          "fixed": 0,
+          "preserved": 34,
+          "missing": []
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 36,
+          "failed": 0,
+          "fixed": 2,
+          "preserved": 34,
+          "missing": []
+        },
+        "f2p": 2,
+        "p2p": 34
+      },
+      "status": "MODEL_ERROR",
+      "grade": {
+        "reason": "MODEL_ERROR"
+      },
+      "requests": 12,
+      "tokens": 59310,
+      "located": true,
+      "proposed": false,
+      "lookupCalls": 15,
+      "repeated": 0,
+      "toolErrors": 1
+    },
+    {
+      "key": "sympy__sympy-15809",
+      "group": "confirm",
+      "verified": true,
+      "checks": {
+        "reason": "verified",
+        "original": {
+          "exit": 1,
+          "observed": 14,
+          "failed": 2,
+          "fixed": 0,
+          "preserved": 10,
+          "missing": []
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 14,
+          "failed": 0,
+          "fixed": 2,
+          "preserved": 10,
+          "missing": []
+        },
+        "f2p": 2,
+        "p2p": 10
+      },
+      "status": "resolved",
+      "grade": {
+        "reason": "resolved",
+        "score": {
+          "exit": 0,
+          "observed": 14,
+          "failed": 0,
+          "fixed": 2,
+          "preserved": 10,
+          "missing": []
+        },
+        "paths": [
+          "sympy/functions/elementary/miscellaneous.py"
+        ]
+      },
+      "requests": 11,
+      "tokens": 54102,
+      "located": true,
+      "proposed": true,
+      "lookupCalls": 11,
+      "repeated": 0,
+      "toolErrors": 0
+    },
+    {
+      "key": "django__django-16032",
+      "group": "reserve",
+      "verified": true,
+      "checks": {
+        "reason": "verified",
+        "original": {
+          "exit": 1,
+          "observed": 82,
+          "failed": 2,
+          "fixed": 0,
+          "preserved": 77,
+          "missing": []
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 82,
+          "failed": 0,
+          "fixed": 2,
+          "preserved": 77,
+          "missing": []
+        },
+        "f2p": 2,
+        "p2p": 77
+      },
+      "status": "MODEL_ERROR",
+      "grade": {
+        "reason": "MODEL_ERROR"
+      },
+      "requests": 5,
+      "tokens": 10187,
+      "located": true,
+      "proposed": false,
+      "lookupCalls": 8,
+      "repeated": 0,
+      "toolErrors": 0
+    },
+    {
+      "key": "sympy__sympy-13798",
+      "group": "reserve",
+      "verified": true,
+      "checks": {
+        "reason": "verified",
+        "original": {
+          "exit": 1,
+          "observed": 116,
+          "failed": 1,
+          "fixed": 0,
+          "preserved": 102,
+          "missing": []
+        },
+        "reference": {
+          "exit": 1,
+          "observed": 116,
+          "failed": 0,
+          "fixed": 1,
+          "preserved": 102,
+          "missing": []
+        },
+        "f2p": 1,
+        "p2p": 102
+      },
+      "status": "MODEL_ERROR",
+      "grade": {
+        "reason": "MODEL_ERROR"
+      },
+      "requests": 10,
+      "tokens": 46926,
+      "located": true,
+      "proposed": false,
+      "lookupCalls": 14,
+      "repeated": 0,
+      "toolErrors": 0
+    },
+    {
+      "key": "django__django-15128",
+      "group": "reserve",
+      "verified": true,
+      "checks": {
+        "reason": "verified",
+        "original": {
+          "exit": 1,
+          "observed": 295,
+          "failed": 1,
+          "fixed": 0,
+          "preserved": 282,
+          "missing": []
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 295,
+          "failed": 0,
+          "fixed": 1,
+          "preserved": 282,
+          "missing": []
+        },
+        "f2p": 1,
+        "p2p": 282
+      },
+      "status": "MODEL_ERROR",
+      "grade": {
+        "reason": "MODEL_ERROR"
+      },
+      "requests": 1,
+      "tokens": 0,
+      "located": false,
+      "proposed": false,
+      "lookupCalls": 0,
+      "repeated": 0,
+      "toolErrors": 0
+    },
+    {
+      "key": "sympy__sympy-13091",
+      "group": "reserve",
+      "verified": true,
+      "checks": {
+        "reason": "verified",
+        "original": {
+          "exit": 1,
+          "observed": 98,
+          "failed": 2,
+          "fixed": 0,
+          "preserved": 89,
+          "missing": []
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 98,
+          "failed": 0,
+          "fixed": 2,
+          "preserved": 89,
+          "missing": []
+        },
+        "f2p": 2,
+        "p2p": 89
+      },
+      "status": "MODEL_ERROR",
+      "grade": {
+        "reason": "MODEL_ERROR"
+      },
+      "requests": 1,
+      "tokens": 0,
+      "located": false,
+      "proposed": false,
+      "lookupCalls": 0,
+      "repeated": 0,
+      "toolErrors": 0
+    },
+    {
+      "key": "django__django-14155",
+      "group": "reserve",
+      "verified": false,
+      "checks": {
+        "reason": "environment",
+        "original": {
+          "exit": 1,
+          "observed": 94,
+          "failed": 1,
+          "fixed": 0,
+          "preserved": 89,
+          "missing": []
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 95,
+          "failed": 0,
+          "fixed": 3,
+          "preserved": 89,
+          "missing": []
+        },
+        "f2p": 3,
+        "p2p": 89
+      },
+      "status": "MODEL_ERROR",
+      "grade": {
+        "reason": "MODEL_ERROR"
+      },
+      "requests": 2,
+      "tokens": 1459,
+      "located": false,
+      "proposed": false,
+      "lookupCalls": 2,
+      "repeated": 0,
+      "toolErrors": 0
+    },
+    {
+      "key": "sympy__sympy-15345",
+      "group": "reserve",
+      "verified": true,
+      "checks": {
+        "reason": "verified",
+        "original": {
+          "exit": 1,
+          "observed": 10,
+          "failed": 1,
+          "fixed": 0,
+          "preserved": 8,
+          "missing": []
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 10,
+          "failed": 0,
+          "fixed": 1,
+          "preserved": 8,
+          "missing": []
+        },
+        "f2p": 1,
+        "p2p": 8
+      },
+      "status": "MODEL_ERROR",
+      "grade": {
+        "reason": "MODEL_ERROR"
+      },
+      "requests": 7,
+      "tokens": 15687,
+      "located": true,
+      "proposed": false,
+      "lookupCalls": 9,
+      "repeated": 0,
+      "toolErrors": 0
+    },
+    {
+      "key": "django__django-14999",
+      "group": "reserve",
+      "verified": true,
+      "checks": {
+        "reason": "verified",
+        "original": {
+          "exit": 1,
+          "observed": 120,
+          "failed": 1,
+          "fixed": 0,
+          "preserved": 113,
+          "missing": []
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 120,
+          "failed": 0,
+          "fixed": 1,
+          "preserved": 113,
+          "missing": []
+        },
+        "f2p": 1,
+        "p2p": 113
+      },
+      "status": "MODEL_ERROR",
+      "grade": {
+        "reason": "MODEL_ERROR"
+      },
+      "requests": 5,
+      "tokens": 9213,
+      "located": true,
+      "proposed": false,
+      "lookupCalls": 6,
+      "repeated": 0,
+      "toolErrors": 0
+    },
+    {
+      "key": "sympy__sympy-13480",
+      "group": "reserve",
+      "verified": true,
+      "checks": {
+        "reason": "verified",
+        "original": {
+          "exit": 1,
+          "observed": 45,
+          "failed": 1,
+          "fixed": 0,
+          "preserved": 43,
+          "missing": []
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 45,
+          "failed": 0,
+          "fixed": 1,
+          "preserved": 43,
+          "missing": []
+        },
+        "f2p": 1,
+        "p2p": 43
+      },
+      "status": "MODEL_ERROR",
+      "grade": {
+        "reason": "MODEL_ERROR"
+      },
+      "requests": 1,
+      "tokens": 0,
+      "located": false,
+      "proposed": false,
+      "lookupCalls": 0,
+      "repeated": 0,
+      "toolErrors": 0
+    },
+    {
+      "key": "django__django-17087",
+      "group": "reserve",
+      "verified": true,
+      "checks": {
+        "reason": "verified",
+        "original": {
+          "exit": 1,
+          "observed": 54,
+          "failed": 1,
+          "fixed": 0,
+          "preserved": 53,
+          "missing": []
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 54,
+          "failed": 0,
+          "fixed": 1,
+          "preserved": 53,
+          "missing": []
+        },
+        "f2p": 1,
+        "p2p": 53
+      },
+      "status": "MODEL_ERROR",
+      "grade": {
+        "reason": "MODEL_ERROR"
+      },
+      "requests": 2,
+      "tokens": 1459,
+      "located": false,
+      "proposed": false,
+      "lookupCalls": 2,
+      "repeated": 0,
+      "toolErrors": 0
+    },
+    {
+      "key": "sympy__sympy-14248",
+      "group": "reserve",
+      "verified": true,
+      "checks": {
+        "reason": "verified",
+        "original": {
+          "exit": 1,
+          "observed": 519,
+          "failed": 2,
+          "fixed": 1,
+          "preserved": 433,
+          "missing": []
+        },
+        "reference": {
+          "exit": 1,
+          "observed": 519,
+          "failed": 0,
+          "fixed": 2,
+          "preserved": 433,
+          "missing": []
+        },
+        "f2p": 2,
+        "p2p": 433
+      },
+      "status": "MODEL_ERROR",
+      "grade": {
+        "reason": "MODEL_ERROR"
+      },
+      "requests": 2,
+      "tokens": 1459,
+      "located": false,
+      "proposed": false,
+      "lookupCalls": 2,
+      "repeated": 0,
+      "toolErrors": 0
+    },
+    {
+      "key": "django__django-15161",
+      "group": "reserve",
+      "verified": true,
+      "checks": {
+        "reason": "verified",
+        "original": {
+          "exit": 1,
+          "observed": 214,
+          "failed": 3,
+          "fixed": 0,
+          "preserved": 208,
+          "missing": []
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 214,
+          "failed": 0,
+          "fixed": 3,
+          "preserved": 208,
+          "missing": []
+        },
+        "f2p": 3,
+        "p2p": 208
+      },
+      "status": "MODEL_ERROR",
+      "grade": {
+        "reason": "MODEL_ERROR"
+      },
+      "requests": 1,
+      "tokens": 0,
+      "located": false,
+      "proposed": false,
+      "lookupCalls": 0,
+      "repeated": 0,
+      "toolErrors": 0
+    },
+    {
+      "key": "sympy__sympy-16792",
+      "group": "reserve",
+      "verified": true,
+      "checks": {
+        "reason": "verified",
+        "original": {
+          "exit": 1,
+          "observed": 56,
+          "failed": 1,
+          "fixed": 0,
+          "preserved": 54,
+          "missing": []
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 56,
+          "failed": 0,
+          "fixed": 1,
+          "preserved": 54,
+          "missing": []
+        },
+        "f2p": 1,
+        "p2p": 54
+      },
+      "status": "MODEL_ERROR",
+      "grade": {
+        "reason": "MODEL_ERROR"
+      },
+      "requests": 1,
+      "tokens": 0,
+      "located": false,
+      "proposed": false,
+      "lookupCalls": 0,
+      "repeated": 0,
+      "toolErrors": 0
+    },
+    {
+      "key": "django__django-13933",
+      "group": "reserve",
+      "verified": true,
+      "checks": {
+        "reason": "verified",
+        "original": {
+          "exit": 1,
+          "observed": 20,
+          "failed": 1,
+          "fixed": 0,
+          "preserved": 19,
+          "missing": []
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 20,
+          "failed": 0,
+          "fixed": 1,
+          "preserved": 19,
+          "missing": []
+        },
+        "f2p": 1,
+        "p2p": 19
+      },
+      "status": "MODEL_ERROR",
+      "grade": {
+        "reason": "MODEL_ERROR"
+      },
+      "requests": 1,
+      "tokens": 0,
+      "located": false,
+      "proposed": false,
+      "lookupCalls": 0,
+      "repeated": 0,
+      "toolErrors": 0
+    },
+    {
+      "key": "sympy__sympy-24066",
+      "group": "reserve",
+      "verified": true,
+      "checks": {
+        "reason": "verified",
+        "original": {
+          "exit": 1,
+          "observed": 33,
+          "failed": 1,
+          "fixed": 0,
+          "preserved": 30,
+          "missing": []
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 33,
+          "failed": 0,
+          "fixed": 1,
+          "preserved": 30,
+          "missing": []
+        },
+        "f2p": 1,
+        "p2p": 30
+      },
+      "status": "MODEL_ERROR",
+      "grade": {
+        "reason": "MODEL_ERROR"
+      },
+      "requests": 1,
+      "tokens": 0,
+      "located": false,
+      "proposed": false,
+      "lookupCalls": 0,
+      "repeated": 0,
+      "toolErrors": 0
+    },
+    {
+      "key": "django__django-16560",
+      "group": "reserve",
+      "verified": true,
+      "checks": {
+        "reason": "verified",
+        "original": {
+          "exit": 1,
+          "observed": 128,
+          "failed": 8,
+          "fixed": 0,
+          "preserved": 66,
+          "missing": []
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 128,
+          "failed": 0,
+          "fixed": 8,
+          "preserved": 66,
+          "missing": []
+        },
+        "f2p": 8,
+        "p2p": 66
+      },
+      "status": "MODEL_ERROR",
+      "grade": {
+        "reason": "MODEL_ERROR"
+      },
+      "requests": 1,
+      "tokens": 0,
+      "located": false,
+      "proposed": false,
+      "lookupCalls": 0,
+      "repeated": 0,
+      "toolErrors": 0
+    },
+    {
+      "key": "sympy__sympy-15349",
+      "group": "reserve",
+      "verified": true,
+      "checks": {
+        "reason": "verified",
+        "original": {
+          "exit": 1,
+          "observed": 5,
+          "failed": 1,
+          "fixed": 0,
+          "preserved": 3,
+          "missing": []
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 5,
+          "failed": 0,
+          "fixed": 1,
+          "preserved": 3,
+          "missing": []
+        },
+        "f2p": 1,
+        "p2p": 3
+      },
+      "status": "MODEL_ERROR",
+      "grade": {
+        "reason": "MODEL_ERROR"
+      },
+      "requests": 1,
+      "tokens": 0,
+      "located": false,
+      "proposed": false,
+      "lookupCalls": 0,
+      "repeated": 0,
+      "toolErrors": 0
+    },
+    {
+      "key": "django__django-14752",
+      "group": "reserve",
+      "verified": true,
+      "checks": {
+        "reason": "verified",
+        "original": {
+          "exit": 1,
+          "observed": 19,
+          "failed": 1,
+          "fixed": 0,
+          "preserved": 15,
+          "missing": []
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 19,
+          "failed": 0,
+          "fixed": 1,
+          "preserved": 15,
+          "missing": []
+        },
+        "f2p": 1,
+        "p2p": 15
+      },
+      "status": "MODEL_ERROR",
+      "grade": {
+        "reason": "MODEL_ERROR"
+      },
+      "requests": 1,
+      "tokens": 0,
+      "located": false,
+      "proposed": false,
+      "lookupCalls": 0,
+      "repeated": 0,
+      "toolErrors": 0
+    },
+    {
+      "key": "sympy__sympy-20590",
+      "group": "reserve",
+      "verified": true,
+      "checks": {
+        "reason": "verified",
+        "original": {
+          "exit": 1,
+          "observed": 23,
+          "failed": 1,
+          "fixed": 0,
+          "preserved": 21,
+          "missing": []
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 23,
+          "failed": 0,
+          "fixed": 1,
+          "preserved": 21,
+          "missing": []
+        },
+        "f2p": 1,
+        "p2p": 21
+      },
+      "status": "MODEL_ERROR",
+      "grade": {
+        "reason": "MODEL_ERROR"
+      },
+      "requests": 1,
+      "tokens": 0,
+      "located": false,
+      "proposed": false,
+      "lookupCalls": 0,
+      "repeated": 0,
+      "toolErrors": 0
+    },
+    {
+      "key": "django__django-15572",
+      "group": "reserve",
+      "verified": true,
+      "checks": {
+        "reason": "verified",
+        "original": {
+          "exit": 1,
+          "observed": 11,
+          "failed": 1,
+          "fixed": 0,
+          "preserved": 10,
+          "missing": []
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 11,
+          "failed": 0,
+          "fixed": 1,
+          "preserved": 10,
+          "missing": []
+        },
+        "f2p": 1,
+        "p2p": 10
+      },
+      "status": "MODEL_ERROR",
+      "grade": {
+        "reason": "MODEL_ERROR"
+      },
+      "requests": 1,
+      "tokens": 0,
+      "located": false,
+      "proposed": false,
+      "lookupCalls": 0,
+      "repeated": 0,
+      "toolErrors": 0
+    },
+    {
+      "key": "sympy__sympy-13757",
+      "group": "reserve",
+      "verified": true,
+      "checks": {
+        "reason": "verified",
+        "original": {
+          "exit": 1,
+          "observed": 179,
+          "failed": 1,
+          "fixed": 0,
+          "preserved": 166,
+          "missing": []
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 178,
+          "failed": 0,
+          "fixed": 1,
+          "preserved": 166,
+          "missing": []
+        },
+        "f2p": 1,
+        "p2p": 166
+      },
+      "status": "MODEL_ERROR",
+      "grade": {
+        "reason": "MODEL_ERROR"
+      },
+      "requests": 1,
+      "tokens": 0,
+      "located": false,
+      "proposed": false,
+      "lookupCalls": 0,
+      "repeated": 0,
+      "toolErrors": 0
+    },
+    {
+      "key": "django__django-15503",
+      "group": "reserve",
+      "verified": false,
+      "checks": {
+        "reason": "environment",
+        "original": {
+          "exit": 1,
+          "observed": 87,
+          "failed": 0,
+          "fixed": 0,
+          "preserved": 78,
+          "missing": []
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 88,
+          "failed": 0,
+          "fixed": 2,
+          "preserved": 78,
+          "missing": []
+        },
+        "f2p": 2,
+        "p2p": 78
+      },
+      "status": "MODEL_ERROR",
+      "grade": {
+        "reason": "MODEL_ERROR"
+      },
+      "requests": 1,
+      "tokens": 0,
+      "located": false,
+      "proposed": false,
+      "lookupCalls": 0,
+      "repeated": 0,
+      "toolErrors": 0
+    },
+    {
+      "key": "sympy__sympy-11618",
+      "group": "reserve",
+      "verified": false,
+      "checks": {
+        "reason": "environment",
+        "original": {
+          "exit": 2,
+          "observed": 0,
+          "failed": 0,
+          "fixed": 0,
+          "preserved": 0,
+          "missing": [
+            "test_point3D",
+            "test_Point2D",
+            "test_issue_9214"
+          ]
+        },
+        "reference": {
+          "exit": 2,
+          "observed": 0,
+          "failed": 0,
+          "fixed": 0,
+          "preserved": 0,
+          "missing": [
+            "test_point3D",
+            "test_Point2D",
+            "test_issue_9214"
+          ]
+        },
+        "f2p": 1,
+        "p2p": 4
+      },
+      "status": "MODEL_ERROR",
+      "grade": {
+        "reason": "MODEL_ERROR"
+      },
+      "requests": 1,
+      "tokens": 0,
+      "located": false,
+      "proposed": false,
+      "lookupCalls": 0,
+      "repeated": 0,
+      "toolErrors": 0
+    },
+    {
+      "key": "django__django-14011",
+      "group": "reserve",
+      "verified": false,
+      "checks": {
+        "reason": "environment",
+        "original": {
+          "exit": 1,
+          "observed": 1,
+          "failed": 0,
+          "fixed": 0,
+          "preserved": 1,
+          "missing": [
+            "Contrast to"
+          ]
+        },
+        "reference": {
+          "exit": 1,
+          "observed": 1,
+          "failed": 0,
+          "fixed": 0,
+          "preserved": 1,
+          "missing": [
+            "Contrast to"
+          ]
+        },
+        "f2p": 17,
+        "p2p": 2
+      },
+      "status": "MODEL_ERROR",
+      "grade": {
+        "reason": "MODEL_ERROR"
+      },
+      "requests": 1,
+      "tokens": 0,
+      "located": false,
+      "proposed": false,
+      "lookupCalls": 0,
+      "repeated": 0,
+      "toolErrors": 0
+    },
+    {
+      "key": "sympy__sympy-19954",
+      "group": "reserve",
+      "verified": true,
+      "checks": {
+        "reason": "verified",
+        "original": {
+          "exit": 1,
+          "observed": 61,
+          "failed": 1,
+          "fixed": 0,
+          "preserved": 56,
+          "missing": []
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 61,
+          "failed": 0,
+          "fixed": 1,
+          "preserved": 56,
+          "missing": []
+        },
+        "f2p": 1,
+        "p2p": 56
+      },
+      "status": "MODEL_ERROR",
+      "grade": {
+        "reason": "MODEL_ERROR"
+      },
+      "requests": 1,
+      "tokens": 0,
+      "located": false,
+      "proposed": false,
+      "lookupCalls": 0,
+      "repeated": 0,
+      "toolErrors": 0
+    },
+    {
+      "key": "django__django-15629",
+      "group": "reserve",
+      "verified": true,
+      "checks": {
+        "reason": "verified",
+        "original": {
+          "exit": 1,
+          "observed": 123,
+          "failed": 2,
+          "fixed": 0,
+          "preserved": 115,
+          "missing": []
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 123,
+          "failed": 0,
+          "fixed": 2,
+          "preserved": 115,
+          "missing": []
+        },
+        "f2p": 2,
+        "p2p": 115
+      },
+      "status": "MODEL_ERROR",
+      "grade": {
+        "reason": "MODEL_ERROR"
+      },
+      "requests": 1,
+      "tokens": 0,
+      "located": false,
+      "proposed": false,
+      "lookupCalls": 0,
+      "repeated": 0,
+      "toolErrors": 0
+    },
+    {
+      "key": "sympy__sympy-19783",
+      "group": "reserve",
+      "verified": true,
+      "checks": {
+        "reason": "verified",
+        "original": {
+          "exit": 1,
+          "observed": 14,
+          "failed": 2,
+          "fixed": 0,
+          "preserved": 9,
+          "missing": []
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 14,
+          "failed": 0,
+          "fixed": 2,
+          "preserved": 9,
+          "missing": []
+        },
+        "f2p": 2,
+        "p2p": 9
+      },
+      "status": "MODEL_ERROR",
+      "grade": {
+        "reason": "MODEL_ERROR"
+      },
+      "requests": 1,
+      "tokens": 0,
+      "located": false,
+      "proposed": false,
+      "lookupCalls": 0,
+      "repeated": 0,
+      "toolErrors": 0
+    },
+    {
+      "key": "django__django-16082",
+      "group": "reserve",
+      "verified": false,
+      "checks": {
+        "reason": "environment",
+        "original": {
+          "exit": 1,
+          "observed": 174,
+          "failed": 0,
+          "fixed": 0,
+          "preserved": 170,
+          "missing": []
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 175,
+          "failed": 0,
+          "fixed": 2,
+          "preserved": 170,
+          "missing": []
+        },
+        "f2p": 2,
+        "p2p": 170
+      },
+      "status": "MODEL_ERROR",
+      "grade": {
+        "reason": "MODEL_ERROR"
+      },
+      "requests": 1,
+      "tokens": 0,
+      "located": false,
+      "proposed": false,
+      "lookupCalls": 0,
+      "repeated": 0,
+      "toolErrors": 0
+    },
+    {
+      "key": "sympy__sympy-18698",
+      "group": "reserve",
+      "verified": true,
+      "checks": {
+        "reason": "verified",
+        "original": {
+          "exit": 1,
+          "observed": 150,
+          "failed": 1,
+          "fixed": 0,
+          "preserved": 147,
+          "missing": []
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 150,
+          "failed": 0,
+          "fixed": 1,
+          "preserved": 147,
+          "missing": []
+        },
+        "f2p": 1,
+        "p2p": 147
+      },
+      "status": "MODEL_ERROR",
+      "grade": {
+        "reason": "MODEL_ERROR"
+      },
+      "requests": 1,
+      "tokens": 0,
+      "located": false,
+      "proposed": false,
+      "lookupCalls": 0,
+      "repeated": 0,
+      "toolErrors": 0
+    },
+    {
+      "key": "django__django-14315",
+      "group": "reserve",
+      "verified": false,
+      "checks": {
+        "reason": "environment",
+        "original": {
+          "exit": 1,
+          "observed": 11,
+          "failed": 2,
+          "fixed": 7,
+          "preserved": 0,
+          "missing": []
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 12,
+          "failed": 0,
+          "fixed": 11,
+          "preserved": 0,
+          "missing": []
+        },
+        "f2p": 11,
+        "p2p": 0
+      },
+      "status": "MODEL_ERROR",
+      "grade": {
+        "reason": "MODEL_ERROR"
+      },
+      "requests": 1,
+      "tokens": 0,
+      "located": false,
+      "proposed": false,
+      "lookupCalls": 0,
+      "repeated": 0,
+      "toolErrors": 0
+    },
+    {
+      "key": "sympy__sympy-15875",
+      "group": "reserve",
+      "verified": true,
+      "checks": {
+        "reason": "verified",
+        "original": {
+          "exit": 1,
+          "observed": 85,
+          "failed": 1,
+          "fixed": 0,
+          "preserved": 80,
+          "missing": []
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 85,
+          "failed": 0,
+          "fixed": 1,
+          "preserved": 80,
+          "missing": []
+        },
+        "f2p": 1,
+        "p2p": 80
+      },
+      "status": "MODEL_ERROR",
+      "grade": {
+        "reason": "MODEL_ERROR"
+      },
+      "requests": 1,
+      "tokens": 0,
+      "located": false,
+      "proposed": false,
+      "lookupCalls": 0,
+      "repeated": 0,
+      "toolErrors": 0
+    },
+    {
+      "key": "django__django-16493",
+      "group": "reserve",
+      "verified": false,
+      "checks": {
+        "reason": "environment",
+        "original": {
+          "exit": 1,
+          "observed": 148,
+          "failed": 1,
+          "fixed": 0,
+          "preserved": 90,
+          "missing": [
+            "Test the File storage API with a file-like object coming from"
+          ]
+        },
+        "reference": {
+          "exit": 1,
+          "observed": 148,
+          "failed": 0,
+          "fixed": 1,
+          "preserved": 90,
+          "missing": [
+            "Test the File storage API with a file-like object coming from"
+          ]
+        },
+        "f2p": 1,
+        "p2p": 91
+      },
+      "status": "MODEL_ERROR",
+      "grade": {
+        "reason": "MODEL_ERROR"
+      },
+      "requests": 1,
+      "tokens": 0,
+      "located": false,
+      "proposed": false,
+      "lookupCalls": 0,
+      "repeated": 0,
+      "toolErrors": 0
+    },
+    {
+      "key": "sympy__sympy-23534",
+      "group": "reserve",
+      "verified": true,
+      "checks": {
+        "reason": "verified",
+        "original": {
+          "exit": 1,
+          "observed": 13,
+          "failed": 1,
+          "fixed": 0,
+          "preserved": 11,
+          "missing": []
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 13,
+          "failed": 0,
+          "fixed": 1,
+          "preserved": 11,
+          "missing": []
+        },
+        "f2p": 1,
+        "p2p": 11
+      },
+      "status": "MODEL_ERROR",
+      "grade": {
+        "reason": "MODEL_ERROR"
+      },
+      "requests": 1,
+      "tokens": 0,
+      "located": false,
+      "proposed": false,
+      "lookupCalls": 0,
+      "repeated": 0,
+      "toolErrors": 0
+    },
+    {
+      "key": "django__django-14311",
+      "group": "reserve",
+      "verified": true,
+      "checks": {
+        "reason": "verified",
+        "original": {
+          "exit": 1,
+          "observed": 80,
+          "failed": 1,
+          "fixed": 0,
+          "preserved": 59,
+          "missing": []
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 80,
+          "failed": 0,
+          "fixed": 1,
+          "preserved": 59,
+          "missing": []
+        },
+        "f2p": 1,
+        "p2p": 59
+      },
+      "status": "MODEL_ERROR",
+      "grade": {
+        "reason": "MODEL_ERROR"
+      },
+      "requests": 1,
+      "tokens": 0,
+      "located": false,
+      "proposed": false,
+      "lookupCalls": 0,
+      "repeated": 0,
+      "toolErrors": 0
+    },
+    {
+      "key": "sympy__sympy-16450",
+      "group": "reserve",
+      "verified": true,
+      "checks": {
+        "reason": "verified",
+        "original": {
+          "exit": 1,
+          "observed": 43,
+          "failed": 1,
+          "fixed": 0,
+          "preserved": 38,
+          "missing": []
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 43,
+          "failed": 0,
+          "fixed": 1,
+          "preserved": 38,
+          "missing": []
+        },
+        "f2p": 1,
+        "p2p": 38
+      },
+      "status": "MODEL_ERROR",
+      "grade": {
+        "reason": "MODEL_ERROR"
+      },
+      "requests": 1,
+      "tokens": 0,
+      "located": false,
+      "proposed": false,
+      "lookupCalls": 0,
+      "repeated": 0,
+      "toolErrors": 0
+    },
+    {
+      "key": "django__django-15695",
+      "group": "reserve",
+      "verified": true,
+      "checks": {
+        "reason": "verified",
+        "original": {
+          "exit": 1,
+          "observed": 130,
+          "failed": 1,
+          "fixed": 0,
+          "preserved": 123,
+          "missing": []
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 130,
+          "failed": 0,
+          "fixed": 1,
+          "preserved": 123,
+          "missing": []
+        },
+        "f2p": 1,
+        "p2p": 123
+      },
+      "status": "MODEL_ERROR",
+      "grade": {
+        "reason": "MODEL_ERROR"
+      },
+      "requests": 1,
+      "tokens": 0,
+      "located": false,
+      "proposed": false,
+      "lookupCalls": 0,
+      "repeated": 0,
+      "toolErrors": 0
+    },
+    {
+      "key": "sympy__sympy-13878",
+      "group": "reserve",
+      "verified": false,
+      "checks": {
+        "reason": "environment",
+        "original": {
+          "exit": -15,
+          "observed": 9,
+          "failed": 0,
+          "fixed": 0,
+          "preserved": 2,
+          "missing": [
+            "test_benini",
+            "test_chi",
+            "test_chi_noncentral"
+          ]
+        },
+        "reference": {
+          "exit": -15,
+          "observed": 32,
+          "failed": 0,
+          "fixed": 1,
+          "preserved": 7,
+          "missing": [
+            "test_shiftedgompertz",
+            "test_trapezoidal",
+            "test_quadratic_u"
+          ]
+        },
+        "f2p": 1,
+        "p2p": 19
+      },
+      "status": "MODEL_ERROR",
+      "grade": {
+        "reason": "MODEL_ERROR"
+      },
+      "requests": 1,
+      "tokens": 0,
+      "located": false,
+      "proposed": false,
+      "lookupCalls": 0,
+      "repeated": 0,
+      "toolErrors": 0
+    },
+    {
+      "key": "django__django-14493",
+      "group": "reserve",
+      "verified": false,
+      "checks": {
+        "reason": "environment",
+        "original": {
+          "exit": 1,
+          "observed": 36,
+          "failed": 1,
+          "fixed": 0,
+          "preserved": 35,
+          "missing": [
+            "test_file_change_after_collectstatic (staticfiles_tests.test_storage.TestCollectionHashedFilesCache)"
+          ]
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 36,
+          "failed": 0,
+          "fixed": 1,
+          "preserved": 35,
+          "missing": [
+            "test_file_change_after_collectstatic (staticfiles_tests.test_storage.TestCollectionHashedFilesCache)"
+          ]
+        },
+        "f2p": 1,
+        "p2p": 36
+      },
+      "status": "MODEL_ERROR",
+      "grade": {
+        "reason": "MODEL_ERROR"
+      },
+      "requests": 1,
+      "tokens": 0,
+      "located": false,
+      "proposed": false,
+      "lookupCalls": 0,
+      "repeated": 0,
+      "toolErrors": 0
+    },
+    {
+      "key": "sympy__sympy-13551",
+      "group": "reserve",
+      "verified": true,
+      "checks": {
+        "reason": "verified",
+        "original": {
+          "exit": 1,
+          "observed": 19,
+          "failed": 1,
+          "fixed": 0,
+          "preserved": 17,
+          "missing": []
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 19,
+          "failed": 0,
+          "fixed": 1,
+          "preserved": 17,
+          "missing": []
+        },
+        "f2p": 1,
+        "p2p": 17
+      },
+      "status": "MODEL_ERROR",
+      "grade": {
+        "reason": "MODEL_ERROR"
+      },
+      "requests": 1,
+      "tokens": 0,
+      "located": false,
+      "proposed": false,
+      "lookupCalls": 0,
+      "repeated": 0,
+      "toolErrors": 0
+    },
+    {
+      "key": "django__django-16502",
+      "group": "reserve",
+      "verified": false,
+      "checks": {
+        "reason": "environment",
+        "original": {
+          "exit": 1,
+          "observed": 4,
+          "failed": 1,
+          "fixed": 0,
+          "preserved": 3,
+          "missing": [
+            "WSGIServer handles broken pipe errors."
+          ]
+        },
+        "reference": {
+          "exit": 1,
+          "observed": 4,
+          "failed": 0,
+          "fixed": 1,
+          "preserved": 3,
+          "missing": [
+            "WSGIServer handles broken pipe errors."
+          ]
+        },
+        "f2p": 1,
+        "p2p": 4
+      },
+      "status": "MODEL_ERROR",
+      "grade": {
+        "reason": "MODEL_ERROR"
+      },
+      "requests": 1,
+      "tokens": 0,
+      "located": false,
+      "proposed": false,
+      "lookupCalls": 0,
+      "repeated": 0,
+      "toolErrors": 0
+    },
+    {
+      "key": "sympy__sympy-13974",
+      "group": "reserve",
+      "verified": true,
+      "checks": {
+        "reason": "verified",
+        "original": {
+          "exit": 1,
+          "observed": 7,
+          "failed": 1,
+          "fixed": 0,
+          "preserved": 4,
+          "missing": []
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 7,
+          "failed": 0,
+          "fixed": 1,
+          "preserved": 4,
+          "missing": []
+        },
+        "f2p": 1,
+        "p2p": 4
+      },
+      "status": "MODEL_ERROR",
+      "grade": {
+        "reason": "MODEL_ERROR"
+      },
+      "requests": 1,
+      "tokens": 0,
+      "located": false,
+      "proposed": false,
+      "lookupCalls": 0,
+      "repeated": 0,
+      "toolErrors": 0
+    },
+    {
+      "key": "django__django-16595",
+      "group": "reserve",
+      "verified": true,
+      "checks": {
+        "reason": "verified",
+        "original": {
+          "exit": 1,
+          "observed": 38,
+          "failed": 1,
+          "fixed": 0,
+          "preserved": 37,
+          "missing": []
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 38,
+          "failed": 0,
+          "fixed": 1,
+          "preserved": 37,
+          "missing": []
+        },
+        "f2p": 1,
+        "p2p": 37
+      },
+      "status": "MODEL_ERROR",
+      "grade": {
+        "reason": "MODEL_ERROR"
+      },
+      "requests": 1,
+      "tokens": 0,
+      "located": false,
+      "proposed": false,
+      "lookupCalls": 0,
+      "repeated": 0,
+      "toolErrors": 0
+    },
+    {
+      "key": "sympy__sympy-20916",
+      "group": "reserve",
+      "verified": true,
+      "checks": {
+        "reason": "verified",
+        "original": {
+          "exit": 1,
+          "observed": 3,
+          "failed": 1,
+          "fixed": 0,
+          "preserved": 1,
+          "missing": []
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 3,
+          "failed": 0,
+          "fixed": 1,
+          "preserved": 1,
+          "missing": []
+        },
+        "f2p": 1,
+        "p2p": 1
+      },
+      "status": "MODEL_ERROR",
+      "grade": {
+        "reason": "MODEL_ERROR"
+      },
+      "requests": 1,
+      "tokens": 0,
+      "located": false,
+      "proposed": false,
+      "lookupCalls": 0,
+      "repeated": 0,
+      "toolErrors": 0
+    },
+    {
+      "key": "django__django-15380",
+      "group": "reserve",
+      "verified": true,
+      "checks": {
+        "reason": "verified",
+        "original": {
+          "exit": 1,
+          "observed": 141,
+          "failed": 1,
+          "fixed": 0,
+          "preserved": 133,
+          "missing": []
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 141,
+          "failed": 0,
+          "fixed": 1,
+          "preserved": 133,
+          "missing": []
+        },
+        "f2p": 1,
+        "p2p": 133
+      },
+      "status": "MODEL_ERROR",
+      "grade": {
+        "reason": "MODEL_ERROR"
+      },
+      "requests": 1,
+      "tokens": 0,
+      "located": false,
+      "proposed": false,
+      "lookupCalls": 0,
+      "repeated": 0,
+      "toolErrors": 0
+    },
+    {
+      "key": "sympy__sympy-14531",
+      "group": "reserve",
+      "verified": true,
+      "checks": {
+        "reason": "verified",
+        "original": {
+          "exit": 1,
+          "observed": 89,
+          "failed": 2,
+          "fixed": 0,
+          "preserved": 84,
+          "missing": []
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 89,
+          "failed": 0,
+          "fixed": 2,
+          "preserved": 84,
+          "missing": []
+        },
+        "f2p": 2,
+        "p2p": 84
+      },
+      "status": "MODEL_ERROR",
+      "grade": {
+        "reason": "MODEL_ERROR"
+      },
+      "requests": 1,
+      "tokens": 0,
+      "located": false,
+      "proposed": false,
+      "lookupCalls": 0,
+      "repeated": 0,
+      "toolErrors": 0
+    },
+    {
+      "key": "django__django-14122",
+      "group": "reserve",
+      "verified": true,
+      "checks": {
+        "reason": "verified",
+        "original": {
+          "exit": 1,
+          "observed": 27,
+          "failed": 1,
+          "fixed": 0,
+          "preserved": 26,
+          "missing": []
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 27,
+          "failed": 0,
+          "fixed": 1,
+          "preserved": 26,
+          "missing": []
+        },
+        "f2p": 1,
+        "p2p": 26
+      },
+      "status": "MODEL_ERROR",
+      "grade": {
+        "reason": "MODEL_ERROR"
+      },
+      "requests": 1,
+      "tokens": 0,
+      "located": false,
+      "proposed": false,
+      "lookupCalls": 0,
+      "repeated": 0,
+      "toolErrors": 0
+    },
+    {
+      "key": "sympy__sympy-22914",
+      "group": "reserve",
+      "verified": true,
+      "checks": {
+        "reason": "verified",
+        "original": {
+          "exit": 1,
+          "observed": 21,
+          "failed": 1,
+          "fixed": 0,
+          "preserved": 17,
+          "missing": []
+        },
+        "reference": {
+          "exit": 1,
+          "observed": 21,
+          "failed": 0,
+          "fixed": 1,
+          "preserved": 17,
+          "missing": []
+        },
+        "f2p": 1,
+        "p2p": 17
+      },
+      "status": "MODEL_ERROR",
+      "grade": {
+        "reason": "MODEL_ERROR"
+      },
+      "requests": 1,
+      "tokens": 0,
+      "located": false,
+      "proposed": false,
+      "lookupCalls": 0,
+      "repeated": 0,
+      "toolErrors": 0
+    },
+    {
+      "key": "django__django-14631",
+      "group": "reserve",
+      "verified": true,
+      "checks": {
+        "reason": "verified",
+        "original": {
+          "exit": 1,
+          "observed": 120,
+          "failed": 2,
+          "fixed": 0,
+          "preserved": 117,
+          "missing": []
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 120,
+          "failed": 0,
+          "fixed": 2,
+          "preserved": 117,
+          "missing": []
+        },
+        "f2p": 2,
+        "p2p": 117
+      },
+      "status": "MODEL_ERROR",
+      "grade": {
+        "reason": "MODEL_ERROR"
+      },
+      "requests": 1,
+      "tokens": 0,
+      "located": false,
+      "proposed": false,
+      "lookupCalls": 0,
+      "repeated": 0,
+      "toolErrors": 0
+    },
+    {
+      "key": "sympy__sympy-20428",
+      "group": "reserve",
+      "verified": true,
+      "checks": {
+        "reason": "verified",
+        "original": {
+          "exit": 1,
+          "observed": 156,
+          "failed": 1,
+          "fixed": 0,
+          "preserved": 154,
+          "missing": []
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 156,
+          "failed": 0,
+          "fixed": 1,
+          "preserved": 154,
+          "missing": []
+        },
+        "f2p": 1,
+        "p2p": 154
+      },
+      "status": "MODEL_ERROR",
+      "grade": {
+        "reason": "MODEL_ERROR"
+      },
+      "requests": 1,
+      "tokens": 0,
+      "located": false,
+      "proposed": false,
+      "lookupCalls": 0,
+      "repeated": 0,
+      "toolErrors": 0
+    },
+    {
+      "key": "django__django-16454",
+      "group": "reserve",
+      "verified": false,
+      "checks": {
+        "reason": "environment",
+        "original": {
+          "exit": 1,
+          "observed": 45,
+          "failed": 1,
+          "fixed": 0,
+          "preserved": 44,
+          "missing": [
+            "By default, call_command should not trigger the check framework, unless"
+          ]
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 45,
+          "failed": 0,
+          "fixed": 1,
+          "preserved": 44,
+          "missing": [
+            "By default, call_command should not trigger the check framework, unless"
+          ]
+        },
+        "f2p": 1,
+        "p2p": 45
+      },
+      "status": "MODEL_ERROR",
+      "grade": {
+        "reason": "MODEL_ERROR"
+      },
+      "requests": 1,
+      "tokens": 0,
+      "located": false,
+      "proposed": false,
+      "lookupCalls": 0,
+      "repeated": 0,
+      "toolErrors": 0
+    },
+    {
+      "key": "sympy__sympy-21847",
+      "group": "reserve",
+      "verified": true,
+      "checks": {
+        "reason": "verified",
+        "original": {
+          "exit": 1,
+          "observed": 11,
+          "failed": 1,
+          "fixed": 0,
+          "preserved": 9,
+          "missing": []
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 11,
+          "failed": 0,
+          "fixed": 1,
+          "preserved": 9,
+          "missing": []
+        },
+        "f2p": 1,
+        "p2p": 9
+      },
+      "status": "MODEL_ERROR",
+      "grade": {
+        "reason": "MODEL_ERROR"
+      },
+      "requests": 1,
+      "tokens": 0,
+      "located": false,
+      "proposed": false,
+      "lookupCalls": 0,
+      "repeated": 0,
+      "toolErrors": 0
+    },
+    {
+      "key": "django__django-17029",
+      "group": "reserve",
+      "verified": true,
+      "checks": {
+        "reason": "verified",
+        "original": {
+          "exit": 1,
+          "observed": 44,
+          "failed": 1,
+          "fixed": 0,
+          "preserved": 43,
+          "missing": []
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 44,
+          "failed": 0,
+          "fixed": 1,
+          "preserved": 43,
+          "missing": []
+        },
+        "f2p": 1,
+        "p2p": 43
+      },
+      "status": "MODEL_ERROR",
+      "grade": {
+        "reason": "MODEL_ERROR"
+      },
+      "requests": 1,
+      "tokens": 0,
+      "located": false,
+      "proposed": false,
+      "lookupCalls": 0,
+      "repeated": 0,
+      "toolErrors": 0
+    },
+    {
+      "key": "sympy__sympy-17630",
+      "group": "reserve",
+      "verified": true,
+      "checks": {
+        "reason": "verified",
+        "original": {
+          "exit": 1,
+          "observed": 23,
+          "failed": 2,
+          "fixed": 0,
+          "preserved": 19,
+          "missing": []
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 23,
+          "failed": 0,
+          "fixed": 2,
+          "preserved": 19,
+          "missing": []
+        },
+        "f2p": 2,
+        "p2p": 19
+      },
+      "status": "MODEL_ERROR",
+      "grade": {
+        "reason": "MODEL_ERROR"
+      },
+      "requests": 1,
+      "tokens": 0,
+      "located": false,
+      "proposed": false,
+      "lookupCalls": 0,
+      "repeated": 0,
+      "toolErrors": 0
+    },
+    {
+      "key": "django__django-15814",
+      "group": "reserve",
+      "verified": true,
+      "checks": {
+        "reason": "verified",
+        "original": {
+          "exit": 1,
+          "observed": 30,
+          "failed": 1,
+          "fixed": 0,
+          "preserved": 29,
+          "missing": []
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 30,
+          "failed": 0,
+          "fixed": 1,
+          "preserved": 29,
+          "missing": []
+        },
+        "f2p": 1,
+        "p2p": 29
+      },
+      "status": "MODEL_ERROR",
+      "grade": {
+        "reason": "MODEL_ERROR"
+      },
+      "requests": 1,
+      "tokens": 0,
+      "located": false,
+      "proposed": false,
+      "lookupCalls": 0,
+      "repeated": 0,
+      "toolErrors": 0
+    },
+    {
+      "key": "sympy__sympy-12481",
+      "group": "reserve",
+      "verified": true,
+      "checks": {
+        "reason": "verified",
+        "original": {
+          "exit": 1,
+          "observed": 9,
+          "failed": 1,
+          "fixed": 0,
+          "preserved": 7,
+          "missing": []
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 9,
+          "failed": 0,
+          "fixed": 1,
+          "preserved": 7,
+          "missing": []
+        },
+        "f2p": 1,
+        "p2p": 7
+      },
+      "status": "MODEL_ERROR",
+      "grade": {
+        "reason": "MODEL_ERROR"
+      },
+      "requests": 1,
+      "tokens": 0,
+      "located": false,
+      "proposed": false,
+      "lookupCalls": 0,
+      "repeated": 0,
+      "toolErrors": 0
+    },
+    {
+      "key": "django__django-15278",
+      "group": "reserve",
+      "verified": true,
+      "checks": {
+        "reason": "verified",
+        "original": {
+          "exit": 1,
+          "observed": 173,
+          "failed": 1,
+          "fixed": 0,
+          "preserved": 138,
+          "missing": []
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 173,
+          "failed": 0,
+          "fixed": 1,
+          "preserved": 138,
+          "missing": []
+        },
+        "f2p": 1,
+        "p2p": 138
+      },
+      "status": "MODEL_ERROR",
+      "grade": {
+        "reason": "MODEL_ERROR"
+      },
+      "requests": 1,
+      "tokens": 0,
+      "located": false,
+      "proposed": false,
+      "lookupCalls": 0,
+      "repeated": 0,
+      "toolErrors": 0
+    },
+    {
+      "key": "sympy__sympy-23950",
+      "group": "reserve",
+      "verified": true,
+      "checks": {
+        "reason": "verified",
+        "original": {
+          "exit": 1,
+          "observed": 6,
+          "failed": 1,
+          "fixed": 0,
+          "preserved": 4,
+          "missing": []
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 6,
+          "failed": 0,
+          "fixed": 1,
+          "preserved": 4,
+          "missing": []
+        },
+        "f2p": 1,
+        "p2p": 4
+      },
+      "status": "MODEL_ERROR",
+      "grade": {
+        "reason": "MODEL_ERROR"
+      },
+      "requests": 1,
+      "tokens": 0,
+      "located": false,
+      "proposed": false,
+      "lookupCalls": 0,
+      "repeated": 0,
+      "toolErrors": 0
+    },
+    {
+      "key": "django__django-15268",
+      "group": "reserve",
+      "verified": true,
+      "checks": {
+        "reason": "verified",
+        "original": {
+          "exit": 1,
+          "observed": 140,
+          "failed": 3,
+          "fixed": 0,
+          "preserved": 130,
+          "missing": []
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 140,
+          "failed": 0,
+          "fixed": 3,
+          "preserved": 130,
+          "missing": []
+        },
+        "f2p": 3,
+        "p2p": 130
+      },
+      "status": "MODEL_ERROR",
+      "grade": {
+        "reason": "MODEL_ERROR"
+      },
+      "requests": 1,
+      "tokens": 0,
+      "located": false,
+      "proposed": false,
+      "lookupCalls": 0,
+      "repeated": 0,
+      "toolErrors": 0
+    },
+    {
+      "key": "sympy__sympy-15976",
+      "group": "reserve",
+      "verified": true,
+      "checks": {
+        "reason": "verified",
+        "original": {
+          "exit": 1,
+          "observed": 39,
+          "failed": 1,
+          "fixed": 0,
+          "preserved": 37,
+          "missing": []
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 39,
+          "failed": 0,
+          "fixed": 1,
+          "preserved": 37,
+          "missing": []
+        },
+        "f2p": 1,
+        "p2p": 37
+      },
+      "status": "MODEL_ERROR",
+      "grade": {
+        "reason": "MODEL_ERROR"
+      },
+      "requests": 1,
+      "tokens": 0,
+      "located": false,
+      "proposed": false,
+      "lookupCalls": 0,
+      "repeated": 0,
+      "toolErrors": 0
+    },
+    {
+      "key": "django__django-15569",
+      "group": "reserve",
+      "verified": true,
+      "checks": {
+        "reason": "verified",
+        "original": {
+          "exit": 1,
+          "observed": 290,
+          "failed": 2,
+          "fixed": 0,
+          "preserved": 242,
+          "missing": []
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 290,
+          "failed": 0,
+          "fixed": 2,
+          "preserved": 242,
+          "missing": []
+        },
+        "f2p": 2,
+        "p2p": 242
+      },
+      "status": "unstarted"
+    },
+    {
+      "key": "sympy__sympy-21612",
+      "group": "reserve",
+      "verified": true,
+      "checks": {
+        "reason": "verified",
+        "original": {
+          "exit": 1,
+          "observed": 100,
+          "failed": 1,
+          "fixed": 0,
+          "preserved": 98,
+          "missing": []
+        },
+        "reference": {
+          "exit": 0,
+          "observed": 100,
+          "failed": 0,
+          "fixed": 1,
+          "preserved": 98,
+          "missing": []
+        },
+        "f2p": 1,
+        "p2p": 98
+      },
+      "status": "unstarted"
+    }
+  ]
+}

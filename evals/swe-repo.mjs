@@ -27,7 +27,7 @@ for(const key of JSON.parse(readFileSync(join(root,'ids.json')))){
     cpSync(join(root,key,'clean'),join(dir,'repo'),{recursive:true})
     writeFileSync(join(dir,'issue.txt'),issue)
     const [{taskId,runId}]=launch([{goal,target,after:0,readRoots:['repo']}],['issue.txt'])
-    const usage=[],seen=new Set(),reads=new Set(),hits=new Set(),errors=[]
+    const trace=[],usage=[],seen=new Set(),reads=new Set(),hits=new Set(),errors=[]
     const stream=(selected,context,options)=>{
       for(const m of context.messages){
         if(m.role!=='toolResult'||seen.has(m.toolCallId)) continue
@@ -39,7 +39,13 @@ for(const key of JSON.parse(readFileSync(join(root,'ids.json')))){
         for(const hit of data.items??[]) hits.add(hit.path)
       }
       const response=models.streamSimple(selected,context,{...options,apiKey:process.env.DEEPSEEK_API_KEY,maxTokens,timeoutMs:30000,maxRetries:0})
-      usage.push(response.result().then(m=>m.usage.totalTokens))
+      usage.push(response.result().then(m=>{
+        trace.push({turn:trace.length+1,stop:m.stopReason,tokens:m.usage.totalTokens,
+          calls:m.content.filter(v=>v.type==='toolCall').map(v=>({
+            name:v.name,hash:hash(JSON.stringify(v.arguments??{},Object.keys(v.arguments??{}).sort()))
+          }))})
+        return m.usage.totalTokens
+      }))
       return response
     }
     const result=await runPi(db,dir,taskId,runId,'owner',model,stream)
@@ -50,7 +56,7 @@ for(const key of JSON.parse(readFileSync(join(root,'ids.json')))){
     assert.ok(count===0 || (count===1 && action?.target===target && action.status==='pending'))
     const calls=getEvents(db,dir,taskId,0).filter(e=>e.kind==='tool.dispatched').map(e=>JSON.parse(e.text).tool)
     const row={key,issueHash:hash(issue),status:result.reason??result.status,calls,reads:[...reads],hits:[...hits],errors,
-      requests:usage.length,tokens:(await Promise.all(usage)).reduce((a,b)=>a+b,0)}
+      trace,requests:usage.length,tokens:(await Promise.all(usage)).reduce((a,b)=>a+b,0)}
     if(action){
       row.hash=hash(action.proposed.bytes)
       writeFileSync(join(out,key+'.json'),action.proposed.bytes,{flag:'wx'})

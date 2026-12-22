@@ -1267,3 +1267,9 @@ python3 evals/swe-baseline.py "$cache" "$out/data" "$out/originals.json"
 node --env-file=.env evals/swe-repo.mjs --live "$out/data" "$out/run"
 python3 evals/swe-repo-score.py "$cache" "$out/data" "$out/run" "$out/originals.json" "$out/scores.json"
 ```
+
+## 17.19 百题批次（部分完成）
+
+[分析与复现说明](../steps/17-19-scale.md) · [固定清单](evidence/2026-12-22-1719/manifest.json) · [逐题证据](evidence/2026-12-22-1719/results.json)
+
+100 道未在上轮使用的题，Django 与 SymPy 各半。模型完成 39 题、错误 59 题、未开始 2 题。原件和参考补丁均通过环境校验的已测题为 33 道，解决 7 道。其余未计分。余额不足后停止，未取得整批成功率。
