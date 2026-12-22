@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { openDatabase } from '../src/storage/database.js'
 import { createTask } from '../src/tasks/task-service.js'
-import { startRun,cancelTask } from '../src/tasks/resume-service.js'
+import { startRun,cancelTask,failRun } from '../src/tasks/resume-service.js'
 import { dispatcherForRun } from '../src/tools/dispatcher.js'
 import { currentPatch,patchBytes,storePatch } from '../src/tools/patch-store.js'
 
@@ -104,4 +104,18 @@ await test('17.12c ambiguous, invalid and oversized edits fail closed',()=>{
   for (const invalid of ['\0','\ud800']) assert.throws(()=>edit('aaa',invalid),/INVALID_PATCH_TEXT/)
   assert.throws(()=>edit('','add'),/INVALID_PATCH_TEXT/)
   assert.throws(()=>edit('aaa','甲'.repeat(11000)),/PATCH_TOO_LARGE/)
+})
+
+await test('17.12g failed revision restores the previous pause and allows a fresh attempt',t=>{
+  const ctx=setup(t).context
+  const {db,workspace,taskId}=ctx
+  const original=Buffer.from('before')
+  const saved=storePatch(ctx,'config.py',original,Buffer.from('first'),null)
+  const revise=()=>startRun(db,workspace,taskId,'user_start',saved.candidateId)
+  const attempt=revise()
+  failRun(db,workspace,attempt.runId,'MODEL_ERROR')
+  assert.equal(db.prepare('SELECT status FROM runs WHERE id=?').get(attempt.runId)?.status,'failed')
+  assert.deepEqual(currentPatch(ctx),saved)
+  const next=dispatcherForRun(db,workspace,revise().runId)
+  assert.equal(storePatch(next.context,'config.py',original,Buffer.from('second'),saved.candidateId).version,2)
 })

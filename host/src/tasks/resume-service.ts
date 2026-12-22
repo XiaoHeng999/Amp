@@ -179,7 +179,16 @@ export function failRun(db: DatabaseSync, workspace: string, runId: string, reas
     const version = Number(row.version) + 1
     db.prepare("UPDATE runs SET status = 'failed', ended_at = ?, result = ? WHERE id = ?").run(new Date().toISOString(), reason, runId)
     db.prepare("UPDATE steps SET status = 'failed', checkpoint = 'failed' WHERE id = ?").run(String(row.step_id))
-    db.prepare("UPDATE tasks SET status = 'failed', version = ? WHERE id = ?").run(version, taskId)
+    // Failed revisions leave the previous immutable candidate available for another attempt.
+    const prior=db.prepare(`SELECT r.id,r.step_id FROM patch_candidates p
+      JOIN runs r ON r.id=p.run_id JOIN steps s ON s.id=r.step_id
+      WHERE p.task_id=? AND p.status='draft' AND r.status='cancelled' AND r.result=p.id
+        AND r.stop_reason='patch_draft' AND s.checkpoint='patch_revision'`).get(taskId)
+    if (prior) {
+      db.prepare("UPDATE runs SET status='waiting' WHERE id=?").run(String(prior.id))
+      db.prepare("UPDATE steps SET status='waiting',checkpoint='patch_draft' WHERE id=?").run(String(prior.step_id))
+    }
+    db.prepare("UPDATE tasks SET status = ?, version = ? WHERE id = ?").run(prior?'waiting':'failed',version,taskId)
     appendTaskEvent(db, taskId, 'run.failed', `Run ${runId} 失败：${reason}`)
     db.exec('COMMIT')
     return { taskId, version }
