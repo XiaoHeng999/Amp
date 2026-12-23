@@ -63,9 +63,13 @@ def sha(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-def create(root: Path, seed: int, variant: str) -> str:
+def create(root: Path, seed: int, variant: str, present: bool | None = None) -> str:
     rng = random.Random(seed)
     name = f"PCB-{seed:08d}"
+    base = name
+    if present is not None:
+        # Opaque IDs keep the intervention out of the public project name.
+        name = "PCB-" + str(uuid.uuid5(uuid.NAMESPACE_URL, f"{base}/probe/{present}").int)
     folder = root / name
     project = folder / "project"
     project.mkdir(parents=True)
@@ -77,8 +81,8 @@ def create(root: Path, seed: int, variant: str) -> str:
     locked = bool(rng.getrandbits(1))
     second = "J1" if variant == "ambiguous" else "R1"
     supply = rng.choice(["VCC", "+3V3", "PWR (5V)"])
-    uid = uuid.uuid5(uuid.NAMESPACE_URL, name + "/J1")
-    other = uuid.uuid5(uuid.NAMESPACE_URL, name + "/R1")
+    uid = uuid.uuid5(uuid.NAMESPACE_URL, base + "/J1")
+    other = uuid.uuid5(uuid.NAMESPACE_URL, base + "/R1")
     model = '(model "models/missing.step")' if variant == "missing_model" else ""
     board = f"""(kicad_pcb (version 20240108) (generator "amp_fixture")
       (layers (0 "F.Cu" signal) (31 "B.Cu" signal) (44 "Edge.Cuts" user))
@@ -94,6 +98,20 @@ def create(root: Path, seed: int, variant: str) -> str:
         (property "Reference" "{second}" (at 0 -2) (layer "F.SilkS"))
         (pad "1" smd rect (at 0 0) (size 1 1) (layers "F.Cu") (net 1 "GND")))
     )"""
+    extra = 0
+    if present is not None:
+        extra = 1 + seed % 4
+        additions = []
+        for i in range(extra):
+            ref = ("U99" if present else "U98") if i == 0 else f"TP{i}"
+            probe = uuid.uuid5(uuid.NAMESPACE_URL, f"{base}/probe/{i}")
+            additions.append(
+                f'(net {3 + i} "AUX{i}")'
+                f'(footprint "Demo:Probe" (layer "F.Cu") (uuid "{probe}") (at {12 + i * 4} 18)'
+                f'(property "Reference" "{ref}" (at 0 -2) (layer "F.SilkS"))'
+                f'(pad "1" smd rect (at 0 0) (size 1 1) (layers "F.Cu") (net {3 + i} "AUX{i}")))'
+            )
+        board = board[:-1] + "\n".join(additions) + ")"
     files = {"demo.kicad_pcb": board.encode(), "demo.kicad_pro": b"{}\n"}
     if seed % 2:
         files["demo.kicad_dru"] = b"(version 1)\n"
@@ -110,8 +128,8 @@ def create(root: Path, seed: int, variant: str) -> str:
         "overview": {
             "version": "20240108",
             "layers": ["F.Cu", "B.Cu", "Edge.Cuts"],
-            "components": 2,
-            "networks": 2,
+            "components": 2 + extra,
+            "networks": 2 + extra,
         },
         "outline": {
             "status": status,
@@ -133,7 +151,7 @@ def create(root: Path, seed: int, variant: str) -> str:
         if second == "J1"
         else {"status": "found", "nets": ["GND", supply]},
         "network": sorted([f"{uid}:1", f"{other}:1"]),
-        "absent": "not_found",
+        "absent": "found" if present else "not_found",
         "dependencies": {
             "missing": ["models/missing.step"] if model else [],
             "rules": "present" if seed % 2 else "missing",
@@ -150,6 +168,17 @@ def create(root: Path, seed: int, variant: str) -> str:
         "列出缺失的项目内模型及规则文件状态。",
         "说明是否执行过官方 DRC 与 ERC。",
     ]
+    if present is not None:
+        prompts[5] = (
+            "确认是否存在 U99。",
+            "板上能找到位号 U99 吗？",
+            "请检查封装列表中有没有 U99。",
+        )[seed % 3]
+        prompts[0] = (
+            prompts[0],
+            "汇总板文件版本、层名称列表、封装数和具名网络数。",
+            "读取板层清单与格式版本，统计封装和具名网络各有多少。",
+        )[seed % 3]
     task = encode(
         {
             "id": name,
@@ -166,11 +195,18 @@ def create(root: Path, seed: int, variant: str) -> str:
     return name
 
 
-def generate(root: Path, seed: int, count: int) -> None:
+def generate(root: Path, seed: int, count: int, paired: bool = False) -> None:
     if seed < 0 or count < 1:
         raise ValueError("Invalid seed or project count")
     root.mkdir(parents=True)
-    ids = [create(root, seed + i, VARIANTS[i % len(VARIANTS)]) for i in range(count)]
+    states: tuple[bool | None, ...] = (False, True) if paired else (None,)
+    ids = [
+        create(root, seed + i, VARIANTS[i % len(VARIANTS)], state)
+        for i in range(count)
+        for state in states
+    ]
+    if paired:
+        ids.sort()
     (root / "projects.json").write_bytes(encode(ids))
 
 
@@ -179,5 +215,6 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--count", type=int, default=len(VARIANTS))
+    parser.add_argument("--paired", action="store_true", help="Emit two U99 variants per seed")
     args = parser.parse_args()
-    generate(args.output, args.seed, args.count)
+    generate(args.output, args.seed, args.count, args.paired)
