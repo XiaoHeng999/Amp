@@ -58,3 +58,24 @@ test('reject changed dependency, wrong binding and invalid index without partial
   assert.throws(build,/INVALID_INDEX/)
   assert.ok(!existsSync(out))
 })
+
+import {parseRows,score} from './read-score.mjs'
+
+test('score against all tasks, preserve failures and reject stale or duplicate rows',t=>{
+  const {out,build}=setup(t)
+  build()
+  const tasks=parseRows(readFileSync(join(out,'public/tasks.jsonl'),'utf8'))
+  const result=(i,answer)=>({task_id:tasks[i].task_id,task_digest:digest(JSON.stringify(tasks[i])),
+    status:'answered',answer})
+  const rows=[result(0,'secret'),result(1,'wrong'),result(14,[1,2,3.000001]),
+    {...result(8,'secret'),status:'unavailable'}]
+  assert.deepEqual(score(out,rows).overall.counts,{passed:2,answer_mismatch:1,missing:12,unavailable:1})
+  assert.equal(score(out,[result(14,[1,2,3.1])]).overall.passed,0)
+  assert.throws(()=>score(out,[...rows,rows[0]]),/DUPLICATE/)
+  assert.throws(()=>score(out,[{...rows[0],task_digest:'bad'}]),/STALE_RESULT/)
+  assert.throws(()=>score(out,[{task_id:'foreign'}]),/UNKNOWN_TASK/)
+  writeFileSync(join(out,'public/B-1/src/sample.blend'),'changed')
+  assert.throws(()=>score(out,rows),/SOURCE_CHANGED/)
+  writeFileSync(join(out,'private/answers.jsonl'),'')
+  assert.throws(()=>score(out,rows),/DATASET_CHANGED/)
+})
