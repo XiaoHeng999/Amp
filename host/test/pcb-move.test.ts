@@ -10,7 +10,7 @@ function setup(t:TestContext) {
   const folder=mkdtempSync(join(tmpdir(),'amp-move-'))
   t.after(()=>rmSync(folder,{force:true,recursive:true}))
   const input=join(folder,'data')
-  execFileSync(process.env.PYTHON??'python3',[resolve('../scripts/pcb/rule_cases.py'),input],{timeout:10000})
+  execFileSync(process.env.PYTHON??'python3',[resolve(import.meta.dirname,'../../../scripts/pcb/rule_cases.py'),input],{timeout:10000})
   return {root:join(input,'base'),stem:'demo',outputRoot:join(folder,'out'),version:1,
     reference:'J1',dxMm:2,dyMm:0}
 }
@@ -45,6 +45,10 @@ await test('17.26 native save/reopen, clearance regression, track disconnection 
     const request=setup(t)
     const plan=planFootprintMove(request)
     await assert.rejects(createFootprintCandidate(tools,request,''),/STALE_OR_UNAPPROVED/)
+    await assert.rejects(createFootprintCandidate({cli,python:process.execPath},request,plan.fingerprint),
+      /PCB_EDIT_OR_REOPEN_FAILED/)
+    assert.ok(!existsSync(join(request.outputRoot,'pcb-v1')))
+    assert.equal(readPcbProject(request.root,'demo').digest,plan.sourceDigest)
     const result=await createFootprintCandidate(tools,request,plan.fingerprint)
     const reopened=readPcbProject(result.artifact.path,'demo')
     assert.equal(locateFootprint(inspectPcb(reopened),'J1').matches[0]?.xMm,10)

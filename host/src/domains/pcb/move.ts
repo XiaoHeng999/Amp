@@ -36,8 +36,12 @@ target=[f for f in b.GetFootprints() if f.m_Uuid.AsString()==q["id"]]
 require(len(target)==1 and not target[0].IsLocked())
 fp=target[0]
 require(fp.GetReference()==q["reference"])
-fp.SetPosition(p.VECTOR2I(round(q["xMm"]*1000000),round(q["yMm"]*1000000)))
 expected=state(b)
+prior=expected[0][q["id"]]
+dest=p.VECTOR2I(round(q["xMm"]*1000000),round(q["yMm"]*1000000))
+expected[0][q["id"]]=(*prior[:4],dest.x,dest.y,prior[6])
+fp.SetPosition(dest)
+require(state(b)==expected)
 require(p.SaveBoard(q["file"],b,True))
 require(state(p.LoadBoard(q["file"]))==expected)
 `
