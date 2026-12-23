@@ -1,0 +1,36 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {execFileSync} from 'node:child_process'
+import {transformScript} from '../src/domains/blender/spatial-transform.js'
+
+const binary = process.env.AMP_TEST_BLENDER
+const options = {skip: !binary && 'AMP_TEST_BLENDER unavailable'}
+function run(script:string) {
+  assert.ok(binary)
+  execFileSync(binary,['-b','--factory-startup','--disable-autoexec','--python-exit-code','1',
+    '--python-expr',transformScript + script],{timeout:30000})
+}
+
+await test('17.23 world/local/reference axes, parent transform, units and pivot', options,()=>{
+  run(`
+o = bpy.context.object
+s = bpy.context.scene
+s.unit_settings.system = "METRIC"
+s.unit_settings.scale_length = 0.01
+parent = bpy.data.objects.new("Frame",None)
+s.collection.objects.link(parent)
+parent.location = (3,4,1)
+parent.rotation_euler.z = math.pi/2
+parent.scale = (2,2,2)
+o.parent = parent
+bpy.context.view_layer.update()
+transform(o,dict(op="move",frame="reference",reference="Frame",meters=[0.1,0,0]))
+assert (o.matrix_world.translation-Vector((3,14,1))).length<1e-5
+transform(o,dict(op="rotate",frame="world",degrees=90,axis="Z"))
+transform(o,dict(op="scale",frame="local",factors=[2,1,1]))
+assert (o.matrix_world.translation-Vector((3,14,1))).length<1e-5
+assert (o.matrix_world.to_scale()-Vector((4,2,2))).length<1e-5
+transform(o,dict(op="move",frame="local",meters=[0.05,0,0]))
+assert (o.matrix_world.translation-Vector((-2,14,1))).length<1e-5
+`)
+})
