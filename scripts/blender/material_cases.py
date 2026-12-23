@@ -35,6 +35,15 @@ for case in cases:
             other.data = cube.data.copy()
         scene.collection.objects.link(other)
         other.location.x = 2.5
+    if family == "B04":
+        other = cube.copy()
+        other.name = cube.name + " 备份"
+        scene.collection.objects.link(other)
+    if family == "B07":
+        node = clay.node_tree.nodes.new("ShaderNodeTexImage")
+        node.image = bpy.data.images.new("RequiredTexture", width=1, height=1)
+        node.image.source = "FILE"
+        node.image.filepath = "//missing.png"
     if family == "E05":
         noise = clay.node_tree.nodes.new("ShaderNodeTexNoise")
         clay.node_tree.links.new(noise.outputs["Color"], shader.inputs["Base Color"])
