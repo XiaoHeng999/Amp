@@ -12,7 +12,7 @@ import {search,design as searchDesign} from './search-recovery.mjs'
 import {gradeRecovery,schedules} from './workflow-recovery.mjs'
 import {save} from './recovery-suite.mjs'
 
-const profiles=new Map([...adapters({}),code,search].map(a=>[a.domain,a.profile]))
+export const profiles=new Map([...adapters({}),code,search].map(a=>[a.domain,a.profile]))
 const read=file=>JSON.parse(readFileSync(file,'utf8'))
 const codeProject=dir=>Object.fromEntries(projectFiles.map(f=>[f,readFileSync(join(dir,f),'utf8')]))
 const hash=file=>digest(readFileSync(file))

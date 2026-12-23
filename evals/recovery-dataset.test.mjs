@@ -27,3 +27,21 @@ test('six schedules share one public task, reject extra files and corrupt eviden
   rmSync(join(run,'search-42/repair/trace.json'))
   assert.throws(()=>pack(run,bad),/FAILED_AUDIT/)
 })
+
+import {loadPackage,quality} from './recovery-quality.mjs'
+test('package verification detects changed input and private traces after export',async t=>{
+  const tmp=mkdtempSync(join(tmpdir(),'amp-verify-'))
+  t.after(()=>rmSync(tmp,{recursive:true,force:true}))
+  const root=join(tmp,'data'),run=join(tmp,'run')
+  await runSuite([search],run,42,1)
+  pack(run,root)
+  const {groups}=loadPackage(root)
+  assert.deepEqual(quality(groups).levels,{short:1})
+  const file=join(root,'public/search-42',Object.keys(groups[0].entry.files)[0])
+  const bytes=readFileSync(file)
+  writeFileSync(file,'{}')
+  assert.throws(()=>loadPackage(root),/SOURCE_CHANGED/)
+  writeFileSync(file,bytes)
+  writeFileSync(join(root,'private/trials.jsonl'),'')
+  assert.throws(()=>loadPackage(root),/DATASET_CHANGED/)
+})
