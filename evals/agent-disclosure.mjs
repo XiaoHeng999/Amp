@@ -30,7 +30,7 @@ export function session(domain,{mode='progressive',distractors=false,allowed,lim
       if (!shown.has(name)) {
         shown.add(name)
         metrics.disclosures++
-        metrics.schemaBytes+=bytes(tool.inputSchema)
+        metrics.schemaBytes+=bytes({op:'describe',name})+bytes({ok:true,inputSchema:tool.inputSchema})
       }
       return {ok:true,inputSchema:structuredClone(tool.inputSchema)}
     },
