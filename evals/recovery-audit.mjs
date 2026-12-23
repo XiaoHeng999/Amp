@@ -1,3 +1,4 @@
+import {designEvidence} from './evidence-recovery.mjs'
 // Offline consistency check. No Python, Blender or KiCad process is started.
 import assert from 'node:assert/strict'
 import {existsSync,readdirSync,readFileSync} from 'node:fs'
@@ -53,7 +54,7 @@ function checkFiles(domain,seed,folder,task,stop) {
   } else {
     const docs=readdirSync(input).sort().map(file=>read(join(input,file)))
     source=digest(JSON.stringify(docs))
-    const spec=searchDesign(seed)
+    const spec=task.id==='evidence-'+seed?designEvidence(seed):searchDesign(seed)
     assert.deepEqual(docs,spec.docs)
     const path=join(folder,'answer.json')
     if (existsSync(path)) {
