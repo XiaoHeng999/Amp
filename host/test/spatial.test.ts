@@ -108,3 +108,53 @@ bpy.context.view_layer.update()
 assert visibility(o,camera)["state"]=="outside_frame", visibility(o,camera)
 `)
 })
+
+import {mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync} from 'node:fs'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
+import {planSpatialEdit,type SpatialEdit} from '../src/domains/blender/spatial-plan.js'
+import {createSpatialCandidate} from '../src/domains/blender/spatial-transaction.js'
+
+await test('17.23 staged edit reopens, enforces approval and rolls back failure after placement',options,async t=>{
+  assert.ok(binary)
+  const root=mkdtempSync(join(tmpdir(),'amp-space-'))
+  t.after(()=>rmSync(root,{force:true,recursive:true}))
+  const source=join(root,'source.blend')
+  const destination=join(root,'v1.blend')
+  run(surfaceScript+table+`
+o.name="杯子"
+desk.name="桌面"
+o.location=(0,0,0)
+camera=bpy.context.scene.camera
+camera.location=(2,3,6)
+camera.rotation_euler=(0,0,0)
+bpy.ops.wm.save_as_mainfile(filepath=${JSON.stringify(source)})
+`)
+  const old=readFileSync(source)
+  const edit:SpatialEdit={source,destination,object:'杯子',toleranceMeters:1e-5,steps:[
+    {op:'place',reference:'桌面'},
+    {op:'move',frame:'reference',reference:'桌面',meters:[0.1,0,0]},
+  ],checks:[
+    {kind:'contact',reference:'桌面'},
+    {kind:'offset',reference:'桌面',meters:[0.1,0,0.3]},
+    {kind:'visible',camera:'Camera'},
+  ]}
+  const {fingerprint}=await planSpatialEdit(edit)
+  await assert.rejects(planSpatialEdit({...edit,steps:[]}),/INVALID_SPATIAL_EDIT/)
+  await assert.rejects(planSpatialEdit({...edit,steps:[{op:'align',reference:'桌面',axes:'left'}]}),/INVALID_SPATIAL_EDIT/)
+  await assert.rejects(createSpatialCandidate(binary,{...edit,checks:[]},fingerprint),/STALE_OR_UNAPPROVED/)
+  const result=await createSpatialCandidate(binary,edit,fingerprint)
+  assert.partialDeepStrictEqual(result.receipt,{nonTargetUnchanged:true})
+  const v1=readFileSync(destination)
+  const fail:SpatialEdit={...edit,destination:join(root,'v2.blend'),steps:[
+    ...edit.steps,{op:'move',frame:'world',meters:[0,0,-0.1]},
+  ]}
+  const next=await planSpatialEdit(fail)
+  await assert.rejects(createSpatialCandidate(binary,fail,next.fingerprint),/SURFACE_PENETRATING/)
+  await assert.rejects(createSpatialCandidate(binary,edit,fingerprint),/EEXIST/)
+  assert.deepEqual(readFileSync(destination),v1)
+  assert.deepEqual(readFileSync(source),old)
+  assert.deepEqual(readdirSync(root).sort(),['source.blend','v1.blend'])
+  writeFileSync(source,v1)
+  await assert.rejects(createSpatialCandidate(binary,fail,next.fingerprint),/STALE_OR_UNAPPROVED/)
+})
