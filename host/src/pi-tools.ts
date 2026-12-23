@@ -1,3 +1,4 @@
+import {registerPcb,type PcbName} from './tools/pcb.js'
 import { registerSubmit } from './tools/patch-submit.js'
 import { registerPatchCheck } from './tools/patch-check-tool.js'
 import { reportTool } from './tools/selection.js'
@@ -106,4 +107,8 @@ export function piQuestionTool(db: DatabaseSync, workspace: string, runId: strin
 
 export function adaptQuestionTool(dispatcher: ToolDispatcher): AgentTool {
   return waitingTool('ask_user', 'Ask user', registerQuestion(dispatcher))
+}
+
+export function adaptPcbTool(dispatcher: ToolDispatcher, name: PcbName): AgentTool {
+  return readTool(name, name, registerPcb(dispatcher,name))
 }
