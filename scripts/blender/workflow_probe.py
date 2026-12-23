@@ -24,6 +24,16 @@ if len(matches) == 1:
     obj = scene.objects[matches[0]]
     facts["parent"] = obj.parent.name if obj.parent else None
     facts["world"] = [round(x, 6) for x in obj.matrix_world.translation]
+    if "桌面" in scene.objects and obj.name == "杯子":
+        desk = scene.objects["桌面"]
+        rotation = desk.matrix_world.to_quaternion().inverted()
+        points = [
+            rotation @ (obj.matrix_world @ v.co - desk.matrix_world.translation)
+            for v in obj.data.vertices
+        ]
+        facts["table"] = [
+            (min(p[i] for p in points) + max(p[i] for p in points)) / 2 for i in (0, 1)
+        ] + [min(p.z for p in points) - desk.dimensions.z / 2]
     facts["materials"] = [
         {
             "name": slot.material.name,

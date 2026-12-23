@@ -17,3 +17,31 @@ test('ten Blender paths allow reversed reads but require publication checks',asy
     assert.notEqual(grade(task,trace,expected).status,'passed')
   }
 })
+
+import {mkdtempSync,rmSync,existsSync,readFileSync} from 'node:fs'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
+const binary=process.env.AMP_BLENDER_BIN
+test('native Blender edits, early exits, stale source and repeat proof',
+  {skip:!binary&&'set AMP_BLENDER_BIN'},async t=>{
+    const {run,verify}=await import('./blender-workflow.mjs')
+    const dir=mkdtempSync(join(tmpdir(),'amp-blender-flow-'))
+    t.after(()=>rmSync(dir,{recursive:true,force:true}))
+    const out=join(dir,'result')
+    const summary=await run(binary,out,47,1)
+    assert.equal(summary.overall.passed,10)
+    assert.equal(summary.deliveries.passed,6)
+    assert.equal(summary.rejections.passed,4)
+    for (const spec of scenarios(47)) {
+      assert.equal(existsSync(join(out,spec.id,'candidate.blend')),spec.outcome==='edited')
+    }
+    const get=(id,file)=>JSON.parse(readFileSync(join(out,id+'-47',file+'.json'),'utf8'))
+    for (const code of ['B02','B03','B06']) {
+      const after=get(code,'after')
+      if (code==='B06') after.table[2]+=0.05
+      else if (code==='B02') after.protected[0]='changed'
+      else after.materials[0].name='changed'
+      assert.throws(()=>verify(get(code,'task').edit,get(code,'before'),after))
+    }
+    await assert.rejects(run(binary,out,47,1),/EEXIST/)
+  })
