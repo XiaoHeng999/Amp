@@ -28,3 +28,21 @@ await test('17.24b circular slot, negative coordinates and arc extrema',()=>{
   assert.partialDeepStrictEqual(report(arc+line('10 0','0 0')),{status:'closed',bounds:{minY:-5,maxX:10}})
   assert.equal(report(arc.replace('5 -5','5 0')).status,'unsupported')
 })
+
+import {renderPcbSvg} from '../src/domains/pcb/preview.js'
+
+await test('17.24b SVG uses actual bounds, mirrors geometry only, escapes metadata and marks gaps',()=>{
+  const bytes=Buffer.from(`(kicad_pcb ${rect} (net 1 "A&B")
+    (footprint "Connector" (at 4 3 90) (layer "F.Cu") (property "Reference" "<J1>")
+       (pad "1" smd rect (at 1 0) (net 1 "A&B"))))`)
+  const front=renderPcbSvg(bytes).toString()
+  const back=renderPcbSvg(bytes,'back').toString()
+  assert.match(front,/viewBox="-11.875 /)
+  assert.match(front,/id="pad-0-0" transform="translate\(4 2\)"/)
+  assert.match(back,/id="pad-0-0" transform="translate\(6 2\)"/)
+  assert.match(back,/BACK · mirrored X/)
+  assert.match(front,/&lt;J1&gt;\.1 · A&amp;B/)
+  assert.ok(!front.includes('<J1>'))
+  assert.match(renderPcbSvg(Buffer.from('(kicad_pcb '+line('0 0','10 5')+')')).toString(),
+    /id="issues"[^>]*><circle/)
+})
