@@ -59,3 +59,14 @@ await test('17.26 native save/reopen, clearance regression, track disconnection 
     }
     assert.equal(readPcbProject(request.root,'demo').digest,plan.sourceDigest)
   })
+
+import {renderMoveOverlay} from '../src/domains/pcb/move-preview.js'
+
+await test('17.26 overlays distinguish rejected proposals and use board coordinates',t=>{
+  const request=setup(t)
+  const plan=planFootprintMove(request)
+  const svg=renderMoveOverlay(readPcbProject(request.root,'demo').board,plan,[],'rejected').toString()
+  assert.match(svg,/M 8 10 L 10 10/)
+  assert.match(svg,/rejected · Δ \(2.000, 0.000\) mm/)
+  assert.ok(!svg.includes('DRC not run'))
+})
