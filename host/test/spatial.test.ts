@@ -86,3 +86,25 @@ align(o,desk,"XY")
 assert relation(o,desk)["planarMeters"]<1e-5
 `)
 })
+
+import {cameraScript} from '../src/domains/blender/spatial-camera.js'
+
+await test('17.23 camera projection rejects clipping, off-screen and foreground occlusion',options,()=>{
+  run(surfaceScript+cameraScript+table+`
+camera = bpy.context.scene.camera
+camera.location=(2,3,6)
+camera.rotation_euler=(0,0,0)
+bpy.context.view_layer.update()
+for mode in ("ORTHO","PERSP"):
+    camera.data.type=mode
+    assert visibility(o,camera)["state"]=="visible", visibility(o,camera)
+    camera.data.clip_end=2
+    assert visibility(o,camera)["state"]=="outside_frame", visibility(o,camera)
+    camera.data.clip_end=100
+bpy.ops.mesh.primitive_cube_add(location=(2,3,3))
+assert visibility(o,camera)["state"]=="occluded", visibility(o,camera)
+o.location.x+=20
+bpy.context.view_layer.update()
+assert visibility(o,camera)["state"]=="outside_frame", visibility(o,camera)
+`)
+})
