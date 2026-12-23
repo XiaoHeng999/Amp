@@ -79,3 +79,19 @@ test('score against all tasks, preserve failures and reject stale or duplicate r
   writeFileSync(join(out,'private/answers.jsonl'),'')
   assert.throws(()=>score(out,rows),/DATASET_CHANGED/)
 })
+
+import {convert} from './read-replay.mjs'
+
+test('replay requires ordered tools and matching source and revision evidence',t=>{
+  const {out,build}=setup(t)
+  build()
+  const task=parseRows(readFileSync(join(out,'public/tasks.jsonl'),'utf8'))[2]
+  const steps=task.allowed_tools.map((tool,i)=>({tool,
+    args:{path:'src/demo.kicad_pcb',digest:i?'revision':undefined},
+    observation:{boardDigest:digest('board'),digest:'revision'}}))
+  const row={steps,status:'passed',answer:'wrong'}
+  assert.equal(convert(task,row).status,'answered')
+  assert.throws(()=>convert(task,{...row,steps:steps.toReversed()}),/TRACE_MISMATCH/)
+  steps[1].args.digest='stale'
+  assert.throws(()=>convert(task,row),/TRACE_MISMATCH/)
+})
