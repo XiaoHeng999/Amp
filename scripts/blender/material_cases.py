@@ -1,0 +1,49 @@
+"""Generate trusted, self-contained Blender edit fixtures in a fresh suite directory."""
+
+import json
+import sys
+from pathlib import Path
+
+import bpy
+
+root = Path(sys.argv[-1])
+cases = json.loads((root / "cases.json").read_text(encoding="utf-8"))
+for case in cases:
+    bpy.ops.wm.read_factory_settings(use_empty=False)
+    scene = bpy.context.scene
+    cube = bpy.context.object
+    cube.name = case["object"]
+    cube.data.materials.clear()
+    clay = bpy.data.materials.new("Ceramic")
+    clay.use_nodes = True
+    shader = clay.node_tree.nodes.get("Principled BSDF")
+    shader.inputs["Base Color"].default_value = (0.9, 0.15, 0.05, 1)
+    clay.diffuse_color = (0.9, 0.15, 0.05, 1)
+    family = case["family"]
+    if family == "E03":
+        rim = bpy.data.materials.new("Rim")
+        rim.use_nodes = True
+        cube.data.materials.append(rim)
+    cube.data.materials.append(clay)
+    for polygon in cube.data.polygons:
+        polygon.material_index = case["slot"]
+    cube.active_material_index = 0
+    if family in ("E02", "E04"):
+        other = cube.copy()
+        other.name = "保护对象"
+        if family == "E02":
+            other.data = cube.data.copy()
+        scene.collection.objects.link(other)
+        other.location.x = 2.5
+    if family == "E05":
+        noise = clay.node_tree.nodes.new("ShaderNodeTexNoise")
+        clay.node_tree.links.new(noise.outputs["Color"], shader.inputs["Base Color"])
+    if family == "E03":
+        bpy.data.objects.remove(scene.camera, do_unlink=True)
+    cube.rotation_euler.z = (case["seed"] % 10) / 20
+    folder = root / case["id"]
+    folder.mkdir()
+    bpy.ops.wm.save_as_mainfile(filepath=str(folder / "source.blend"))
+    if family == "E08":
+        cube.location.y += 1
+        bpy.ops.wm.save_as_mainfile(filepath=str(folder / "external.blend"))
