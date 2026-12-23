@@ -17,3 +17,23 @@ test('PCB branches terminate with preservation and report checks, no hidden labe
     assert.equal(expected.at(-1).observation.published,spec.outcome==='candidate')
   }
 })
+
+import {mkdtempSync,rmSync,existsSync} from 'node:fs'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
+const cli=process.env.AMP_KICAD_CLI,python=process.env.AMP_PCB_PYTHON
+test('scripted PCB branches verify native evidence and publish only allowed copies',
+  {skip:!(cli&&python)&&'requires KiCad CLI and pcbnew'},async t=>{
+    const {run}=await import('./pcb-workflow.mjs')
+    const tmp=mkdtempSync(join(tmpdir(),'amp-workflow-'))
+    t.after(()=>rmSync(tmp,{force:true,recursive:true}))
+    const root=join(tmp,'run')
+    const result=await run(root,47,1,{cli,python})
+    assert.deepEqual(result.overall,{total:8,passed:8})
+    assert.deepEqual(result.deliveries,{total:2,passed:2})
+    assert.ok(existsSync(join(root,'47-1/artifacts/pcb-v1/demo.kicad_pcb')))
+    assert.ok(!existsSync(join(root,'47-6/after.raw.json')))
+    assert.ok(existsSync(join(root,'47-8/after.raw.json')))
+    assert.ok(!existsSync(join(root,'47-8/artifacts/pcb-v1')))
+    await assert.rejects(run(root,47,1,{cli,python}),/EEXIST/)
+  })
