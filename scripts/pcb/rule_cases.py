@@ -33,9 +33,12 @@ def board(seed: int, variant: str) -> str:
         )
         if variant == "routed":
             parts += f'(segment (start {x} {y}) (end 24 {y}) (width 0.3) (layer "F.Cu") (net 1) (uuid "{uid(seed, "track")}"))'
+    nets = '(net 1 "GND")' if parts else ""
+    if variant in {"base", "clearance"}:
+        nets += '(net 2 "VCC")'
     return f"""(kicad_pcb (version 20240108) (generator "pcbnew")
     (layers (0 "F.Cu" signal) (31 "B.Cu" signal) (44 "Edge.Cuts" user))
-    (net 0 "") (net 1 "GND") (net 2 "VCC")
+    (net 0 "") {nets}
     {outline}
     {parts})"""
 
