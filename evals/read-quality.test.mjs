@@ -19,3 +19,23 @@ test('repeated instructions and constant answers are separate diagnostics',()=>{
   answers.set('a',{expected:'b'})
   assert.deepEqual(run().constantFamilies,['pcb.location'])
 })
+
+import {partition} from './read-split.mjs'
+const project=(id,domain='pcb')=>({id,domain,primary:id,source_digest:id,origin:id,behavior:id})
+
+test('partition preserves domains and is independent of input order',()=>{
+  const input=Array.from({length:12},(_,i)=>project(String(i),i<8?'pcb':'blender'))
+  const result=partition(input)
+  assert.deepEqual(partition(input.toReversed()),result)
+  assert.equal(result.test.filter(p=>p.domain==='pcb').length,2)
+  assert.equal(result.test.length,3)
+  assert.equal(new Set([...result.test,...result.dev]).size,12)
+  assert.throws(()=>partition(input,42,1),/INVALID_SPLIT/)
+})
+
+test('transitive aliases stay together or fail closed',()=>{
+  const linked=[project('a'),{...project('b'),primary:'a'},{...project('c'),origin:'b'}]
+  assert.throws(()=>partition(linked),/UNSPLITTABLE/)
+  const {dev,test:held}=partition([...linked,project('d')])
+  assert.ok([dev,held].some(group=>linked.every(p=>group.includes(p))))
+})
