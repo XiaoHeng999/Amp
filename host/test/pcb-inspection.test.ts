@@ -58,3 +58,25 @@ await test('17.24 version, layers, pads, model references and named network quer
   assert.deepEqual(modelReferences(source),['models/J1.step'])
   assert.throws(()=>inspectPcb({board:source.replace('5 10 90','0xff 10 90')}),/INVALID_PCB_POSITION/)
 })
+
+import { assertSnapshot } from '../src/domains/pcb/project.js'
+
+await test('17.24 project dependency changes invalidate a snapshot and missing models stay visible',t=>{
+  const root=mkdtempSync(join(tmpdir(),'amp-manifest-'))
+  t.after(()=>rmSync(root,{recursive:true,force:true}))
+  writeFileSync(join(root,'试板.kicad_pro'),'{}')
+  writeFileSync(join(root,'试板.kicad_dru'),'(version 1)')
+  writeFileSync(join(root,'试板.kicad_pcb'),board.replace('(net 0 "")',
+    '(model "${KIPRJMOD}/j.step") (model "missing.wrl") (model "../private.step") (net 0 "")'))
+  writeFileSync(join(root,'j.step'),'part')
+  const p=readPcbProject(root,'试板')
+  assert.deepEqual(p.files,['试板.kicad_pcb','试板.kicad_pro','试板.kicad_dru','j.step'])
+  assert.equal(p.manifest.find(m=>m.path==='missing.wrl')?.status,'missing')
+  assert.equal(p.manifest.find(m=>m.path==='../private.step')?.status,'external')
+  const copy=snapshotPcbProject(p,root,1)
+  assert.equal(assertSnapshot(copy),p.board)
+  writeFileSync(join(copy.path,'j.step'),'changed')
+  assert.throws(()=>assertSnapshot(copy),/STALE_PCB_SNAPSHOT/)
+  writeFileSync(join(root,'试板.kicad_sch'),'new')
+  assert.throws(()=>snapshotPcbProject(p,root,2),/PCB_CHANGED/)
+})

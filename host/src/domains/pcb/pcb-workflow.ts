@@ -1,49 +1,9 @@
-import { existsSync, mkdirSync, realpathSync, statSync } from 'node:fs'
-import { createHash, randomUUID } from 'node:crypto'
-import { dirname, isAbsolute, join, normalize } from 'node:path'
-import { isWithinRoot, readWorkspaceFile, resolveWorkspaceTarget, writeWorkspaceFile } from '../../tools/file-tools.js'
+import {randomUUID} from 'node:crypto'
+import {readWorkspaceFile} from '../../tools/file-tools.js'
+import {assertSnapshot,type PcbSnapshot} from './project.js'
+export {readPcbProject,snapshotPcbProject,type PcbProject,type PcbSnapshot} from './project.js'
 import type { DatabaseSync } from 'node:sqlite'
 import { getSnapshot, saveBytes } from '../../storage/snapshots.js'
-
-export interface PcbProject { root: string; stem: string; board: string; files: string[] }
-
-export function readPcbProject(root: string, stem: string): PcbProject {
-  if (!/^[A-Za-z0-9_-]+$/.test(stem)) throw new Error('INVALID_PCB_PROJECT')
-  const boardFile = `${stem}.kicad_pcb`
-  const projectFile = `${stem}.kicad_pro`
-  const boardPath = resolveWorkspaceTarget(root, boardFile)
-  const projectPath = resolveWorkspaceTarget(root, projectFile)
-  if (!existsSync(boardPath) || !existsSync(projectPath) || !statSync(boardPath).isFile() || !statSync(projectPath).isFile()) throw new Error('PCB_PROJECT_INCOMPLETE')
-  const board = readWorkspaceFile(root, boardFile).toString('utf8')
-  if (!/^\s*\(kicad_pcb\s/.test(board)) throw new Error('INVALID_KICAD_BOARD')
-  const files = new Set([boardFile, projectFile])
-  for (const match of board.matchAll(/\(model\s+"([^"\n]+)"/g)) {
-    const model = match[1]
-    if (model && !model.startsWith('$') && !isAbsolute(model) && !model.split(/[\\/]/).includes('..') && existsSync(join(root, model))) {
-      const resolved = realpathSync(join(root, model))
-      if (isWithinRoot(realpathSync(root), resolved) && statSync(resolved).isFile()) files.add(normalize(model))
-    }
-  }
-  return { root, stem, board, files: [...files] }
-}
-
-export interface PcbSnapshot { path: string; version: number; digest: string; files: string[] }
-
-export function snapshotPcbProject(project: PcbProject, outputRoot: string, version: number): PcbSnapshot {
-  if (!Number.isSafeInteger(version) || version < 1) throw new Error('INVALID_PCB_VERSION')
-  const path = join(outputRoot, `pcb-v${version}`)
-  mkdirSync(outputRoot, { recursive: true })
-  mkdirSync(path, { recursive: false })
-  const hash = createHash('sha256')
-  for (const file of project.files) {
-    const bytes = readWorkspaceFile(project.root, file)
-    const target = resolveWorkspaceTarget(path, file)
-    mkdirSync(dirname(target), { recursive: true })
-    writeWorkspaceFile(path, file, bytes, true)
-    hash.update(file).update('\0').update(bytes)
-  }
-  return { path, version, digest: hash.digest('hex'), files: [...project.files] }
-}
 
 export function renderPcbSvg(boardBytes: Buffer): Buffer {
   const board = boardBytes.toString('utf8')
@@ -61,7 +21,7 @@ export function renderPcbSvg(boardBytes: Buffer): Buffer {
 export interface PcbRuleIssue { code: string; detail: string }
 
 export function checkPcbRules(snapshot: PcbSnapshot): PcbRuleIssue[] {
-  const board = readWorkspaceFile(snapshot.path, snapshot.files.find(file => file.endsWith('.kicad_pcb')) ?? '')
+  const board = Buffer.from(assertSnapshot(snapshot))
   if (!/^\s*\(kicad_pcb\s/.test(board.toString('utf8'))) throw new Error('INVALID_KICAD_BOARD')
   const text = board.toString('utf8')
   const issues: PcbRuleIssue[] = []
@@ -75,6 +35,7 @@ export function registerPcbDelivery(db: DatabaseSync, taskId: string, snapshot: 
   if (!db.prepare('SELECT 1 FROM tasks WHERE id = ?').get(taskId)) throw new Error('TASK_NOT_FOUND')
   const board = snapshot.files.find(file => file.endsWith('.kicad_pcb'))
   if (!board) throw new Error('PCB_BOARD_MISSING')
+  assertSnapshot(snapshot)
   const preview = saveBytes(db, renderPcbSvg(readWorkspaceFile(snapshot.path, board)))
   const issues = checkPcbRules(snapshot)
   const id = randomUUID()

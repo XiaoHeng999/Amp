@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import type { PcbProject } from './pcb-workflow.js'
+import type { PcbProject } from './project.js'
 
 // A small read-only S-expression reader. Keep nested fields scoped to their owner.
 export interface Form { tag: string; args: string[]; children: Form[] }
