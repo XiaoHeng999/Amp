@@ -49,7 +49,7 @@ export function partition(projects,seed=42,fraction=0.25) {
   return {dev:dev.sort(order),test:test.sort(order)}
 }
 
-function save(root,out,projects) {
+export function save(root,out,projects) {
   const tasks=[],answers=[]
   for (const p of projects) {
     tasks.push(...p.tasks)
