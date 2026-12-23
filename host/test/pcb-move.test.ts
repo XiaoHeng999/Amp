@@ -31,3 +31,31 @@ await test('17.26 movement scope, position, lock, ambiguity, collisions and revi
   writeFileSync(board,readFileSync(board,'utf8').replace('"R1"','"J1"'))
   assert.throws(()=>planFootprintMove(request),/AMBIGUOUS_REFERENCE/)
 })
+
+import {existsSync} from 'node:fs'
+import {createFootprintCandidate,MoveViolation} from '../src/domains/pcb/move.js'
+import {readPcbProject} from '../src/domains/pcb/project.js'
+import {inspectPcb,locateFootprint} from '../src/domains/pcb/inspection.js'
+const cli=process.env.AMP_KICAD_CLI,python=process.env.AMP_PCB_PYTHON
+
+await test('17.26 native save/reopen, clearance regression, track disconnection and approval',
+  {skip:!(cli&&python)&&'Set AMP_KICAD_CLI and AMP_PCB_PYTHON'},async t=>{
+    assert.ok(cli&&python)
+    const tools={cli,python}
+    const request=setup(t)
+    const plan=planFootprintMove(request)
+    await assert.rejects(createFootprintCandidate(tools,request,''),/STALE_OR_UNAPPROVED/)
+    const result=await createFootprintCandidate(tools,request,plan.fingerprint)
+    const reopened=readPcbProject(result.artifact.path,'demo')
+    assert.equal(locateFootprint(inspectPcb(reopened),'J1').matches[0]?.xMm,10)
+    assert.equal(result.delta.added.length,0)
+    for(const [variant,dxMm,rule] of [['base',14.95,'clearance'],['routed',-2,'unconnected_items']] as const) {
+      const input={...request,version:2,root:resolve(request.root,'..',variant),dxMm}
+      const fp=planFootprintMove(input).fingerprint
+      await assert.rejects(createFootprintCandidate(tools,input,fp),
+        (error:unknown)=>error instanceof MoveViolation && error.delta.added.some(f=>f.rule===rule))
+      assert.ok(!existsSync(join(input.outputRoot,'pcb-v2')))
+      assert.equal(readPcbProject(reopened.root,'demo').digest,reopened.digest)
+    }
+    assert.equal(readPcbProject(request.root,'demo').digest,plan.sourceDigest)
+  })
