@@ -13,15 +13,17 @@ const patterns={
   search:/^[a-f0-9]{8}\.json$/
 }
 
-function inputs(folder,domain,target) {
+function inputs(folder,domain,target,task) {
   const root=domain==='blender'?folder:join(folder,'input')
   const names=domain==='blender'?['source.blend']:readdirSync(root).sort()
   if (!lstatSync(root).isDirectory()||!names.length) throw Error('INVALID_SOURCE')
+  const allowed=domain==='code'&&task.id.startsWith('repo-')?
+    /^(config\.py|policy\.py|convert\.py|tests\.json)$/:patterns[domain]
   mkdirSync(target)
   const files={}
   for (const name of names) {
     const path=join(root,name)
-    if (!patterns[domain].test(name)||!lstatSync(path).isFile()) throw Error('UNEXPECTED_FILE')
+    if (!allowed.test(name)||!lstatSync(path).isFile()) throw Error('UNEXPECTED_FILE')
     const bytes=readFileSync(path)
     files[name]=digest(bytes)
     writeFileSync(join(target,name),bytes,{flag:'wx'})
@@ -43,7 +45,7 @@ export function pack(input,output) {
       const {domain,seed}=rows[0]
       const folder=join(root,id,'control')
       const task=read(join(folder,'task.json'))
-      const files=inputs(folder,domain,join(pub,id))
+      const files=inputs(folder,domain,join(pub,id),task)
       const fingerprint=digest(JSON.stringify(files))
       if (sources.has(fingerprint)) throw Error('DUPLICATE_INPUT')
       sources.add(fingerprint)

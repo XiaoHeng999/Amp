@@ -5,6 +5,7 @@ import {join,resolve} from 'node:path'
 import {readPcbProject} from '../host/dist/src/domains/pcb/project.js'
 import {digest} from './read-dataset.mjs'
 import {adapters} from './engineering-recovery.mjs'
+import {repoEvidence,projectFiles} from './repo-recovery.mjs'
 import {code,design as codeDesign} from './code-recovery.mjs'
 import {search,design as searchDesign} from './search-recovery.mjs'
 import {gradeRecovery,schedules} from './workflow-recovery.mjs'
@@ -12,6 +13,7 @@ import {save} from './recovery-suite.mjs'
 
 const profiles=new Map([...adapters({}),code,search].map(a=>[a.domain,a.profile]))
 const read=file=>JSON.parse(readFileSync(file,'utf8'))
+const codeProject=dir=>Object.fromEntries(projectFiles.map(f=>[f,readFileSync(join(dir,f),'utf8')]))
 const hash=file=>digest(readFileSync(file))
 
 function checkFiles(domain,seed,folder,task,stop) {
@@ -33,6 +35,11 @@ function checkFiles(domain,seed,folder,task,stop) {
       artifact=hash(path)
       assert.equal(read(join(folder,'receipt.json')).artifactDigest,artifact)
     }
+  } else if (domain==='code'&&task.id==='repo-'+seed) {
+    const actual=repoEvidence(folder,seed)
+    assert.deepEqual(evidence,actual)
+    source=digest(JSON.stringify(codeProject(input)))
+    artifact=actual.artifactDigest
   } else if (domain==='code') {
     source=hash(join(input,'limits.py'))
     const {fixed,broken,values,expected}=codeDesign(seed)
