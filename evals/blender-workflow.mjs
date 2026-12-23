@@ -43,7 +43,7 @@ export function verify(edit,before,after) {
   }
 }
 
-async function execute(binary,dir,task,call,policy) {
+export async function execute(binary,dir,task,call,policy) {
   const {edit,mode,sourceDigest}=task
   const {object}=edit
   const source=join(dir,'source.blend'),destination=join(dir,'candidate.blend')

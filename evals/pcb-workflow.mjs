@@ -13,7 +13,7 @@ import {recorder,verifyTrace} from './workflow.mjs'
 
 const save=(file,x)=>writeFileSync(file,JSON.stringify(x,null,2)+'\n',{flag:'wx'})
 const point=fp=>({xMm:fp.xMm,yMm:fp.yMm})
-async function execute(task,call,dir,approve,tools) {
+export async function execute(task,call,dir,approve,tools) {
   const {network,reference,dxMm,dyMm,sourceDigest}=task
   const root=join(dir,'input'),outputRoot=join(dir,'artifacts')
   const read=()=>readPcbProject(root,'demo')
