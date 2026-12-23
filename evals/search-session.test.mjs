@@ -41,3 +41,19 @@ test('interactive grading permits reordered queries but requires actual evidence
     assert.equal(limited.score().status,'budget_exhausted')
   }
 })
+
+import {play} from './search-baselines.mjs'
+test('fixed policy follows returned links, seeded selection is reproducible',async t=>{
+  const tmp=mkdtempSync(join(tmpdir(),'amp-policy-'))
+  t.after(()=>rmSync(tmp,{recursive:true,force:true}))
+  const root=join(tmp,'package'),run=join(tmp,'run')
+  await runSuite([evidenceSearch],run,42,3)
+  pack(run,root)
+  for (const group of loadPackage(root).groups) {
+    const env=()=>openSearch(root,group,'confirm')
+    const fixed=env()
+    assert.equal(play(fixed).length,6)
+    assert.equal(fixed.score().status,'passed')
+    assert.deepEqual(play(env(),1234),play(env(),1234))
+  }
+})
