@@ -42,7 +42,7 @@ await test('08.28 known missing-outline board reports the expected rule violatio
     writeFileSync(join(dir, 'sample.kicad_pro'), '{}')
     writeFileSync(join(dir, 'sample.kicad_pcb'), '(kicad_pcb (version 20211014) (generator pcbnew))')
     const snapshot = snapshotPcbProject(readPcbProject(dir, 'sample'), join(dir, 'versions'), 1)
-    assert.deepEqual(checkPcbRules(snapshot), [{ code: 'MISSING_BOARD_OUTLINE', detail: 'No Edge.Cuts rectangle found' }])
+    assert.deepEqual(checkPcbRules(snapshot), [{ code: 'MISSING_BOARD_OUTLINE', detail: 'No Edge.Cuts geometry found' }])
   } finally { rmSync(dir, { recursive: true, force: true }) }
 })
 

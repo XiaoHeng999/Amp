@@ -1,3 +1,4 @@
+import {analyzeOutline} from './outline.js'
 import {randomUUID} from 'node:crypto'
 import {readWorkspaceFile} from '../../tools/file-tools.js'
 import {assertSnapshot,type PcbSnapshot} from './project.js'
@@ -21,12 +22,10 @@ export function renderPcbSvg(boardBytes: Buffer): Buffer {
 export interface PcbRuleIssue { code: string; detail: string }
 
 export function checkPcbRules(snapshot: PcbSnapshot): PcbRuleIssue[] {
-  const board = Buffer.from(assertSnapshot(snapshot))
-  if (!/^\s*\(kicad_pcb\s/.test(board.toString('utf8'))) throw new Error('INVALID_KICAD_BOARD')
-  const text = board.toString('utf8')
-  const issues: PcbRuleIssue[] = []
-  if (!/\(gr_rect\s+\(start\s+[-\d.]+\s+[-\d.]+\)\s+\(end\s+[-\d.]+\s+[-\d.]+\)[^\n]*?\(layer\s+"Edge\.Cuts"\)/.test(text)) issues.push({ code: 'MISSING_BOARD_OUTLINE', detail: 'No Edge.Cuts rectangle found' })
-  return issues
+  const {report}=analyzeOutline(assertSnapshot(snapshot))
+  if (report.status==='closed') return []
+  if (report.status==='missing') return [{code:'MISSING_BOARD_OUTLINE',detail:'No Edge.Cuts geometry found'}]
+  return [{code:'PCB_OUTLINE_'+report.status.toUpperCase(),detail:JSON.stringify(report)}]
 }
 
 export interface PcbDelivery { id: string; taskId: string; version: number; preview: Buffer; issues: PcbRuleIssue[]; files: { name: string; bytes: Buffer }[] }

@@ -1,3 +1,4 @@
+import {analyzeOutline} from '../domains/pcb/outline.js'
 import {posix,dirname} from 'node:path'
 import {workScope} from '../conversations/plans.js'
 import {projectPath,validPath} from '../conversations/project.js'
@@ -39,7 +40,7 @@ export function registerPcb(dispatcher:ToolDispatcher,name:PcbName) {
       if (digest!==undefined && digest!==project.digest) throw new Error('STALE_PCB_SNAPSHOT')
       const report=inspectPcb(project)
       const data=summary ? {
-        version:report.version,layers:report.layers,manifest:project.manifest,
+        outline:analyzeOutline(project.board).report,version:report.version,layers:report.layers,manifest:project.manifest,
         footprintCount:report.footprints.length,networkCount:report.networks.length,
         references:report.footprints.slice(0,100).map(fp=>fp.reference),
         networks:report.networks.slice(0,100),truncated:report.footprints.length>100 || report.networks.length>100,
