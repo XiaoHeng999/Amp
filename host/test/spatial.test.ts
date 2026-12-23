@@ -70,3 +70,19 @@ else:
     raise RuntimeError("curved surface accepted")
 `)
 })
+
+import {alignmentScript} from '../src/domains/blender/spatial-surface.js'
+
+await test('17.23 reference-axis center alignment and metric separation',options,()=>{
+  run(surfaceScript+alignmentScript+table+`
+transform(o,dict(op="move",frame="reference",reference=desk.name,meters=[0.1,0.2,0]))
+align(o,desk,"Y")
+info = relation(o,desk)
+assert abs(info["offsetMeters"][0]-0.1)<1e-5
+assert abs(info["planarMeters"]-0.1)<1e-5
+assert abs(info["distanceMeters"]-math.sqrt(0.1))<1e-5
+assert surface_info(o,desk,1e-5)["state"]=="contact"
+align(o,desk,"XY")
+assert relation(o,desk)["planarMeters"]<1e-5
+`)
+})

@@ -63,3 +63,20 @@ def place(obj,reference):
     apply_pose(obj,Matrix.Translation(basis(reference) @ delta) @ obj.matrix_world)
     require(surface_info(obj,reference,1e-5)["state"]=="contact","UNSUPPORTED_PLACEMENT")
 `
+
+export const alignmentScript = `
+def center_offset(obj,reference):
+    a,b = extents(obj,reference)
+    lo,hi = extents(reference,reference)
+    return (a+b-lo-hi)*0.5
+
+def relation(obj,reference):
+    offset = center_offset(obj,reference)*meters_per_unit()
+    return dict(offsetMeters=list(offset), distanceMeters=offset.length,
+                planarMeters=math.hypot(offset.x,offset.y))
+
+def align(obj,reference,axes):
+    delta = center_offset(obj,reference)
+    shift = Vector([-delta[i] if axis in axes else 0 for i,axis in enumerate("XYZ")])
+    apply_pose(obj,Matrix.Translation(basis(reference) @ shift) @ obj.matrix_world)
+`
