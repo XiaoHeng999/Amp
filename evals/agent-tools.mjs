@@ -44,6 +44,15 @@ const definitions={
     write_cited_answer:['依据本次检索记录汇总数值或拒答原因，并附有序引用。']
   }
 }
+// Interactive submissions carry their own conclusion, unlike historical Host actions.
+definitions.search_live={
+  find_latest:definitions.search.find_latest,
+  submit_answer:['提交一次最终结论。无确定值时 delayMs 必须为 null。引用按跳排列，同跳按编号排序。',{
+    state:choice('resolved','conflict','insufficient'),
+    delayMs:{anyOf:[{type:'integer',minimum:0},{type:'null'}]},
+    citations:{...array({type:'string',pattern:'^[a-f0-9]{8}$'},0,9),uniqueItems:true}
+  }]
+}
 const domains=new Map(Object.entries(definitions).map(([domain,specs])=>[domain,
   new Map(Object.entries(specs).map(([name,[description,fields={}]])=>{
     const inputSchema=record(fields)
