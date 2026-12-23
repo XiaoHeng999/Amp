@@ -54,3 +54,24 @@ await test('17.25 native KiCad DRC and ERC load independent copies',{skip:!cli &
   }
   assert.equal(readdirSync(root).length,3)
 })
+
+import {compareChecks,parseRuleReport,summarizeCheck} from '../src/domains/pcb/rule-report.js'
+
+await test('17.25 matching survives coordinate changes but preserves multiplicity and rejects rule drift',t=>{
+  const project=readPcbProject(fixture(t),'demo')
+  const item=(x:number)=>({severity:'error',type:'unconnected_items',description:'Disconnected',
+    items:[{uuid:'p1',pos:{x,y:1},description:'Pad 1'}]})
+  const report={source:'demo.kicad_pcb',kicad_version:'9.0.9',coordinate_units:'mm',
+    $schema:'https://schemas.kicad.org/drc.v1.json',included_severities:['error','warning'],
+    violations:[],schematic_parity:[],unconnected_items:[item(1),item(1)]}
+  const summary=(raw:string)=>summarizeCheck({kind:'drc',raw,exitCode:0,detail:'',status:'completed',projectDigest:project.digest},project)
+  const before=summary(JSON.stringify(report))
+  const after=summary(JSON.stringify({...report,unconnected_items:[item(5)]}))
+  const delta=compareChecks(before,after)
+  assert.equal(delta.added.length,0)
+  assert.equal(delta.resolved.length,1)
+  assert.equal(delta.persistent[0]?.items[0]?.xMm,5)
+  assert.throws(()=>compareChecks(before,{...after,rulesDigest:'other'}),/INCOMPATIBLE/)
+  assert.throws(()=>summary(JSON.stringify({...report,unconnected_items:null})),/INVALID_REPORT/)
+  assert.throws(()=>parseRuleReport('drc',JSON.stringify({...report,included_severities:['warning']})),/INCOMPLETE/)
+})

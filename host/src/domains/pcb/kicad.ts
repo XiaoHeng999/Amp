@@ -1,3 +1,4 @@
+import {parseRuleReport} from './rule-report.js'
 import {mkdtemp,readFile,rm,lstat} from 'node:fs/promises'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
@@ -11,6 +12,7 @@ export interface CheckRun {
   exitCode:number|null
   detail:string
   raw?:string
+  projectDigest?:string
 }
 
 export async function runKiCad(binary:string,project:PcbProject,kind:CheckKind,signal?:AbortSignal,timeout=60000):Promise<CheckRun> {
@@ -42,14 +44,8 @@ export async function runKiCad(binary:string,project:PcbProject,kind:CheckKind,s
     if (!stat.isFile() || !stat.size || stat.size>16*1024*1024) return {...base,status:'report_invalid'}
     const raw=await readFile(output,'utf8')
     try {
-      const data:unknown=JSON.parse(raw)
-      if (!data || typeof data!=='object' || !('source' in data) || data.source!==input ||
-          !('coordinate_units' in data) || data.coordinate_units!=='mm' ||
-          !('kicad_version' in data) || typeof data.kicad_version!=='string' || !data.kicad_version ||
-          !('$schema' in data) || data.$schema!=='https://schemas.kicad.org/'+kind+'.v1.json') {
-        return {...base,status:'report_invalid',raw}
-      }
+      if (parseRuleReport(kind,raw).source!==input) return {...base,status:'report_invalid',raw}
     } catch { return {...base,status:'report_invalid',raw} }
-    return {...base,status:'completed',raw}
+    return {...base,status:'completed',raw,projectDigest:project.digest}
   } finally {await rm(root,{recursive:true,force:true})}
 }
