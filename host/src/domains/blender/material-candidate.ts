@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
 import { lstat, mkdtemp, readFile, rm, writeFile, link } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
+import { verifyMaterialCandidate } from './material-verification.js'
 import { runProcess } from '../process.js'
 
 export interface MaterialEdit {
@@ -122,6 +123,9 @@ export async function createMaterialCandidate(binary: string, input: MaterialEdi
     const unchanged = await exists(resolve(cwd,'unchanged'))
     const candidate = resolve(cwd, unchanged ? 'source.blend' : 'candidate.blend')
     const artifactDigest = sha256(await snapshot(candidate))
+    await verifyMaterialCandidate(binary, { source:resolve(cwd,'source.blend'), candidate,
+      object:action.object, slot:action.slot, linear:action.linear }, signal)
+    if (sha256(await snapshot(candidate)) !== artifactDigest) throw new Error('CANDIDATE_CHANGED')
     if (sha256(await snapshot(action.source)) !== sourceDigest) throw new Error('SCENE_CHANGED')
     signal?.throwIfAborted()
     // Atomic create-only publication. A concurrent writer can never be replaced.

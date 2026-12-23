@@ -1,3 +1,4 @@
+import { verifyMaterialCandidate } from '../src/domains/blender/material-verification.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdtempSync, writeFileSync, rmSync, existsSync, readFileSync } from 'node:fs'
@@ -61,4 +62,13 @@ bpy.ops.wm.save_as_mainfile(filepath=${JSON.stringify(edit.source)})
     const repeat=await createMaterialCandidate(binary,again,(await planMaterialEdit(again)).fingerprint)
     assert.ok(repeat.unchanged)
     assert.equal(repeat.artifactDigest,result.artifactDigest)
+    const check={...plan,candidate:edit.destination}
+    await assert.rejects(verifyMaterialCandidate(binary,{...check,linear:[1,1,1]}),/VERIFICATION_FAILED/)
+    execFileSync(binary,['-b','--factory-startup','--disable-autoexec',edit.destination,
+      '--python-exit-code','1','--python-expr',`
+import bpy
+bpy.data.objects["Plate"].material_slots[1].material.diffuse_color = (1,0,1,1)
+bpy.ops.wm.save_as_mainfile(filepath=bpy.data.filepath)
+`],{timeout:30000})
+    await assert.rejects(verifyMaterialCandidate(binary,check),/VERIFICATION_FAILED/)
   })
