@@ -1,5 +1,6 @@
 // Paired read suites must change one answer while preserving all eight prompts.
 import {writeFileSync} from 'node:fs'
+import {overlap} from './read-audit.mjs'
 import {canonical,dataset,quality} from './read-quality.mjs'
 
 export function checkPair(group) {
@@ -19,9 +20,17 @@ export function checkPair(group) {
   return null
 }
 
-export function gate(data) {
+export function confirmationErrors(reference,data) {
+  const {conflicts,repeatedTemplates}=overlap(reference,data)
+  const errors=[]
+  if (conflicts.length) errors.push({reason:'REFERENCE_OVERLAP',conflicts})
+  if (repeatedTemplates) errors.push({reason:'REFERENCE_TEMPLATE',repeatedTemplates})
+  return errors
+}
+
+export function gate(data,reference) {
   const stats=quality(data)
-  const errors=[],warnings=[]
+  const errors=reference?confirmationErrors(reference,data):[],warnings=[]
   const groups=Map.groupBy(data.projects,p=>p.origin)
   for (const group of groups.values()) {
     const reason=checkPair(group)
@@ -37,12 +46,12 @@ export function gate(data) {
   for (const [name,row] of Object.entries(stats.families)) {
     if (row.templates===1) warnings.push({reason:'SINGLE_TEMPLATE',family:name})
   }
-  return {tasks_digest:data.tasks_digest,groups:groups.size,passed:errors.length===0,errors,warnings}
+  return {tasks_digest:data.tasks_digest,reference:reference?.tasks_digest,groups:groups.size,passed:errors.length===0,errors,warnings}
 }
 if (import.meta.main) {
-  const [root,out]=process.argv.slice(2)
-  if (!out) throw Error('Usage: read-pair-gate.mjs DATASET NEW_REPORT')
-  const result=gate(dataset(root))
+  const [root,out,reference]=process.argv.slice(2)
+  if (!out) throw Error('Usage: read-pair-gate.mjs DATASET NEW_REPORT [REFERENCE_DATASET]')
+  const result=gate(dataset(root),reference?dataset(reference):undefined)
   writeFileSync(out,JSON.stringify(result,null,2)+'\n',{flag:'wx'})
   console.log({groups:result.groups,errors:result.errors.length,warnings:result.warnings.length})
   if (!result.passed) process.exitCode=1

@@ -26,3 +26,15 @@ test('comparison preserves seed assignments and rejects origin drift',()=>{
   assert.throws(()=>match([a],[b],[a,a,c,c]),/UNMATCHED/)
   assert.throws(()=>match([a],[a],[a,a]),/DUPLICATE/)
 })
+
+import {confirmationErrors} from './read-pair-gate.mjs'
+test('strict confirmation rejects reused seeds and numeric prompt rewrites',()=>{
+  const sample=(id,origin,instruction)=>({
+    projects:[{id,origin,primary:id,behavior:id,source_digest:id}],
+    tasks:[{domain:'pcb',family:'absent',instruction}]
+  })
+  const reference=sample('a','seed1','find U99')
+  const errors=confirmationErrors(reference,sample('b','seed1','Find U98'))
+  assert.deepEqual(errors.map(e=>e.reason),['REFERENCE_OVERLAP','REFERENCE_TEMPLATE'])
+  assert.deepEqual(confirmationErrors(reference,sample('c','seed2','locate U99')),[])
+})
