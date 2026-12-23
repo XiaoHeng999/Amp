@@ -34,3 +34,39 @@ transform(o,dict(op="move",frame="local",meters=[0.05,0,0]))
 assert (o.matrix_world.translation-Vector((-2,14,1))).length<1e-5
 `)
 })
+
+import {surfaceScript} from '../src/domains/blender/spatial-surface.js'
+
+const table = `
+o = bpy.context.object
+o.scale = (0.2,0.2,0.2)
+bpy.context.scene.unit_settings.system = "METRIC"
+bpy.ops.mesh.primitive_cube_add(location=(2,3,0))
+desk = bpy.context.object
+desk.scale = (2,1,0.1)
+desk.rotation_euler.z = math.pi/2
+bpy.context.view_layer.update()
+place(o,desk)
+`
+await test('17.23 surface contact, gap, penetration and uncertain support',options,()=>{
+  run(surfaceScript+table+`
+def status():
+    return surface_info(o,desk,1e-5)["state"]
+assert status()=="contact"
+for z, expected in [(0.4,"floating"),(0.25,"penetrating"),(-1,"undetermined")]:
+    o.location.z=z
+    bpy.context.view_layer.update()
+    assert status()==expected
+o.location=(5,3,0.3)
+bpy.context.view_layer.update()
+assert status()=="undetermined"
+desk.modifiers.new("Bevel","BEVEL")
+bpy.context.view_layer.update()
+try:
+    tabletop(desk)
+except ValueError as error:
+    assert str(error)=="UNSUPPORTED_SURFACE"
+else:
+    raise RuntimeError("curved surface accepted")
+`)
+})
