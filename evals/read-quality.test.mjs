@@ -39,3 +39,22 @@ test('transitive aliases stay together or fail closed',()=>{
   const {dev,test:held}=partition([...linked,project('d')])
   assert.ok([dev,held].some(group=>linked.every(p=>group.includes(p))))
 })
+
+import {majority,overlap} from './read-audit.mjs'
+test('alias conflicts are hard failures while shared templates are reported separately',()=>{
+  const t={domain:'pcb',family:'absent',instruction:'Find U99'}
+  const dev={projects:[project('a')],tasks:[t]}
+  const held={projects:[{...project('b'),primary:'a'}],tasks:[{...t,instruction:'Find U10'}]}
+  assert.deepEqual(overlap(dev,held),{conflicts:[{key:'primary',dev:['a'],test:'b'}],
+    repeatedInstructions:0,repeatedTemplates:1})
+})
+
+test('dev-only prediction handles ties deterministically and skips unknown families',()=>{
+  const tasks=['b','a'].map(task_id=>({task_id,domain:'pcb',family:'location'}))
+  const answers=new Map(tasks.map(t=>[t.task_id,{expected:t.task_id}]))
+  const held=[{...tasks[0],task_id:'new'},{...tasks[0],family:'absent'}]
+  const rows=majority({tasks,answers},held)
+  assert.equal(rows.length,1)
+  assert.equal(rows[0].answer,'a')
+  assert.deepEqual(rows,majority({tasks:tasks.toReversed(),answers},held))
+})
