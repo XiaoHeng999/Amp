@@ -45,3 +45,18 @@ test('package verification detects changed input and private traces after export
   writeFileSync(join(root,'private/trials.jsonl'),'')
   assert.throws(()=>loadPackage(root),/DATASET_CHANGED/)
 })
+
+import {stage} from './recovery-trial.mjs'
+test('single-task staging excludes seed IDs, reference paths and fault metadata',async t=>{
+  const tmp=mkdtempSync(join(tmpdir(),'amp-stage-'))
+  t.after(()=>rmSync(tmp,{recursive:true,force:true}))
+  const root=join(tmp,'data'),run=join(tmp,'run'),out=join(tmp,'agent')
+  await runSuite([search],run,42,1)
+  pack(run,root)
+  const request=stage(root,'search-42',out)
+  assert.deepEqual(Object.keys(request),['instruction','files','allowedTools'])
+  assert.equal(request.files.length,7)
+  assert.doesNotMatch(JSON.stringify(request),/search-42|oracle|steps|schedule|TIMEOUT/)
+  assert.throws(()=>stage(root,'search-42',out),/EEXIST/)
+  assert.throws(()=>stage(root,'../private',out),/UNKNOWN_TASK/)
+})
