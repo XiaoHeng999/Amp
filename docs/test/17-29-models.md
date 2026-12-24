@@ -334,3 +334,54 @@ node evals/gap-holdout.mjs check "$R/1729k42-build" "$R/new-holdout" \
 检查项包括源摘要、Search 首个查询主体、Code 基线输入和期望值、PCB 目标初始坐标、Blender 定位块及对象在桌面坐标系的位置（按微米量化）。仅比较指定基线。改变种子仍可能因生成器周期产生相同布局，遇到 SOURCE_OVERLAP 请重新选择种子和新目录。留出集隔离了所检查的来源特征，仍共享任务模板和错误注入策略，适合评估同类任务对新输入的泛化。
 
 本地验收中，专项开发批次 21 题和留出批次 18 题的参考恢复分别通过 21 和 18 题，主动停止均为 0 题通过。四组运行均无运行错误。这些数据为脚本检查结果。
+
+## 17.29K.4.3–K.4.5 多模型、披露方式和跨分区比较
+
+沿用 K.4.1 的开发批次和 K.4.2 的新来源留出批次、工具链及对应工程目录。示例配置使用两个已启动的本地 Chat Completions 服务，端口 19581 和 19582，模型名分别为 Qwen3-0.6B 和 Qwen3-8B。推理服务须启用工具解析。每个策略使用独立的环境会话，输出根目录须为新目录。
+
+```bash
+R=evals/reports
+C=evals/control-matrix.example.json
+node evals/control-matrix.mjs "$C" "$R/1729k43"
+node evals/control-comparison.mjs "$C" "$R/1729k43" "$R/1729k45"
+```
+
+矩阵入口按 datasets、clients、strategies 的笛卡尔积执行。可以通过修改数组只运行部分组。单组入口 control-model.mjs 也支持顶层 strategy，默认 full。对照命令可以离线重算，无需再次连接模型服务。它读取每组目录的 summary.json 和 episodes.jsonl，核对任务范围、数据指纹、发布包摘要（如有）、模型和策略设置。只有配置中的组都齐全才会生成总览。index.html 链接各分区的轨迹页，comparison.json 提供结果、同题配对和跨分区统计。
+
+| 策略 | 接手时向模型展示的工具 | 查询规则 |
+|---|---|---|
+| full | 全部工具及参数定义 | 可直接调用 |
+| progressive | describe_tool 和可选工具目录 | 先按名称查询，再调用已启用的工具 |
+| preview | 全部工具名称和简化参数 | 首次调用只返回定义，后续请求才能执行 |
+
+重放接手前历史使用原策略，之后重置工具可见性及相关计数，保留工程状态、证据和轮数。所有策略都能看到相同的公开交互历史，历史可能包含调用参数示例。每次查询消耗一轮。一次模型输出内多个工具请求使用同一份参数可见性快照。未披露工具的直接执行会被环境拦截。参数查询不计为实际调用尝试，实际调用被拒仍计入尝试。noCall 表示没有实际调用尝试且未出现运行错误的题数。token 仅统计成功解析的响应，服务缺少用量字段时显示空值。
+
+同一数据集内，按任务键比较同模型的不同策略或同策略的不同模型。跨数据集不做逐题配对，只对同模型同策略的共同领域分别计算通过率，并等权平均。差值为配置中后组减前组。开发集 21 题，留出集 18 题，PCB 分别占 6 题和 3 题。样本量小，不能从单次排名推断普遍结论。异常题保留在分母并单列。
+
+本地复现可在两个终端分别启动 vLLM。先设置本机权重目录、服务名、端口、空闲 GPU 和显存占比。此次使用 8192 上下文、温度 0、每次最多生成 512 token、自动工具选择、关闭思考和连续拒绝循环保护开启。两模型各自部署到一张 GPU。不同组的延迟受共享负载影响，未用于速度排名。
+
+```bash
+HF_HUB_OFFLINE=1 CUDA_VISIBLE_DEVICES="$GPU" VLLM_NO_USAGE_STATS=1 \
+python -m vllm.entrypoints.openai.api_server --model "$WEIGHTS" \
+  --served-model-name "$MODEL" --host 127.0.0.1 --port "$PORT" \
+  --gpu-memory-utilization "$GPU_FRACTION" --max-model-len 8192 \
+  --enforce-eager --enable-auto-tool-choice --tool-call-parser hermes \
+  --default-chat-template-kwargs '{"enable_thinking":false}'
+```
+
+如需分批运行，可以使用 control-matrix.mjs 导出的 plan(config) 获取每组的 dir 与 config，将每组交给 control-model.mjs 的 runModel(config, join(root, dir))。本次实测分批按策略并发执行，每个策略先开发集再留出集。比较命令使用各组原始轨迹，无需合并汇总文件。客户端的 MODEL_NO_TOOL_CALL 仅表示该响应没有可执行的工具调用。实测两套服务的 Hermes 日志均记录过 JSON 解析失败，HTTP 返回成功不能排除解析失败。
+
+### 本地结果
+
+12 组共 234 次恢复尝试，开发和留出集共 39 道题。运行器记录 0 个运行错误。Qwen3-0.6B 的六组通过数均为 0，其中 progressive 共 100 次调用尝试全部触发 SCHEMA_REQUIRED。下表为 Qwen3-8B 的通过数，领域等权列取四个领域各自通过率的平均值。
+
+| 分区 | 策略 | Search | Code | PCB | Blender | 总计 | 领域等权 |
+|---|---|---|---|---|---|---|---|
+| dev | full | 7/9 | 1/3 | 2/6 | 3/3 | 13/21 | 61.1% |
+| dev | progressive | 6/9 | 0/3 | 0/6 | 0/3 | 6/21 | 16.7% |
+| dev | preview | 8/9 | 1/3 | 6/6 | 1/3 | 16/21 | 63.9% |
+| holdout | full | 7/9 | 2/3 | 1/3 | 3/3 | 13/18 | 69.4% |
+| holdout | progressive | 7/9 | 1/3 | 0/3 | 0/3 | 8/18 | 27.8% |
+| holdout | preview | 8/9 | 1/3 | 3/3 | 0/3 | 12/18 | 55.6% |
+
+留出集的 full 与 preview 同时通过 9 题，仅 full 通过 4 题，仅 preview 通过 3 题，均未通过 2 题。策略切换有得有失。PCB 与 Blender 的样本少，适合进一步按任务类型复测。可用 1729k45/index.html 进入分区轨迹页。
