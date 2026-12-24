@@ -9,7 +9,6 @@ export function plan({datasets,clients,strategies}) {
     if (!names.length||names.some(n=>typeof n!=='string'||!/^\w[\w-]*$/.test(n))||
         new Set(names).size!==names.length) throw Error('INVALID_MATRIX')
   if (strategies.some(s=>!['full','progressive','preview'].includes(s))) throw Error('INVALID_STRATEGY')
-  clients.forEach(configure)
   const jobs=[]
   for (const dataset of datasets) for (const client of clients) for (const strategy of strategies)
     jobs.push({dir:[dataset.name,client.name,strategy].join('.'),config:{...dataset,client,strategy}})
@@ -18,6 +17,9 @@ export function plan({datasets,clients,strategies}) {
 
 export async function matrix(config,out) {
   const jobs=plan(config)
+  config.clients.forEach(configure)
+  if (config.clients.some(c=>c.disclosure==='preview')&&config.strategies.some(s=>s!=='preview'))
+    throw Error('CONFLICTING_DISCLOSURE')
   mkdirSync(out)
   const results=[]
   for (const {dir,config:settings} of jobs) {

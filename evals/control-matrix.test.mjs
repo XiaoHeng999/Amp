@@ -7,6 +7,7 @@ import {join} from 'node:path'
 import {searchCase} from './search-gap.mjs'
 import {writeBatch} from './model-pairs.mjs'
 import {gapVersion} from './gap-session.mjs'
+import {compare} from './control-comparison.mjs'
 import {matrix,plan} from './control-matrix.mjs'
 
 const clients=['m1','m2'].map(name=>({name,model:name,baseURL:'http://127.0.0.1:1/v1'}))
@@ -33,10 +34,19 @@ test('two model clients run each strategy against the same task without recordin
     {id:'tool',tool:'find_similar',domain:'search',code:'TOOL_UNAVAILABLE',hits:[{}]}]},94000,'tool')
   writeBatch(input,'controls',gapVersion,[row])
   const baseURL='http://127.0.0.1:'+server.address().port+'/v1'
-  const results=await matrix({...config,datasets:[{name:'dev',input}],clients:clients.map(c=>({...c,baseURL}))},out)
+  const settings={...config,datasets:[{name:'dev',input}],clients:clients.map(c=>({...c,baseURL}))}
+  const results=await matrix(settings,out)
   assert.equal(seen.length,6)
   assert.equal(seen.filter(([,tool])=>tool==='describe_tool').length,2)
   assert.equal(new Set(results.map(r=>r.dataset)).size,1)
   assert.ok(results.every(r=>r.total===1&&!r.errors&&!r.passed))
   assert.ok(!readFileSync(join(out,'matrix.json'),'utf8').includes(baseURL))
+  const saved=join(root,'reports')
+  settings.clients[0].keyEnv='AMP_TEST_UNAVAILABLE_KEY'
+  const report=compare(settings,out,saved)
+  assert.equal(report.pairs.length,9)
+  assert.ok(report.pairs.every(p=>p.neither===1))
+  assert.ok(!readFileSync(join(saved,'comparison.json'),'utf8').includes(baseURL))
+  settings.clients[0].model='different'
+  assert.throws(()=>compare(settings,out,join(root,'other')),/CONFIG_CHANGED/)
 })
