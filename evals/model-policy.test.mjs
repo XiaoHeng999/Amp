@@ -45,3 +45,22 @@ test('invalid calls cannot exceed the session budget',async()=>{
   assert.equal(env.evaluate().status,'budget_exhausted')
   assert.equal(env.trace().length,6)
 })
+
+test('previews disclose only, even with actionable arguments and duplicate calls in a batch',async()=>{
+  const env=mock('progressive')
+  const args={state:'insufficient',citations:[],delayMs:null}
+  let round=0
+  await playModel(env,async(messages,tools)=>{
+    const schema=tools.find(t=>t.function.name==='submit_answer').function.parameters
+    if (!round++) {
+      assert.deepEqual(schema.properties,{})
+      return {calls:[call('a','submit_answer',args),call('b','submit_answer',{})]}
+    }
+    assert.equal(JSON.parse(messages.at(-1).content).executed,false)
+    assert.ok(schema.properties.citations)
+    return {calls:[call('c','submit_answer',args)]}
+  },[],{disclosure:'preview'})
+  assert.deepEqual(env.trace().map(e=>e.request.op),['describe','describe','call'])
+  assert.deepEqual(env.trace()[0].request.previewArgs,args)
+  assert.equal(env.evaluate().status,'passed')
+})
