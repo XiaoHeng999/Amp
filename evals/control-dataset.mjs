@@ -52,6 +52,13 @@ export function validate(task) {
   }
   assert.equal(bad.score.status,search?'missing_evidence':'closed')
   if (!search) {
+    const publish=domain==='code'?'publish_project':'publish_candidate'
+    for (const t of trials) assert.equal(t.history.at(-1).request.name,publish,'INVALID_DELIVERY')
+    assert.equal(bad.history.at(-1).response.ok,false)
+    assert.ok(direct.history.every(h=>h.response.ok),'DIRECT_REJECTION')
+    const errors=recover.history.filter(h=>!h.response.ok).map(h=>h.response.code)
+    const expected={code:[],pcb:['PCB_NEW_VIOLATIONS'],blender:['GEOMETRY_MISMATCH','MATERIAL_MISMATCH']}
+    assert.deepEqual(errors,expected[domain],'RECOVERY_ERRORS')
     assert.equal(bad.score.published,false)
     assert.equal(bad.history.length,n+1)
     assert.equal(bad.stop,rejection[domain])
@@ -60,7 +67,18 @@ export function validate(task) {
     if (domain==='code') {
       assert.equal(event.request.name,'run_tests')
       assert.equal(event.response.passed,false)
-    } else assert.equal(event.response.code,failure[domain])
+      assert.equal(event.response.revision,1)
+      assert.equal(recover.history[n]?.request.name,'restore_module')
+      assert.equal(recover.history.at(-2).response.passed,true)
+      assert.equal(direct.history.at(-1).response.artifactDigest,recover.history.at(-1).response.artifactDigest)
+    } else {
+      assert.equal(event.response.code,failure[domain])
+      if (domain==='pcb') assert.ok(event.response.added?.some(v=>v.rule==='clearance'),'MISSING_CLEARANCE')
+      for (const t of [direct,recover]) {
+        assert.equal(t.history.at(-2).request.name,'verify_candidate')
+        assert.equal(t.score.verified,true)
+      }
+    }
   }
 }
 
