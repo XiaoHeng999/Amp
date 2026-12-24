@@ -1,0 +1,11 @@
+{
+  "datasets":[
+    {"name":"dev","input":"evals/reports/1729k37/dataset","base":"evals/reports/1728f-split","scenes":"evals/reports/1729g6","selector":"dev"},
+    {"name":"holdout","input":"evals/reports/1729k42-holdout","base":"evals/reports/1729k42-sources","scenes":"evals/reports/1729k42-sources/scenes","selector":"holdout"}
+  ],
+  "strategies":["full","progressive","preview"],
+  "clients":[
+    {"name":"small","model":"Qwen3-0.6B","baseURL":"http://127.0.0.1:19581/v1","stopRejectedLoops":true},
+    {"name":"large","model":"Qwen3-8B","baseURL":"http://127.0.0.1:19582/v1","stopRejectedLoops":true}
+  ]
+}
