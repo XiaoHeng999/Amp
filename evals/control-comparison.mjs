@@ -38,6 +38,22 @@ export function paired(left,right) {
   return result
 }
 
+// Across corpora the task IDs differ. Equal domain weights remove the mix effect.
+export function contrasts(results) {
+  const output=[]
+  const rate=g=>g.passed/g.total
+  for (const [i,left] of results.entries()) for (const right of results.slice(i+1)) {
+    if (left.client!==right.client||left.strategy!==right.strategy||left.group===right.group) continue
+    const domains=Object.keys(left.domains).filter(d=>Object.hasOwn(right.domains,d))
+    if (!domains.length) continue
+    const domainDelta=Object.fromEntries(domains.map(d=>[d,rate(right.domains[d])-rate(left.domains[d])]))
+    const mean=r=>domains.reduce((sum,d)=>sum+rate(r.domains[d]),0)/domains.length
+    output.push({left:left.dir,right:right.dir,errors:left.errors+right.errors,
+      leftMacro:mean(left),rightMacro:mean(right),macroDelta:mean(right)-mean(left),domainDelta})
+  }
+  return output
+}
+
 export function compare(config,root,out) {
   const reports=new Map(),results=[],pairs=[]
   for (const {dir,config:c} of plan(config)) {
@@ -62,7 +78,7 @@ export function compare(config,root,out) {
     reports.set(dir,report)
   }
   mkdirSync(out)
-  const result={version:'amp.comparison.v1',results,pairs}
+  const result={version:'amp.comparison.v1',results,pairs,contrasts:contrasts(results)}
   save(join(out,'comparison.json'),result)
   for (const group of config.datasets) {
     const selected=results.filter(r=>r.group===group.name).map(r=>reports.get(r.dir))

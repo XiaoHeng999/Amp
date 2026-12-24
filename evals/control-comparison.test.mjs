@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {counts,paired} from './control-comparison.mjs'
+import {counts,paired,contrasts} from './control-comparison.mjs'
 
 const a={key:'a',id:'one',passed:true},b={key:'b',id:'two',passed:false}
 const batch=rows=>({dataset:'d',rows})
@@ -21,4 +21,15 @@ test('skip prefix actions and do not turn unavailable token counts into zero',()
     {failedTurn:0,history:[call],usage:[{prompt:4,completion:8}]},{failedTurn:2,history:[],error:{}}])
   assert.deepEqual(result,{total:3,passed:0,errors:1,noCall:1,lookups:1,calls:1,accepted:1,
     requests:2,prompt:16,completion:null})
+})
+
+test('compare shared domains with equal weight despite different corpus sizes',()=>{
+  const left={dir:'dev.a.full',group:'dev',strategy:'full',client:'a',errors:0,
+    domains:{code:{passed:1,total:1},pcb:{passed:0,total:3},extra:{passed:1,total:1}}}
+  const right={...left,dir:'holdout.a.full',group:'holdout',
+    domains:{code:{passed:1,total:2},pcb:{passed:1,total:2}}}
+  const out=contrasts([left,right,{...right,client:'b'},{...right,strategy:'preview'}])
+  assert.equal(out.length,1)
+  assert.deepEqual(out[0].domainDelta,{code:-0.5,pcb:0.5})
+  assert.equal(out[0].macroDelta,0)
 })
