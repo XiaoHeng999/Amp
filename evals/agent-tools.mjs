@@ -63,6 +63,20 @@ definitions.code_live={
   restore_module:['按版本撤销指定源文件的修改。',{file:moduleName,revision:{type:'integer',minimum:0}}],
   publish_project:['复查原件并验证当前版本，成功后结束。',{revision:{type:'integer',minimum:0}}]
 }
+const revision={revision:{type:'integer',minimum:1}}
+const lifecycle={
+  simulate_approval:['查询当前规划版本的模拟审批决定。',revision],
+  execute_plan:['执行已批准的规划，生成临时候选。失败需重新规划。',revision],
+  verify_candidate:['重开检查该版本候选与任务目标，返回验收结果。',revision],
+  publish_candidate:['交付已通过验收的当前版本并结束。',revision]
+}
+definitions.pcb_live={
+  inspect_board:definitions.pcb.inspect_board,
+  inspect_network:definitions.pcb.inspect_network,
+  inspect_footprint:definitions.pcb.inspect_footprint,
+  plan_footprint_move:definitions.pcb.plan_footprint_move,
+  ...lifecycle
+}
 const domains=new Map(Object.entries(definitions).map(([domain,specs])=>[domain,
   new Map(Object.entries(specs).map(([name,[description,fields={}]])=>{
     const inputSchema=record(fields)
