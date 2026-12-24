@@ -58,12 +58,12 @@ export function challenge(seed,hop,trap) {
   return {version:'amp.chain.v1',key,seed,hop,trap,task,trials}
 }
 
-if (import.meta.main) {
-  const [out,n='12']=process.argv.slice(2)
+export function generateChains(out,n=12) {
   const count=Number(n)
   if (!Number.isSafeInteger(count)||count<1) throw Error('INVALID_COUNT')
   const rows=[]
   for (let i=0;i<count;i++) for (const hop of [2,3]) for (const trap of [false,true])
     rows.push(challenge(90000+i,hop,trap))
-  console.log(writeBatch(out,'chains','amp.chain.v1',rows,{seeds:count,trials:rows.length*3}))
+  return writeBatch(out,'chains','amp.chain.v1',rows,{seeds:count,trials:rows.length*3})
 }
+if (import.meta.main) console.log(generateChains(...process.argv.slice(2)))
