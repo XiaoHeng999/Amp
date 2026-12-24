@@ -294,3 +294,43 @@ node evals/gap-audit.mjs "$G" "$B" "$R/rechecked.json" --scenes "$S" "$R/1729k37
 覆盖报告 diversity.json 分别统计来源复用、来源与指令同时相同、操作流程相似。流程分组保留工具顺序、错误码、查询字段、答案状态、代码模块和直接执行的规划目标，Blender 位移按微米量化。每组按 ID 字典序选一个样本写入精简批次，原始数据不变。分组属于规则近似，无法证明不同工程语义等价。extraTurns 是纠错轨迹比直接轨迹多用的轮数，remaining 是纠错完成后的剩余预算，rejections 只计工具明确拒绝的调用。模型难度需要另行评测。
 
 本地批次 1729k37 共 21 题、18 个输入来源、63 条轨迹，关联 12 种真实反馈模式。1729k38 精简为 17 题、51 条轨迹。与 1.0.0 对比，12 题复用来源，其中 3 道 Code 题连指令也相同，只改变了故障路径。精简批次仍保留这些开发对照，不可用作独立留出集。两个批次均使用 amp.gap.control.v1，与 J.12 使用的 amp.control.v1 分开存放。
+
+## 17.29K.4.1 专项集接入统一恢复评测
+
+沿用 J.12 的 Node 22、Python、KiCad 与 Blender 环境。运行器和评分器读取 summary.json 的版本，支持原任务集 amp.control.v1 和专项集 amp.gap.control.v1。完整专项批次和精简批次均可运行。给每次运行分配新输出路径。
+
+```bash
+R=evals/reports
+D="$R/1729k37/dataset"
+for p in reference negative; do
+  node evals/control-runner.mjs "$D" "$R/1728f-split" "$R/1729g6" "$R/1729k41-$p" "$p" || exit 1
+  node evals/control-metrics.mjs "$D" "$R/1729k41-$p" "$R/1729k41-$p.json" || exit 1
+done
+node evals/control-report.mjs "$R/1729k41.html" "$R/1729k41-reference.json" "$R/1729k41-negative.json"
+```
+
+专项题交接点是最后一次注入的拒绝，模型能看到截至该轮的真实历史。先在原环境复现并核对响应，保留轮数消耗。reference 重放余下纠错动作。negative 在同一交接点主动停止，新增调用为零，因此只能用于验证停止时不能算通过。它与 J.12 主动提交错误答案或尝试提前发布的负例不同。Search 引用修正题可能在接手前已完成全部必要查询，剩余证据指标分母为零时显示 —。原有模型配置可修改 input、base、scenes、selector 后使用。这里的本地专项批次没有 J.13 发布清单，配置中需去掉原发布包的 pin。
+
+## 17.29K.4.2 构建新来源留出集
+
+```bash
+R=evals/reports
+B="$R/1729k42-sources"
+D="$R/1729k42-holdout"
+node evals/gap-sources.mjs "$B" 96009
+node evals/gap-holdout.mjs build "$R/1729k3-gaps.json" "$B" "$R/1729k42-build" "$D" \
+  "$R/1729j13-1.0.0" "$R/1729k37/dataset"
+node evals/control-runner.mjs "$D" "$B" "$B/scenes" "$R/1729k42-reference" reference holdout
+node evals/control-runner.mjs "$D" "$B" "$B/scenes" "$R/1729k42-negative" negative holdout
+```
+
+第一步生成三套 Python 工程、三块板和三个 Blender 复合场景，并执行原生检查。工程包沿用 dev 子目录布局，位于独立的来源根目录。第二步同时生成九道 Search 题，每块板只取一个位移，执行三条脚本路径并重新构建验收。最后与给定的每个基线及本批其他题目比较，发现冲突就停止导出。只有通过筛查的批次标为 holdout。summary.json 记录父批次和基线指纹。对已构建的中间目录可单独运行以下检查。
+
+```bash
+node evals/gap-holdout.mjs check "$R/1729k42-build" "$R/new-holdout" \
+  "$R/1729j13-1.0.0" "$R/1729k37/dataset"
+```
+
+检查项包括源摘要、Search 首个查询主体、Code 基线输入和期望值、PCB 目标初始坐标、Blender 定位块及对象在桌面坐标系的位置（按微米量化）。仅比较指定基线。改变种子仍可能因生成器周期产生相同布局，遇到 SOURCE_OVERLAP 请重新选择种子和新目录。留出集隔离了所检查的来源特征，仍共享任务模板和错误注入策略，适合评估同类任务对新输入的泛化。
+
+本地验收中，专项开发批次 21 题和留出批次 18 题的参考恢复分别通过 21 和 18 题，主动停止均为 0 题通过。四组运行均无运行错误。这些数据为脚本检查结果。
