@@ -8,13 +8,13 @@ import {readBatch,writeBatch} from './model-pairs.mjs'
 import {auditGaps} from './gap-audit.mjs'
 import {save} from './recovery-suite.mjs'
 
-export async function buildGaps(report,base,scenes,out) {
+export async function buildGaps(report,base,scenes,out,{searchStart=93000,pcbSeed=11,pcbCount=2}={}) {
   mkdirSync(out)
   save(join(out,'gaps.json'),report)
   const jobs={
-    search:dir=>generateSearch(report,dir),
+    search:dir=>generateSearch(report,dir,searchStart),
     code:dir=>generateCode(report,base,dir),
-    pcb:dir=>generatePcb(report,base,dir),
+    pcb:dir=>generatePcb(report,base,dir,pcbSeed,pcbCount),
     blender:dir=>generateBlender(report,scenes,dir)
   }
   const rows=[]
