@@ -62,3 +62,28 @@ node evals/blender-layout.mjs evals/reports/shared-run 42 3 shared
 - shared 将两种材质交替分配到目标网格各面，另有一至三个对象使用相同材质。只编辑从零计数的第 1 槽，检查其他用户的槽位和颜色、目标非编辑槽、面分配与修改后的材质用户列表。
 
 每组 summary.json 汇总执行记录。空间任务的 layout.json 描述生成参数，task.json 保存题面与目标。共享材质组使用 cases.json 描述场景。每题 episode.json 保存检查、规划、模拟审批、执行和验证过程，candidate/source.blend 是交付副本。空间任务使用完整工具描述，共享材质任务采用渐进披露，因此不能直接用总轮数判断难度。这些是受信任的本地脚本基线，未纳入原有分组包。
+
+## 17.29G.5–G.6 异常与复合场景
+
+```bash
+node evals/blender-blockers.mjs evals/reports/blockers 42
+node evals/blender-composite.mjs evals/reports/composite 42 3
+```
+
+第一条命令生成正常改色、名称歧义、资源缺失三种对照。策略根据公开指令与检查结果选择行动。重复名称须有不同的匹配对象，缺失资源须有依赖检查证据。两类停止都不允许进入编辑流程或导出候选。clarification_required 用于请求澄清，missing_asset 表示需要补充资源。
+
+第二条命令对每个种子分别执行直接组和恢复组。先在旋转桌面上相对定位块摆放杯子，再隔离共享材质并改色。两阶段使用独立脚本会话，摆放结果保存在临时目录。恢复组先提交错误颜色，要求重开验证返回 MATERIAL_MISMATCH，再重新规划和模拟审批。最终检查同时核对杯底接触、相对位置及保护对象材质。各题保留 source.blend、task.json、episode.json 和最终 candidate/source.blend。两组按布局参数配对，分别生成文件。种子 42 至 44 的直接组每题 24 轮，恢复组每题 28 轮。这些实验没有测试模型自主分解任务的能力。
+
+## 17.29H.1 PCB 组移动交互
+
+将前述 pcb-refusal.mjs 生成的目录作为输入。groups 是专用套件入口，独立于 dev、test 和 confirm 分组。只使用可信的本地合成包。
+
+```bash
+base=evals/reports/pcb-constraints
+node evals/pcb-group-baseline.mjs "$base" evals/reports/group-sessions
+node evals/agent-session.mjs "$base" groups group-42-2 progressive
+```
+
+JSONL 第一个请求可用 {"op":"describe","name":"inspect_group"}，然后发送 {"op":"call","name":"inspect_group","args":{}}。根据返回的网络顺序和位移列表调用 plan_group_move，参数为 references 和 dxMm。后续工具均需先获取描述。依次使用当前 revision 调用 simulate_approval、execute_plan。失败后才能尝试下一项，成功后调用 verify_candidate、publish_candidate。report_blocker 接受 missing、locked、exhausted，必须有检查或尝试记录。环境在交付前重新读取工程，在拒绝时核对没有交付文件。CLI 最后可指定一个不存在的输出目录。
+
+status 为 passed 代表通过验收。decision 为 delivered 才有交付文件，refused 表示拒绝证据通过验收。不得将全部通过数统计为交付数。种子 42 至 44 共 21 题，脚本基线交付 6 题并正确拒绝 15 题。
