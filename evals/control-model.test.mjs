@@ -39,3 +39,48 @@ test('model tool responses can complete a real search task',async()=>{
   assert.ok(row.passed)
   assert.equal(row.newTurns,3)
 })
+
+test('takeover hides schemas without resetting evidence or refunding turns',async()=>{
+  for (const disclosure of ['catalog','preview']) {
+    let round=0
+    const row=await evaluate(task,{},{mode:'progressive',disclosure,complete:async(messages,tools)=>{
+      const names=tools.map(t=>t.function.name)
+      let name,args
+      if (!round) {
+        if (disclosure==='catalog') {
+          assert.deepEqual(names,['describe_tool'])
+          name='describe_tool'
+          args={name:'find_latest'}
+        } else {
+          assert.ok(names.includes('find_latest'))
+          name='find_latest'
+          args=task.trials[2].history[2].request.args
+        }
+      } else if (round===1) {
+        assert.ok(names.includes('find_latest'))
+        name='find_latest'
+        args=task.trials[2].history[2].request.args
+      } else return {calls:[]}
+      round++
+      return {calls:[{id:String(round),function:{name,arguments:JSON.stringify(args)}}],usage:{}}
+    }})
+    assert.equal(row.error,undefined)
+    assert.equal(row.newTurns,2)
+    assert.equal(row.history[2].request.op,'describe')
+    assert.equal(row.score.disclosures,1)
+    assert.equal(row.score.attempts,1)
+    assert.equal(row.score.uniqueQueries,3)
+    assert.equal(row.score.turns,4)
+  }
+})
+
+test('guessing an undisclosed tool after takeover cannot execute it',async()=>{
+  let first=true
+  const row=await evaluate(task,{},{mode:'progressive',complete:async()=>{
+    if (!first) return {calls:[]}
+    first=false
+    return {calls:[{id:'a',function:{name:'find_latest',arguments:'{}'}}]}
+  }})
+  assert.equal(row.history.at(-1).response.code,'SCHEMA_REQUIRED')
+  assert.equal(row.score.uniqueQueries,2)
+})

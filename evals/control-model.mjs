@@ -5,7 +5,11 @@ import {runControls} from './control-runner.mjs'
 export function runModel(config,out) {
   const {input,base,scenes,pin,selector='all',client}=config
   const policy=configure(client)
-  if (policy.disclosure!=='catalog') throw Error('FULL_DISCLOSURE_ONLY')
+  const strategy=config.strategy??'full'
+  if (!['full','progressive','preview'].includes(strategy)) throw Error('INVALID_STRATEGY')
+  if (policy.disclosure==='preview'&&strategy!=='preview') throw Error('CONFLICTING_DISCLOSURE')
+  policy.mode=strategy==='full'?'full':'progressive'
+  policy.disclosure=strategy==='preview'?'preview':'catalog'
   return runControls(input,{base,scenes},out,{...policy,maxTokens:client.maxTokens??512},selector,pin)
 }
 

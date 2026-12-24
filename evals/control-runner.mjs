@@ -48,7 +48,8 @@ export async function evaluate(task,roots,policy) {
     else if (typeof policy?.complete==='function') {
       row.usage=[]
       try {
-        await playModel({initial:env.initial,step:env.step},policy.complete,row.usage,policy)
+        const initial=env.handoff(policy.mode??'full')
+        await playModel({initial,step:env.step},policy.complete,row.usage,policy)
       } catch(e) {
         if (!/^MODEL_(NO_TOOL_CALL|REJECTED_LOOP|TURN_LIMIT|TIMEOUT|NETWORK_ERROR|INVALID_JSON|INVALID_RESPONSE|INVALID_CALL|TRUNCATED|HTTP_\d{3})$/.test(e.message)) throw e
         row.stop=e.message
@@ -89,7 +90,7 @@ export async function runControls(input,roots,out,policy,selector='all',pin) {
   const stats=items=>({total:items.length,passed:items.filter(r=>r.passed).length,errors:items.filter(r=>r.error).length})
   const domains=Object.fromEntries([...Map.groupBy(rows,r=>r.domain)].map(([d,g])=>[d,stats(g)]))
   const inference=model?{name:policy.name,model:policy.model,toolChoice:policy.toolChoice,
-    stopRejectedLoops:policy.stopRejectedLoops,mode:'full',maxTokens:policy.maxTokens}:undefined
+    stopRejectedLoops:policy.stopRejectedLoops,mode:policy.mode??'full',disclosure:policy.disclosure??'catalog',maxTokens:policy.maxTokens}:undefined
   return writeBatch(out,'episodes',schema,rows,{dataset,inference,policy:model?policy.name:typeof policy==='function'?'custom':policy,
     selector,release,domains,...stats(rows)})
 }

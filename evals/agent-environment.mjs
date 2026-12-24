@@ -52,8 +52,14 @@ export function environment(domain,instruction,createDriver,options={}) {
     return result instanceof Promise?result.then(finish,failed):finish(result)
   }
   const evaluate=()=>({...driver.metrics?.(),...tools.metrics(),status,turns})
+  // Reopen the tool catalog at takeover without resetting driver state or turns.
+  function handoff(mode) {
+    if (busy||status!=='running') throw Error('INVALID_HANDOFF')
+    tools=session(domain,{mode,distractors,limit})
+    return {instruction,tools:tools.list(),limit,history:structuredClone(history),remaining:limit-turns}
+  }
   const initial=reset()
-  return {initial,reset,close,listTools:()=>tools.list(),describeTool:name=>step({op:'describe',name}),
+  return {initial,reset,close,handoff,listTools:()=>tools.list(),describeTool:name=>step({op:'describe',name}),
     step,evaluate,score:evaluate,trace:()=>structuredClone(history)}
 }
 
