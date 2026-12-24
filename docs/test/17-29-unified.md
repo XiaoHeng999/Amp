@@ -34,3 +34,40 @@ node evals/agent-dataset.mjs evals/reports/1728h-four-direct evals/reports/legac
 ```
 
 本地 progressive 对照实验的两组初始消息逐题一致。每组 60 题，交付 36 题、检索作答 9 题、正确拒绝 15 题。直接组 705 轮，恢复组 825 轮。这些结果仅验证脚本与环境的配合，未使用模型推理。
+
+## 17.29H.5 反馈分类
+
+```bash
+direct=evals/reports/1729h4-direct
+retry=evals/reports/1729h4-recover
+node evals/agent-attribution.mjs "$direct/episodes.jsonl" evals/reports/direct-feedback.json
+node evals/agent-attribution.mjs "$retry/episodes.jsonl" evals/reports/retry-feedback.json
+```
+
+分类依据为工具返回码、补丁后测试结果与最终任务状态。每条反馈记录轮次、工具和代码。Search 即使提交调用成功，也可能因为证据不足或答案错误而未通过。Code 修复前的基线测试失败不计为错误补丁。未知错误保留为 unknown。分类只反映可观测现象，无法据此判定模型内部推理过程。
+
+本地直接组有 42 题未出现失败反馈、3 题反馈后通过、15 题正确拒绝。恢复组对应 12、33、15 题。反馈条数与题数分别统计，同一次正确拒绝可以包含多条约束反馈。
+
+## 17.29H.6 版本与完整性
+
+```bash
+node evals/agent-release.mjs create "$direct" evals/reports/direct-v1.json 1.0.0
+node evals/agent-release.mjs verify "$direct" evals/reports/direct-v1.json
+```
+
+对每个独立运行目录创建版本记录，保留版本号、策略、模式、分组、JSONL 摘要和各类结果总数。验证时从逐题文件重建记录、计算候选文件摘要，并重新统计领域、分组和全局计数。已记录的失败可被保留，避免因移除失败而高估通过率。版本记录应独立保存。该检查不提供外部签名，也不重新运行 KiCad 或 Blender。
+
+## 17.29H.7 重复与跨分组检查
+
+```bash
+node evals/agent-overlap.mjs "$splits" "$groups" "$composite" evals/reports/task-overlap audit "$direct" "$retry"
+node evals/agent-overlap.mjs "$splits" "$groups" "$composite" evals/reports/task-filtered quarantine "$direct" "$retry"
+```
+
+需要原始三个输入目录和 H.4 的完整运行目录。每次写入新目录。先复核运行数据，再按规范化 JSON 去掉完全相同的记录。不同策略的记录分别保留。按任务 ID 聚合后检查跨分组的源文件摘要和近似目标。Code 使用工程文件内容摘要，Search 对文档标识符作有限归一化，单元件 PCB 与材质编辑使用观测结构和预期参数。附加套件按题面比较。规则可能漏掉语义改写或不可观测的结构差异。
+
+- audit 输出报告并保留近似匹配。源摘要跨组重复、来源或题面不符仍阻止导出。
+- strict 遇到跨组近似匹配或无法观测结构的任务时返回非零状态，只写报告。
+- quarantine 将所有近似冲突双方的全部策略记录移出副本，再执行严格复验。遇到来源冲突、结构无法检查或结果为空时拒绝导出。原始目录不变。
+
+本次两个运行共 120 条记录，无完全重复或源摘要跨组复用。发现 4 对 Blender 同结构同颜色任务。严格模式阻止导出。隔离副本保留 52 题共 104 条轨迹，逐题核对两种策略的初始输入一致。每组剩余 PCB 30、Code 9、Search 9、Blender 4 题。该副本改变了领域权重，不宜直接与原始 60 题总分比较。副本只含轨迹和报告，交付文件仍保存在原运行目录。
