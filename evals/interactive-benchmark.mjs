@@ -1,6 +1,7 @@
 // Policy input is restricted to public messages. The evaluator owns the session and output paths.
 import {mkdirSync} from 'node:fs'
 import {join} from 'node:path'
+import {playGroup} from './pcb-group-baseline.mjs'
 import {benchmark} from './agent-session.mjs'
 import {playCode} from './code-baselines.mjs'
 import {play as playSearch} from './search-baselines.mjs'
@@ -77,12 +78,13 @@ export async function playNative({initial,step},recover=false,disclosed) {
   }
 }
 
-export async function runInteractive(base,out,{mode='progressive',recover=false,policy,policyName='custom',factory=benchmark}={}) {
+export async function runInteractive(base,out,{mode='progressive',recover=false,policy,policyName='custom',factory=benchmark,partitions=splits}={}) {
   mkdirSync(out)
   const rows=[]
-  for (const split of splits) {
+  for (const split of partitions) {
     const suite=factory(base,split)
     for (const {id,domain,provenance} of suite.tasks()) {
+      if (!/^[\w-]+$/.test(id)) throw Error('INVALID_ID')
       const dir=join(out,id)
       mkdirSync(dir)
       const row={split,id,domain,provenance,passed:false}
@@ -92,12 +94,13 @@ export async function runInteractive(base,out,{mode='progressive',recover=false,
         env=suite.create(id,{mode})
         const publicAPI={initial:structuredClone(env.initial),step:env.step}
         if (policy) await policy(publicAPI)
+        else if (split==='groups') await playGroup(publicAPI)
         else if (domain==='search') playSearch(publicAPI)
         else if (domain==='code') playCode(publicAPI,recover)
         else await playNative(publicAPI,recover)
         if (env.evaluate().status==='passed') {
           if (domain==='code') exportCode(env,join(dir,'candidate'))
-          if (domain==='pcb'||domain==='blender') exportNative(env,join(dir,'candidate'))
+          if ((domain==='pcb'||domain==='blender')&&env.evaluate().decision!=='refused') exportNative(env,join(dir,'candidate'))
           row.passed=true
         }
       } catch(error) {row.error=String(error?.message??error).slice(0,180)}
@@ -112,9 +115,13 @@ export async function runInteractive(base,out,{mode='progressive',recover=false,
   }
   if (!rows.length) throw Error('NO_TASKS')
   const summarize=items=>({total:items.length,passed:items.filter(r=>r.passed).length,
+    refused:items.filter(r=>r.passed&&r.score.decision==='refused').length,
+    answered:items.filter(r=>r.passed&&r.domain==='search').length,
+    delivered:items.filter(r=>r.passed&&r.domain!=='search'&&r.score.decision!=='refused').length,
     turns:items.reduce((n,r)=>n+(r.score?.turns??0),0)})
   const byDomain=Object.fromEntries([...Map.groupBy(rows,r=>r.domain)].map(([k,v])=>[k,summarize(v)]))
-  const report={mode,policy:policy?policyName:recover?'scripted-recovery':'scripted-direct',
+  const bySplit=Object.fromEntries([...Map.groupBy(rows,r=>r.split)].map(([k,v])=>[k,summarize(v)]))
+  const report={mode,bySplit,policy:policy?policyName:recover?'scripted-recovery':'scripted-direct',
     overall:summarize(rows),byDomain,rows}
   save(join(out,'summary.json'),report)
   return report

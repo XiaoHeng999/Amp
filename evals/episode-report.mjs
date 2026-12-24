@@ -25,7 +25,7 @@ export function render(root) {
     if (!/^[\w-]+$/.test(row.id)) throw Error('INVALID_ID')
     const episode=row.score?read(join(root,row.id,'episode.json')):{history:[]}
     const errors=failures(episode.history)
-    const status=!row.passed?'失败':errors.length?'恢复后通过':'通过'
+    const status=!row.passed?'失败':row.score?.decision==='refused'?'正确拒绝':errors.length?'恢复后通过':'通过'
     const label=[row.split,row.id,status,(row.score?.turns??0)+' 轮',row.error,
       ...errors.map(([i,code])=>'第 '+i+' 轮 '+code)].filter(Boolean).join(' · ')
     return `<details><summary>${escape(label)}</summary><pre>${escape(JSON.stringify(episode,null,2))}</pre></details>`
