@@ -17,11 +17,12 @@ test('send tool schemas, retain only calls and usage',async t=>{
     assert.equal(req.url,'/v1/chat/completions')
     assert.equal(req.headers.authorization,'Bearer private')
     assert.equal(JSON.parse(body).model,'fixture')
+    assert.equal(JSON.parse(body).tool_choice,'required')
     res.end(JSON.stringify({choices:[{message:{role:'assistant',content:'omitted',
       tool_calls:[{id:'one',type:'function',function:{name:'run_tests',arguments:'{}'}}]}}],
       usage:{prompt_tokens:2,completion_tokens:3}}))
   })
-  const r=await modelClient(config)([],[])
+  const r=await modelClient({...config,toolChoice:"required"})([],[])
   assert.equal(r.calls[0].function.name,'run_tests')
   assert.equal(r.usage.prompt,2)
   assert.ok(!JSON.stringify(r).includes('omitted'))

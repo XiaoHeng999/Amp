@@ -1,10 +1,11 @@
 // Minimal non-streaming Chat Completions transport. Provider bodies and keys stay out of reports.
-export function modelClient({baseURL,model,apiKey,timeoutMs=60000,maxTokens=512}) {
+export function modelClient({baseURL,model,apiKey,timeoutMs=60000,maxTokens=512,toolChoice='auto'}) {
   let url
   try {url=new URL(baseURL)} catch {throw Error('INVALID_ENDPOINT')}
   const local=['localhost','127.0.0.1','[::1]'].includes(url.hostname)
   if (url.username||url.password||url.search||url.hash||
       !(url.protocol==='https:'||local&&url.protocol==='http:')) throw Error('INVALID_ENDPOINT')
+  if (!['auto','required'].includes(toolChoice)) throw Error('INVALID_TOOL_CHOICE')
   if (typeof model!=='string'||!model.trim()||!Number.isSafeInteger(timeoutMs)||timeoutMs<1||timeoutMs>600000||
       !Number.isSafeInteger(maxTokens)||maxTokens<1) throw Error('INVALID_MODEL_CONFIG')
   url.pathname=url.pathname.replace(/\/+$/,'')+'/chat/completions'
@@ -16,7 +17,7 @@ export function modelClient({baseURL,model,apiKey,timeoutMs=60000,maxTokens=512}
     let response,data
     try {
       response=await fetch(url,{method:'POST',headers,signal,redirect:'error',
-        body:JSON.stringify({model,messages,tools,tool_choice:'auto',stream:false,temperature:0,max_tokens:maxTokens})})
+        body:JSON.stringify({model,messages,tools,tool_choice:toolChoice,stream:false,temperature:0,max_tokens:maxTokens})})
       if (response.ok) data=await response.json()
       else await response.body?.cancel()
     } catch {

@@ -11,11 +11,11 @@ import {save} from './recovery-suite.mjs'
 import {splits} from './agent-prompts.mjs'
 
 const read=file=>JSON.parse(readFileSync(file,'utf8'))
-function configure({name,model,baseURL,keyEnv,timeoutMs,maxTokens}) {
+function configure({name,model,baseURL,keyEnv,timeoutMs,maxTokens,toolChoice='auto'}) {
   if (typeof name!=='string'||!/^\w[\w-]*$/.test(name)) throw Error('INVALID_MODEL_NAME')
   const apiKey=keyEnv?process.env[keyEnv]:undefined
   if (keyEnv&&!apiKey) throw Error('MISSING_MODEL_KEY')
-  return {name,model,complete:modelClient({model,baseURL,apiKey,timeoutMs,maxTokens})}
+  return {name,model,toolChoice,complete:modelClient({model,baseURL,apiKey,timeoutMs,maxTokens,toolChoice})}
 }
 
 export async function compareModels(config,out) {
@@ -43,7 +43,7 @@ export async function compareModels(config,out) {
   mkdirSync(out)
   save(join(out,'selection.json'),[...selected])
   const results=[]
-  for (const {name,model,complete} of clients) for (const mode of modes) {
+  for (const {name,model,complete,toolChoice} of clients) for (const mode of modes) {
     const dir=join(out,name+'-'+mode),partitions=[...suites.keys()]
     const owners=new WeakMap(),stats=new Map()
     const report=await runInteractive(base,dir,{mode,partitions,policyName:name,
@@ -65,10 +65,10 @@ export async function compareModels(config,out) {
     writeFileSync(join(dir,'index.html'),render(dir),{flag:'wx'})
     const cases=report.rows.map(r=>({id:r.id,domain:r.domain,passed:r.passed,
       status:r.score?.status??'setup_error',error:r.error??null,usage:stats.get(r.id)??[]}))
-    save(join(dir,'inference.json'),{name,model,mode,cases})
+    save(join(dir,'inference.json'),{name,model,mode,toolChoice,cases})
     const usage=cases.flatMap(r=>r.usage)
     const sum=k=>usage.length&&usage.every(x=>x[k]!==null)?usage.reduce((n,x)=>n+x[k],0):null
-    results.push({name,model,mode,...report.overall,errors:cases.filter(r=>r.error).length,
+    results.push({name,model,mode,toolChoice,...report.overall,errors:cases.filter(r=>r.error).length,
       responses:usage.length,promptTokens:sum('prompt'),completionTokens:sum('completion'),latencyMs:sum('latencyMs'),
       byDomain:report.byDomain})
   }
