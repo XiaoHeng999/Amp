@@ -1,3 +1,4 @@
+import {pcbControl} from './native-controls.mjs'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {mkdtempSync,rmSync,renameSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs'
@@ -27,7 +28,7 @@ async function setup(t,options={}) {
   assert.equal((await plan(2)).code,'INSPECTION_REQUIRED')
   await call('inspect_network',{network:'GND'})
   await call('inspect_footprint',{reference:'J1'})
-  return {env,root,src,call,plan}
+  return {env,root,src,call,plan,create:()=>openPcb(root,{entry},'dev',{mode:'full'})}
 }
 
 test('new plans revoke approval, failed planning invalidates old actions, denial closes session',async t=>{
@@ -74,4 +75,16 @@ test('native DRC rejects clearance, then replan, verify and export only correct 
     exportNative(env,join(root,'out'))
     assert.ok(readPcbProject(join(root,'out'),'demo').board)
     assert.throws(()=>exportNative(env,join(root,'out')),/EEXIST/)
+  })
+
+test('clearance failure branches to blocked publication and verified replan',
+  {skip:!(process.env.AMP_KICAD_CLI&&process.env.AMP_PCB_PYTHON)},async t=>{
+    const {create}=await setup(t)
+    const {trials,failedTurn}=await pcbControl({id:'pcb-42'},create)
+    const [direct,blocked,recovered]=trials
+    assert.deepEqual(blocked.history.slice(0,-1),recovered.history.slice(0,failedTurn))
+    assert.equal(blocked.stop,'CANDIDATE_REQUIRED')
+    assert.equal(blocked.score.published,false)
+    assert.equal(recovered.score.revision,2)
+    assert.deepEqual(recovered.files,direct.files)
   })
