@@ -1,3 +1,4 @@
+import {checkProtocol,checkOutcome} from './native-protocol.mjs'
 // Compare reopened semantic observations, since native files may include volatile metadata.
 import {readFileSync,writeFileSync} from 'node:fs'
 import {join} from 'node:path'
@@ -21,6 +22,8 @@ export function checkEpisode(ep,row,expected) {
   requireMatch(verify?.request.name==='verify_candidate'&&verify.response.ok&&
     publish.request.name==='publish_candidate'&&publish.response.ok&&
     [verify,publish].every(e=>e.request.op==='call'&&e.request.args.revision===score.revision),'INVALID_FINAL_CHECK')
+  checkProtocol(history,row.domain)
+  checkOutcome(history,row,verify.response)
   return {errors,result:verify.response}
 }
 
