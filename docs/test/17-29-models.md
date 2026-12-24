@@ -246,3 +246,24 @@ node evals/control-report.mjs "$R/1729k2.html" "$R/1729k1.json" \
 本地 Qwen3-0.6B 使用 vLLM、Hermes 工具解析、关闭思考、温度 0、单次最多 512 token，开启重复拒绝保护。全量 auto 组共 57 题，成功 0，运行错误 0。44 题最终未返回工具调用，其中 10 题从未产生新动作。11 题触发拒绝循环保护，2 题耗尽预算。保留 47 条行为轨迹，首个反馈或停止类别为参数 21、工具 18、顺序 3、提前停止 5。这些结果仅描述该模型和当前配置。
 
 PCB 对照复用同一批 9 题。将示例配置的 selector 设为 pcb，client.name 改为 qwen-pcb-required，client.toolChoice 改为 required，使用新输出目录。auto 时 9 题均未产生动作，required 时 113 次调用全部被拒，9 题首次反馈均为 CANDIDATE_REQUIRED。12 次重新规划均选错目标。8 题触发循环保护，1 题耗尽预算。两组恢复成功数均为零。该对照不能额外计作 9 道独立题。
+
+## 17.29K.3 从真实失败生成 Search 与 PCB 专项对照
+
+在 K.1 的同一发布包上完成全量 auto 和 PCB required 运行后执行。以下命令使用 Node 22 和 J.8 的 KiCad 工具环境。每条命令的输出位置须为新路径。
+
+```bash
+R=evals/reports
+D="$R/1729j13-1.0.0"
+G="$R/1729k3-gaps.json"
+node evals/control-gaps.mjs "$D" "$G" "$R/1729k1" "$R/1729k1-pcb-required"
+node evals/search-gap.mjs "$G" "$R/1729k3-search" 93000
+node evals/pcb-gap.mjs "$G" "$R/1728f-split" "$R/1729k3-pcb-final" 11 2
+node evals/gap-audit.mjs "$G" "$R/1728f-split" "$R/1729k3-audit.json" \
+  "$R/1729k3-search" "$R/1729k3-pcb-final"
+```
+
+缺口报告从原始运行重新检查数据集指纹与历史，复用 K.2 分类器。报告按领域、反馈码、工具及参数字段聚合。tasks 按唯一任务计数，failures 按失败轨迹计数，first 统计首个反馈，occurrences 包含重复调用。hits 保留运行、失败记录、任务和轮号，可关联 K.2 的 key。无动作单列，基础设施错误排除。相同运行摘要不能重复输入。
+
+本次两组共 66 次尝试，覆盖同一批 57 道题。20 种模式中选取 5 种，生成器只使用预设错误模板，原始模型参数不会直接执行。Search 分别注入不可用工具、把产品编号当作文档引用、组合错误。三个条件各覆盖确定、冲突和缺失三种答案。PCB 对三个开发工程各生成两种位移，先触发真实间距违规，再尝试验证不存在的候选、缺少审批直接执行和规划错误封装。正确恢复须重新规划、审批、执行、验证和交付。
+
+两个 controls.jsonl 采用 amp.gap.control.v1。每题在独立会话执行直接完成、最终拒绝后主动停止、纠错完成三条路径。failedTurn 标记最后一次注入错误，负例结束状态为 closed。审计重新生成输入和三条轨迹，检查缺口报告指纹、重复输入、响应与评分。共 15 道开发题、12 个输入来源、45 条脚本轨迹。这些题受已有评测结果启发，PCB 还复用了开发板源文件。它们单独用于诊断，未加入 1.0.0 发布包，不能当作独立留出集或模型成绩。
