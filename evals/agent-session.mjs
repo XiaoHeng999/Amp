@@ -1,0 +1,33 @@
+import {join} from 'node:path'
+import {existsSync} from 'node:fs'
+import {openCode,exportCode} from './code-session.mjs'
+import {openSearch} from './search-session.mjs'
+import {serve} from './agent-environment.mjs'
+import {loadPackage} from './recovery-quality.mjs'
+import {splits} from './agent-prompts.mjs'
+
+export function benchmark(base,split) {
+  if (!splits.includes(split)) throw Error('UNKNOWN_SPLIT')
+  const root=join(base,split)
+  const {groups}=loadPackage(root)
+  const factories=new Map([['code',openCode],['search',openSearch]])
+  const tasks=groups.filter(({entry})=>entry.domain==='code'?entry.task.id.startsWith('repo-'):
+    entry.domain==='search'&&entry.task.id.startsWith('evidence-'))
+  return {
+    tasks:()=>tasks.map(({entry})=>({id:entry.id,domain:entry.domain})),
+    create(id,options) {
+      const group=tasks.find(g=>g.entry.id===id)
+      if (!group) throw Error('UNKNOWN_OR_UNSUPPORTED_TASK')
+      return factories.get(group.entry.domain)(root,group,split,options)
+    }
+  }
+}
+
+if (import.meta.main) {
+  const [base,split,id,mode='progressive',out]=process.argv.slice(2)
+  if (!id) throw Error('Usage: agent-session.mjs SPLIT_ROOT SPLIT ID [MODE] [NEW_CODE_DIR]')
+  const env=benchmark(base,split).create(id,{mode})
+  if (out&&(!env.artifact||existsSync(out))) throw Error('INVALID_OUTPUT')
+  await serve(env)
+  if (out&&env.evaluate().status==='passed') exportCode(env,out)
+}
