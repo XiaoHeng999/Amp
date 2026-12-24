@@ -25,6 +25,9 @@ if len(matches) == 1:
     obj = scene.objects[matches[0]]
     facts["parent"] = obj.parent.name if obj.parent else None
     facts["world"] = [round(x, 6) for x in obj.matrix_world.translation]
+    if obj.parent and obj.name == "杯子":
+        facts["parentMatrix"] = [list(row) for row in obj.parent.matrix_world]
+        facts["local"] = list(obj.location)
     if "桌面" in scene.objects and obj.name == "杯子":
         desk = scene.objects["桌面"]
         rotation = desk.matrix_world.to_quaternion().inverted()

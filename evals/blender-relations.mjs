@@ -15,7 +15,21 @@ export function relation(seed) {
     instruction:`移动杯子，使其包围盒中心在桌面局部 XY 轴上相对定位块偏移 ${JSON.stringify(offset)} 米。杯底接触桌面，保持父级、材质与其他对象不变。`}
 }
 
+export function parentRelation(seed) {
+  if (!Number.isSafeInteger(seed)||seed<0) throw Error('INVALID_SEED')
+  const layout={angle:0,center:[0,0,0],parentAngle:[Math.PI/2,-Math.PI/3,Math.PI/4][seed%3],
+    parentCenter:[0.04,0.02*(seed%5-2),0.01]}
+  const target=[0.08,seed%2?0.06:-0.06,0.14]
+  return {id:'B05-'+seed,layout,goal:{frame:'world',target},
+    instruction:`将杯子原点移动至父级局部坐标 ${JSON.stringify(target)} 米。仅使用世界坐标位移，保持父级变换与其他对象不变。`}
+}
+
 export function solve(goal,info) {
+  if (goal.target) {
+    const point=[...goal.target,1]
+    return info.parentMatrix.slice(0,3).map((row,i)=>
+      row.reduce((sum,value,j)=>sum+value*point[j],0)-info.world[i])
+  }
   return [...info.anchor.map((x,i)=>x+goal.offset[i]),0]
 }
 
@@ -27,6 +41,13 @@ export async function runRelation(dir,spec) {
   const sourceDigest=digest(readFileSync(join(dir,'source.blend')))
   const {id,goal,instruction}=spec
   const edit={object:'杯子',steps:[{op:'place',reference:'桌面'}],anchorOffset:goal.offset}
+  if (goal.target) {
+    const [x,y,z]=goal.target
+    const {parentAngle:a,parentCenter:[u,v,w]}=spec.layout
+    edit.steps=[{op:'move',frame:'world'}]
+    edit.parentTarget=goal.target
+    edit.expectedWorld=[u+x*Math.cos(a)-y*Math.sin(a),v+x*Math.sin(a)+y*Math.cos(a),w+z]
+  }
   const task={id,instruction,sourceDigest,mode:'exact',edit}
   save(join(dir,'task.json'),{id,instruction,sourceDigest,goal})
   const entry={id,domain:'blender',task,files:{'source.blend':sourceDigest}}
@@ -53,12 +74,12 @@ export async function runRelation(dir,spec) {
 }
 
 if (import.meta.main) {
-  const [root,start,n]=process.argv.slice(2)
-  if (!Number.isSafeInteger(Number(n))||Number(n)<1) throw Error('Usage: blender-relations.mjs NEW_DIR FIRST COUNT')
+  const [root,start,n,mode='table']=process.argv.slice(2)
+  if (!['table','parent'].includes(mode)||!Number.isSafeInteger(Number(n))||Number(n)<1) throw Error('Usage: blender-relations.mjs NEW_DIR FIRST COUNT [table|parent]')
   mkdirSync(root)
   const rows=[]
   for (let i=0;i<Number(n);i++) {
-    const spec=relation(Number(start)+i)
+    const spec=(mode==='parent'?parentRelation:relation)(Number(start)+i)
     rows.push(await runRelation(join(root,spec.id),spec))
   }
   save(join(root,'summary.json'),rows)

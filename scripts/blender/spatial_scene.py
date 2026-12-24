@@ -58,8 +58,8 @@ cup.location = (-0.22, -0.1, 0.1)
 bpy.ops.object.select_all(action="DESELECT")
 parent = bpy.data.objects.new("父级", None)
 scene.collection.objects.link(parent)
-parent.rotation_euler.z = math.pi / 2
-parent.location = (0.06, -0.04, 0)
+parent.rotation_euler.z = spec.get("parentAngle", math.pi / 2)
+parent.location = spec.get("parentCenter", (0.06, -0.04, 0))
 cup.parent = parent
 bpy.ops.mesh.primitive_cube_add(location=spec["center"], scale=(0.46, 0.34, 0.04))
 desk = bpy.context.object

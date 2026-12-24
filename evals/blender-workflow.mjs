@@ -32,7 +32,11 @@ export function verify(edit,before,after) {
         close(after.table,[...before.anchor.map((v,i)=>v+edit.anchorOffset[i]),0])
       } else close(after.table,edit.steps.at(-1).meters)
     }
-    else close(after.world,[0.26,-0.26,0.1])
+    else if (edit.parentTarget) {
+      assert.deepEqual(after.parentMatrix,before.parentMatrix)
+      close(after.local,edit.parentTarget)
+      close(after.world,edit.expectedWorld)
+    } else close(after.world,before.world.map((x,i)=>x+edit.steps[0].meters[i]))
     assert.deepEqual(after.materials,before.materials)
   } else {
     close(after.world,before.world)
