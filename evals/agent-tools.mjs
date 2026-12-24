@@ -53,6 +53,16 @@ definitions.search_live={
     citations:{...array({type:'string',pattern:'^[a-f0-9]{8}$'},0,9),uniqueItems:true}
   }]
 }
+definitions.code_live={
+  read_project:definitions.code.read_project,
+  run_tests:['执行公开测试。修改前需复现失败，交付前需在当前版本全部通过。'],
+  probe_inputs:['试算自选整数，不能代替公开测试。',{values:array({type:'integer',minimum:-1000000,maximum:1000000},1,32)}],
+  patch_module:['按版本替换唯一匹配的整行，保留缩进。仅允许修改配置整数、换算加减号或判断比较符。',{
+    file:moduleName,revision:{type:'integer',minimum:0},before:text,after:text
+  }],
+  restore_module:['按版本撤销指定源文件的修改。',{file:moduleName,revision:{type:'integer',minimum:0}}],
+  publish_project:['复查原件并验证当前版本，成功后结束。',{revision:{type:'integer',minimum:0}}]
+}
 const domains=new Map(Object.entries(definitions).map(([domain,specs])=>[domain,
   new Map(Object.entries(specs).map(([name,[description,fields={}]])=>{
     const inputSchema=record(fields)
