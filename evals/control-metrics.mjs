@@ -24,7 +24,7 @@ export function measure(task,row) {
   const suffix=history.slice(n),actual=calls(suffix),expected=calls(trials[2].history.slice(n))
   const matched=actual.filter((h,i)=>h.request.name===expected[i]?.request.name)
   const events=attribute(row).events.filter(e=>e.turn>n)
-  const reason=error?.stage??(passed?'passed':events.at(-1)?.code??score.status)
+  const reason=error?.stage??row.stop??(passed?'passed':events.at(-1)?.code??score.status)
   const metrics={
     toolMatch:[matched.length,Math.max(actual.length,expected.length)],
     argumentMatch:[actual.filter((h,i)=>equal(h.request,expected[i]?.request)).length,matched.length],
@@ -69,7 +69,7 @@ export function analyzeRun(input,run,label) {
   assert.equal(rows.filter(r=>r.error).length,meta.errors,'ERROR_COUNT_CHANGED')
   const domains=Object.fromEntries([...Map.groupBy(rows,r=>r.domain)].map(([k,g])=>[k,summarize(g)]))
   return {version:'amp.control.metrics.v1',label:label||meta.policy,policy:meta.policy,dataset,
-    release:meta.release,episodes:meta.sha256,overall,domains,rows}
+    inference:meta.inference,release:meta.release,episodes:meta.sha256,overall,domains,rows}
 }
 if (import.meta.main) {
   const [input,run,out,label]=process.argv.slice(2)
