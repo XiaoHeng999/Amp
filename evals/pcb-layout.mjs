@@ -1,5 +1,5 @@
 import {mkdirSync,writeFileSync} from 'node:fs'
-import {join} from 'node:path'
+import {join,resolve} from 'node:path'
 import {digest} from './read-dataset.mjs'
 import {readPcbProject} from '../host/dist/src/domains/pcb/project.js'
 
@@ -40,7 +40,7 @@ export function generateBoard(root,seed) {
   write('pcb',board)
   write('pro','{}\n')
   write('dru','(version 1)\n(rule "Teaching clearance" (constraint clearance (min 0.2mm)))\n')
-  return {...spec,seed,sourceDigest:readPcbProject(root,'demo').digest}
+  return {...spec,seed,sourceDigest:readPcbProject(resolve(root),'demo').digest}
 }
 
 if (import.meta.main) {
