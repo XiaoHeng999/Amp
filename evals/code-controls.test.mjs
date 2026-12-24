@@ -8,6 +8,7 @@ import {runSuite} from './recovery-suite.mjs'
 import {pack} from './recovery-dataset.mjs'
 import {collectCode} from './code-controls.mjs'
 import {readBatch} from './model-pairs.mjs'
+import {resumeCode} from './code-control-session.mjs'
 
 test('failed patch prefix branches to blocked publication or verified repair',async t=>{
   const dir=mkdtempSync(join(tmpdir(),'amp-controls-'))
@@ -21,6 +22,16 @@ test('failed patch prefix branches to blocked publication or verified repair',as
   assert.equal(collectCode(dir,out).trials,9)
   for (const row of readBatch(out,'controls','amp.code.control.v1')) {
     const [direct,blocked,repaired]=row.trials
+    const env=resumeCode(dir,row)
+    assert.equal(env.initial.remaining,20)
+    assert.equal(env.initial.history.length,4)
+    assert.equal(env.initial.history.at(-1).response.passed,false)
+    for (const {request,response} of repaired.history.slice(row.failedTurn))
+      assert.deepEqual(env.step(request),response)
+    assert.equal(env.score().status,'passed')
+    const changed=structuredClone(row)
+    changed.trials[1].history[0].response.passed=true
+    assert.throws(()=>resumeCode(dir,changed),/PREFIX_CHANGED/)
     assert.deepEqual(blocked.history.slice(0,-1),repaired.history.slice(0,row.failedTurn))
     assert.equal(blocked.score.published,false)
     assert.equal(blocked.stop,'RETEST_REQUIRED')
