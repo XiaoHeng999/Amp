@@ -224,3 +224,25 @@ node evals/control-report.mjs "$R/recovery.html" "$R/direct-metrics.json" "$R/ne
 | 工程验收率 | PCB 与 Blender 已启动任务中，最终同时完成验证与发布的比例 |
 
 失败原因优先记录运行错误阶段，否则使用最后一条接手后反馈或终止状态。工具反馈包含最终通过的题目，不能直接视为失败根因。J.12 的两批脚本回放共 114 条记录，参考恢复通过 57 题，期间三次材质验证被拒。负例通过 0 题，仍有 48/69 次调用被接受。没有使用这些结果估算真实模型能力。
+
+## 17.29K.1–K.2 本地模型恢复评测和失败提取
+
+沿用 J.12 的工具环境与 J.13 的本地发布目录。使用 Node 22。示例配置连接本机 19581 端口的 Chat Completions 服务，需要支持 tools、tool_choice 和相应的工具调用解析器。使用其他发布包时，修改 input 和从可信位置取得的 pin。运行输出必须使用新目录或新文件。
+
+```bash
+R=evals/reports
+D="$R/1729j13-1.0.0"
+node evals/control-model.mjs evals/control-model.example.json "$R/1729k1"
+node evals/control-failures.mjs "$D" "$R/1729k1" "$R/1729k2"
+node evals/control-metrics.mjs "$D" "$R/1729k1" "$R/1729k1.json" Qwen3-0.6B
+node evals/control-report.mjs "$R/1729k2.html" "$R/1729k1.json" \
+  "$R/1729j15-reference.json" "$R/1729j15-negative.json"
+```
+
+最后两个 JSON 可替换成 J.14 对应的两份脚本指标文件，或省略以单独查看模型结果。模型接收完整工具定义和序列化的公开接手历史，实际执行与提示均使用剩余轮次。运行记录保留工具轨迹、成功解析的响应耗时和 token 用量。模型停止调用或触发拒绝循环保护会产生单题失败，推理与初始化异常额外计入 errors。CLI 在运行错误时返回非零。完整报告含评测端轨迹，勿作为模型输入。
+
+提取命令先检查任务批次、运行摘要和共享历史。failures.jsonl 中 context 是接手历史，actions 是模型新增动作，循环只在新增动作中检测，轮号沿用原始轨迹。第一条有效反馈用于初步分类，终止原因单独统计。没有新增动作、运行错误和环境错误保留在 excluded.json，不用于行为样本扩充。summary.json 中 byStop 覆盖全部失败，byCategory 只覆盖保留样本。
+
+本地 Qwen3-0.6B 使用 vLLM、Hermes 工具解析、关闭思考、温度 0、单次最多 512 token，开启重复拒绝保护。全量 auto 组共 57 题，成功 0，运行错误 0。44 题最终未返回工具调用，其中 10 题从未产生新动作。11 题触发拒绝循环保护，2 题耗尽预算。保留 47 条行为轨迹，首个反馈或停止类别为参数 21、工具 18、顺序 3、提前停止 5。这些结果仅描述该模型和当前配置。
+
+PCB 对照复用同一批 9 题。将示例配置的 selector 设为 pcb，client.name 改为 qwen-pcb-required，client.toolChoice 改为 required，使用新输出目录。auto 时 9 题均未产生动作，required 时 113 次调用全部被拒，9 题首次反馈均为 CANDIDATE_REQUIRED。12 次重新规划均选错目标。8 题触发循环保护，1 题耗尽预算。两组恢复成功数均为零。该对照不能额外计作 9 道独立题。
