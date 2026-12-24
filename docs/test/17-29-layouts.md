@@ -25,3 +25,24 @@ node evals/blender-layout.mjs evals/reports/scene-groups 42 3
 ```bash
 node --test evals/{pcb-layout,pcb-group,blender-layout}.test.mjs
 ```
+
+## 17.29F.3–F.5 多约束、重规划和正确拒绝
+
+```bash
+node evals/pcb-refusal.mjs evals/reports/pcb-constraints 42 3
+node --test evals/pcb-{constraints,replan,refusal}.test.mjs
+```
+
+最后两个参数指定首个种子和工程数。每个工程生成七题，同一工程的所有任务应留在同一数据分组。每个种子目录下 input 为共用原件。只将任务目录内的 task.json 和对应输入工程提供给策略。oracle.json 保存生成时独立推导的目标位置或失败原因，trace.json 记录实际目标、尝试和反馈。候选副本位于 candidate/pcb-v1。summary.json 保留失败行。运行异常或评分失败时命令返回非零退出码。
+
+|场景|预期行为|
+|---|---|
+|direct|第一项可行，交付整组|
+|recover|KiCad 报告间距违规，从原件重试第二项并交付|
+|locked、missing|目标锁定或网络缺失，规划前拒绝|
+|outside、collision|唯一方案越界或碰撞，拒绝交付|
+|exhausted|按顺序验证间距、碰撞、越界三项都失败后拒绝|
+
+给定焊盘宽度 1 mm 和中心间距 p，首个间距反例的位移为 p − 1.05 mm，实际边缘间隙 0.05 mm 低于工程规则 0.2 mm。备用位移 p − 2 mm 留出 1 mm 间隙。位移方向、执行顺序和备选集合均写入任务。无解只针对给定操作集合，不意味着不存在其他布局。
+
+本地种子 42 至 44 覆盖三种布局。21 题中 6 题成功交付，其中 3 题经历间距违规后恢复，另 15 题正确拒绝。锁定、缺失和几何拒绝由 Host 检查，实际生成候选时调用 KiCad。工具不可用或源工程变化属于执行异常。成绩衡量离线参考执行器和本地验收逻辑，未接入模型推理。评分时会重读候选工程，但不会重新运行失败尝试，不适用于直接信任外部自行提交的轨迹。
