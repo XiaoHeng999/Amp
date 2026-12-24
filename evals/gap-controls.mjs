@@ -18,7 +18,10 @@ export async function gapControl(meta,create,play,expected) {
       } else {
         await play({initial:env.initial,step:env.step},policy==='recover')
         assert.equal(env.score().status,'passed')
-        if (env.artifact) assert.ok(env.score().verified&&env.artifact())
+        if (meta.domain==='code') {
+          const score=env.score()
+          assert.ok(score.published&&score.passedRevision===score.revision&&env.artifact())
+        } else if (env.artifact) assert.ok(env.score().verified&&env.artifact())
       }
       return {policy,history:env.trace(),score:env.score()}
     } finally {env.close()}
