@@ -9,9 +9,9 @@ import {exportCode} from './code-session.mjs'
 import {splits} from './agent-prompts.mjs'
 import {save} from './recovery-suite.mjs'
 
-export async function playNative({initial,step},recover=false) {
+export async function playNative({initial,step},recover=false,disclosed) {
   const {instruction,tools}=initial
-  const shown=new Set(tools.filter(t=>t.inputSchema).map(t=>t.name))
+  const shown=disclosed??new Set(tools.filter(t=>t.inputSchema).map(t=>t.name))
   async function call(name,args={},allowedError) {
     if (!shown.has(name)) {
       const schema=await step({op:'describe',name})
@@ -65,7 +65,7 @@ export async function playNative({initial,step},recover=false) {
   }
 }
 
-export async function runInteractive(base,out,{mode='progressive',recover=false,policy,factory=benchmark}={}) {
+export async function runInteractive(base,out,{mode='progressive',recover=false,policy,policyName='custom',factory=benchmark}={}) {
   mkdirSync(out)
   const rows=[]
   for (const split of splits) {
@@ -102,7 +102,7 @@ export async function runInteractive(base,out,{mode='progressive',recover=false,
   const summarize=items=>({total:items.length,passed:items.filter(r=>r.passed).length,
     turns:items.reduce((n,r)=>n+(r.score?.turns??0),0)})
   const byDomain=Object.fromEntries([...Map.groupBy(rows,r=>r.domain)].map(([k,v])=>[k,summarize(v)]))
-  const report={mode,policy:policy?'custom':recover?'scripted-recovery':'scripted-direct',
+  const report={mode,policy:policy?policyName:recover?'scripted-recovery':'scripted-direct',
     overall:summarize(rows),byDomain,rows}
   save(join(out,'summary.json'),report)
   return report
