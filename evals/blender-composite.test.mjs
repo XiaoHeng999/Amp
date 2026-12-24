@@ -1,3 +1,5 @@
+import {collectBlender} from './blender-controls.mjs'
+import {readBatch} from './model-pairs.mjs'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {mkdtempSync,rmSync,readFileSync,existsSync} from 'node:fs'
@@ -59,4 +61,23 @@ test('one progressive session keeps placement private and invalidates its approv
     assert.equal(env.evaluate().revision,3)
     assert.equal(env.evaluate().status,'passed')
     assert.ok(env.artifact()['source.blend'].length>0)
+  })
+
+test('geometry rejection blocks delivery before spatial and material recovery',
+  {skip:!process.env.AMP_BLENDER_BIN},async t=>{
+    const root=mkdtempSync(join(tmpdir(),'amp-composite-control-'))
+    t.after(()=>rmSync(root,{recursive:true,force:true}))
+    const row=await composite(join(root,'43-direct'),43,false)
+    save(join(root,'summary.json'),[row])
+    const out=join(root,'controls')
+    await collectBlender(root,out)
+    const [{trials,failedTurn}]=readBatch(out,'controls','amp.native.control.v1')
+    const [direct,blocked,recovered]=trials
+    assert.deepEqual(blocked.history.slice(0,-1),recovered.history.slice(0,failedTurn))
+    assert.equal(blocked.stop,'VERIFICATION_REQUIRED')
+    assert.equal(blocked.score.published,false)
+    assert.deepEqual(recovered.history.filter(h=>!h.response.ok).map(h=>h.response.code),
+      ['GEOMETRY_MISMATCH','MATERIAL_MISMATCH'])
+    assert.equal(recovered.score.revision,4)
+    assert.deepEqual(recovered.files,direct.files)
   })
