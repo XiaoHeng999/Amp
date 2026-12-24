@@ -55,6 +55,16 @@ if len(matches) == 1:
         }
         for slot in obj.material_slots
     ]
+    if "共享对象 0" in scene.objects:
+        facts["faceSlots"] = [p.material_index for p in obj.data.polygons]
+        facts["shared"] = {
+            other.name: [
+                [s.material.name, list(s.material.node_tree.nodes["Principled BSDF"]
+                                       .inputs["Base Color"].default_value[:3])]
+                for s in other.material_slots
+            ]
+            for other in scene.objects if other.name.startswith("共享对象 ")
+        }
     if "保护对象" in scene.objects:
         mat = scene.objects["保护对象"].material_slots[0].material
         facts["protected"] = [

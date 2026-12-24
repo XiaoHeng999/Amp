@@ -41,6 +41,14 @@ export function verify(edit,before,after) {
   } else {
     close(after.world,before.world)
     assert.deepEqual(after.protected,before.protected)
+    if (before.shared) {
+      assert.deepEqual(after.shared,before.shared)
+      assert.deepEqual(after.faceSlots,before.faceSlots)
+      assert.ok(before.faceSlots.includes(edit.slot)&&before.faceSlots.some(i=>i!==edit.slot))
+      const slot=before.materials[edit.slot]
+      assert.deepEqual(slot.users,[edit.object,...Object.keys(before.shared)].sort())
+      assert.notEqual(after.materials[edit.slot]?.name,slot.name)
+    }
     assert.equal(after.materials.length,before.materials.length)
     for (const [i,slot] of after.materials.entries()) {
       if (i!==edit.slot) assert.deepEqual(slot,before.materials[i])

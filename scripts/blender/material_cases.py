@@ -54,6 +54,15 @@ for case in cases:
             other.data = cube.data.copy()
         scene.collection.objects.link(other)
         other.location.x = 2.5
+    if case.get("sharedUsers"):
+        for polygon in cube.data.polygons:
+            polygon.material_index = polygon.index % 2
+        for i in range(case["sharedUsers"]):
+            other = cube.copy()
+            other.data = cube.data.copy()
+            other.name = f"共享对象 {i}"
+            scene.collection.objects.link(other)
+            other.location.x += 3 * (i + 1)
     if family == "B04":
         other = cube.copy()
         other.name = cube.name + " 备份"

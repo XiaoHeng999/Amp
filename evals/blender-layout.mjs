@@ -7,16 +7,18 @@ import {exportNative} from './native-session.mjs'
 import {playNative} from './interactive-benchmark.mjs'
 import {save} from './recovery-suite.mjs'
 
-export function scene(seed) {
+export function scene(seed,mode='basic') {
   if (!Number.isSafeInteger(seed)||seed<0) throw Error('INVALID_SEED')
   const index=seed%3
-  return {...scenarios(seed)[1],layout:{shape:['box','column','sphere'][index],
+  if (!['basic','shared'].includes(mode)) throw Error('UNKNOWN_LAYOUT_MODE')
+  const spec=scenarios(seed)[mode==='shared'?2:1]
+  return {...spec,...(mode==='shared'?{sharedUsers:index+1}:{}),layout:{shape:['box','column','sphere'][index],
     neighbors:index,parent:index===2,center:[0,index,Math.floor(seed/3)%3]}}
 }
 
-export async function generateScenes(root,first,count) {
+export async function generateScenes(root,first,count,mode='basic') {
   if (!Number.isSafeInteger(count)||count<1||!Number.isSafeInteger(first+count-1)) throw Error('INVALID_COUNT')
-  const cases=Array.from({length:count},(_,i)=>scene(first+i))
+  const cases=Array.from({length:count},(_,i)=>scene(first+i,mode))
   mkdirSync(root)
   save(join(root,'cases.json'),cases)
   execFileSync(process.env.AMP_BLENDER_BIN,['-b','--factory-startup','--disable-autoexec','--python-exit-code','1',
@@ -40,6 +42,6 @@ export async function generateScenes(root,first,count) {
 }
 
 if (import.meta.main) {
-  const [root,first,count]=process.argv.slice(2)
-  await generateScenes(root,Number(first),Number(count))
+  const [root,first,count,mode]=process.argv.slice(2)
+  await generateScenes(root,Number(first),Number(count),mode)
 }
