@@ -90,10 +90,10 @@ function blender({dir,input,task,options}) {
     }
   }
 }
-export function openBlender(root,group,split,options) {
+export function openBlender(root,group,split,options,sourceDir) {
   const {domain,task}=group.entry
   if (domain!=='blender'||!/^B0[1-7]-\d+$/.test(task.id)) throw Error('UNSUPPORTED_TASK')
-  return openNative(root,group,split,blender,options)
+  return openNative(root,group,split,blender,options,sourceDir)
 }
 
 // Import only named teaching scenes from a trusted 17.28D run, without the saved answers.

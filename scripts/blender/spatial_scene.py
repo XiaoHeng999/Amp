@@ -65,6 +65,11 @@ bpy.ops.mesh.primitive_cube_add(location=spec["center"], scale=(0.46, 0.34, 0.04
 desk = bpy.context.object
 desk.rotation_euler.z = spec["angle"]
 finish("桌面", (0.55, 0.32, 0.16))
+if "anchor" in spec:
+    offset = Vector((*spec["anchor"], 0.07))
+    position = desk.location + desk.rotation_euler.to_matrix() @ offset
+    bpy.ops.mesh.primitive_cube_add(size=0.06, location=position)
+    finish("定位块", (0.8, 0.3, 0.1))
 bpy.ops.object.camera_add(location=(0.6, -1, 1.25))
 camera = bpy.context.object
 camera.name = "主相机"

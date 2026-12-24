@@ -26,7 +26,12 @@ export function verify(edit,before,after) {
   assert.deepEqual(after.missing,[])
   assert.equal(after.parent,before.parent)
   if (edit.steps) {
-    if (edit.steps[0].op==='place') close(after.table,[0.1,0,0])
+    if (edit.steps[0].op==='place') {
+      if (edit.anchorOffset) {
+        close(after.anchor,before.anchor)
+        close(after.table,[...before.anchor.map((v,i)=>v+edit.anchorOffset[i]),0])
+      } else close(after.table,edit.steps.at(-1).meters)
+    }
     else close(after.world,[0.26,-0.26,0.1])
     assert.deepEqual(after.materials,before.materials)
   } else {

@@ -28,6 +28,9 @@ if len(matches) == 1:
     if "桌面" in scene.objects and obj.name == "杯子":
         desk = scene.objects["桌面"]
         rotation = desk.matrix_world.to_quaternion().inverted()
+        if "定位块" in scene.objects:
+            marker = scene.objects["定位块"].matrix_world.translation
+            facts["anchor"] = list(rotation @ (marker - desk.matrix_world.translation))[:2]
         points = [
             rotation @ (obj.matrix_world @ v.co - desk.matrix_world.translation)
             for v in obj.data.vertices
