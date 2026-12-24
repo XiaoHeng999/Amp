@@ -5,9 +5,19 @@ import {createInterface} from 'node:readline'
 export function environment(domain,instruction,createDriver,options={}) {
   const {mode='progressive',distractors=true,limit=12}=options
   let driver,tools,turns,status,history
+  let busy=false,disposed=true
+  function close() {
+    if (busy) throw Error('BUSY')
+    if (disposed) return
+    disposed=true
+    driver?.close?.()
+    if (status==='running') status='closed'
+  }
   function reset() {
+    close()
     tools=session(domain,{mode,distractors,limit})
     driver=createDriver()
+    disposed=false
     turns=0
     status='running'
     history=[]
@@ -19,27 +29,31 @@ export function environment(domain,instruction,createDriver,options={}) {
     const {name,args}=msg
     const checked=tools.check(name,args)
     if (!checked.ok) return checked
-    const {outcome,...response}=driver.call(name,structuredClone(args))
-    if (outcome) status=outcome
-    return response
+    return driver.call(name,structuredClone(args))
   }
-  function step(request) {
+  function step(msg) {
+    if (busy) return {ok:false,code:'BUSY',done:false}
     if (status!=='running') return {ok:false,code:'CLOSED',done:true}
+    const request=structuredClone(msg)
     turns++
-    let result
-    try {result=handle(request)}
-    catch {
-      status='execution_error'
-      result={ok:false,code:'EXECUTION_ERROR'}
+    busy=true
+    function finish({outcome,...result}) {
+      if (outcome) status=outcome
+      if (turns===limit&&status==='running') status='budget_exhausted'
+      const response={...result,done:status!=='running'}
+      history.push(structuredClone({turn:turns,request,response}))
+      busy=false
+      if (response.done) close()
+      return structuredClone(response)
     }
-    if (turns===limit&&status==='running') status='budget_exhausted'
-    const response={...result,done:status!=='running'}
-    history.push(structuredClone({turn:turns,request,response}))
-    return structuredClone(response)
+    const failed=()=>finish({ok:false,code:'EXECUTION_ERROR',outcome:'execution_error'})
+    let result
+    try {result=handle(request)} catch {return failed()}
+    return result instanceof Promise?result.then(finish,failed):finish(result)
   }
   const evaluate=()=>({...driver.metrics?.(),...tools.metrics(),status,turns})
   const initial=reset()
-  return {initial,reset,listTools:()=>tools.list(),describeTool:name=>step({op:'describe',name}),
+  return {initial,reset,close,listTools:()=>tools.list(),describeTool:name=>step({op:'describe',name}),
     step,evaluate,score:evaluate,trace:()=>structuredClone(history)}
 }
 
@@ -48,10 +62,11 @@ export async function serve(env) {
   for await (const line of createInterface({input:process.stdin})) {
     let request
     try {request=JSON.parse(line)} catch {request=null}
-    const response=env.step(request)
+    const response=await env.step(request)
     console.log(JSON.stringify(response))
     if (response.done) break
   }
+  env.close()
   const score=env.evaluate()
   console.error(JSON.stringify(score))
   if (score.status!=='passed') process.exitCode=1

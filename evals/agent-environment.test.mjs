@@ -26,3 +26,21 @@ test('driver errors are terminal and do not leak local paths',()=>{
     {ok:false,code:'EXECUTION_ERROR',done:true})
   assert.equal(env.evaluate().status,'execution_error')
 })
+
+test('await native operations, prevent overlapping edits and dispose at the turn limit',async()=>{
+  let release,closed=0
+  const env=environment('search_live','find',()=>({
+    call:()=>new Promise(resolve=>{release=resolve}),
+    close:()=>{closed++}
+  }),{mode:'full',limit:1})
+  const msg={op:'call',name:'find_latest',args:{subject:'P',field:'module'}}
+  const pending=env.step(msg)
+  msg.args.subject='changed'
+  assert.equal(env.step(msg).code,'BUSY')
+  assert.throws(()=>env.reset(),/BUSY/)
+  release({ok:true})
+  assert.equal((await pending).done,true)
+  assert.equal(env.trace()[0].request.args.subject,'P')
+  env.close()
+  assert.equal(closed,1)
+})
