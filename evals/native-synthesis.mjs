@@ -37,7 +37,8 @@ export function syntheticSuite(seed,count) {
     const cases=new Map()
     for (const {entry} of loadPackage(root).groups) {
       if (entry.domain!=='pcb'&&!(entry.domain==='blender'&&entry.task.id.startsWith('B02-'))) continue
-      for (const item of variants(entry,seed,count)) cases.set(item.id,item)
+      const start=typeof seed==='function'?seed(entry,split):seed
+      for (const item of variants(entry,start,count)) cases.set(item.id,item)
     }
     return {
       tasks:()=>Array.from(cases.values(),({id,domain,provenance})=>({id,domain,provenance})),
