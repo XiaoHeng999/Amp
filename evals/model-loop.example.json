@@ -1,0 +1,25 @@
+{
+  "base": "evals/reports/1728f-split",
+  "groups": "evals/reports/1729f-constraints",
+  "composite": "evals/reports/1729g6",
+  "scenes": "evals/reports/1729h10/scenes",
+  "ids": [
+    "code-12000",
+    "search-12000",
+    "replacement-72000",
+    "pcb-12000",
+    "group-42-3",
+    "composite-42"
+  ],
+  "modes": [
+    "full"
+  ],
+  "models": [
+    {
+      "name": "loop-stop",
+      "model": "Qwen3-0.6B",
+      "baseURL": "http://127.0.0.1:19581/v1",
+      "stopRejectedLoops": true
+    }
+  ]
+}

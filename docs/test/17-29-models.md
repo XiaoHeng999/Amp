@@ -45,3 +45,29 @@ HF_HUB_OFFLINE=1 python -m vllm.entrypoints.openai.api_server \
 |required|progressive|164|102|6 题耗尽预算|
 
 auto 的渐进组没有成功查询工具参数，32 次请求均被拒绝。required 的渐进组发出了 24 次工具描述查询。强制工具调用改变了停止方式，未提高该小样本的通过率。样本仅用于调用链诊断，不能据此推断其他模型或完整任务集的表现。多模型选择和异常保留另以本地模拟端点测试。
+
+## 17.29I.4–I.5 工具预览与重复调用
+
+保留默认 disclosure 为 catalog。模型配置中设置 disclosure 为 preview 时，渐进模式对未启用工具提供同名的空参数入口。第一轮只返回参数定义，模型必须再次发起调用才能执行。即使预览携带了实参，也只记录在 previewArgs 中，不自动代为执行。同一次模型响应中的所有调用使用相同的工具定义快照。
+
+循环检测按顺序比较请求和反馈，忽略预算产生的 done 标记。对于长度 1 至 4、至少连续出现三次的相同片段，将首个周期后的重复轮次计入 loopTurns。反馈内容变化会打断匹配。重复的成功查询也可能被标记，因此统计只能作为诊断线索。默认不停机。设置 stopRejectedLoops 为 true 时，只有连续重复且每步均被拒绝才会触发 MODEL_REJECTED_LOOP。模型请求预算和环境预算继续生效。
+
+```bash
+node evals/model-benchmark.mjs evals/model-preview.example.json evals/reports/preview
+node evals/model-benchmark.mjs evals/model-loop.example.json evals/reports/guard
+node evals/model-diagnostics.mjs evals/reports/diagnostics.json \
+  evals/reports/1729i3-local evals/reports/1729i3-required evals/reports/preview evals/reports/guard
+```
+
+模型提前停止或触发循环保护时，CLI 可能返回非零。先检查 comparison.json 和各运行目录的 manifest.json 是否完整，再执行离线诊断。
+
+## 17.29J.1 失败轨迹导出
+
+```bash
+node evals/model-failures.mjs evals/reports/failures \
+  evals/reports/1729i3-local evals/reports/1729i3-required evals/reports/preview evals/reports/guard
+```
+
+每个输入为模型评测根目录，输出必须为新目录。工具复核各运行的摘要、逐题轨迹、评分及配置一致性，拒绝重复运行。failures.jsonl 保存任务、公开初始消息、调用和观察、反馈类别、循环区间、终止原因与来源摘要。原始服务回复正文和 API 密钥不写入记录。无交互记录的停止、传输异常、协议错误、环境异常等单独列在 excluded.json。summary.json 包含各类计数及 JSONL 的 SHA-256。循环保护导致的终止带有 rejected_loop 标记，分析模型自然停止时应独立分组。
+
+本地 Qwen3-0.6B 的六题对照中，preview 自动组 75 轮，强制组 160 轮，各发生 13 次描述查询。完整披露自动组开启循环保护后为 47 轮，其中三题触发保护。上轮完整披露自动组为 105 轮。各组均未通过任何题目。两轮共 7 个实验条件、42 条失败轨迹，其中 23 条有可检测的重复片段。它们来自同一组 6 个任务，不能视为 42 道独立题或用来推断其他模型的表现。
