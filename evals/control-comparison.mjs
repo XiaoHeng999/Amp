@@ -1,3 +1,4 @@
+import {overview} from './comparison-index.mjs'
 import assert from 'node:assert/strict'
 import {readFileSync,mkdirSync,writeFileSync} from 'node:fs'
 import {join} from 'node:path'
@@ -80,6 +81,7 @@ export function compare(config,root,out) {
   mkdirSync(out)
   const result={version:'amp.comparison.v1',results,pairs,contrasts:contrasts(results)}
   save(join(out,'comparison.json'),result)
+  writeFileSync(join(out,'index.html'),overview(result),{flag:'wx'})
   for (const group of config.datasets) {
     const selected=results.filter(r=>r.group===group.name).map(r=>reports.get(r.dir))
     writeFileSync(join(out,group.name+'.html'),render(selected),{flag:'wx'})

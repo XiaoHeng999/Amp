@@ -33,3 +33,13 @@ test('compare shared domains with equal weight despite different corpus sizes',(
   assert.deepEqual(out[0].domainDelta,{code:-0.5,pcb:0.5})
   assert.equal(out[0].macroDelta,0)
 })
+
+test('offline overview escapes model labels and links to per-dataset traces',async()=>{
+  const {overview}=await import('./comparison-index.mjs')
+  const r={group:'dev',dir:'dev.a.full',model:'<script>bad()</script>',strategy:'full',client:'a',
+    passed:1,total:2,domains:{code:{passed:1,total:2}}}
+  const html=overview({results:[r],pairs:[],contrasts:[]})
+  assert.ok(html.includes('href="./dev.html"'))
+  assert.ok(!html.includes('<script>'))
+  assert.ok(html.includes('--w:50.0%'))
+})
