@@ -9,6 +9,7 @@ const nearby={
 }
 nearby.blender_live=nearby.blender
 nearby.pcb_live=nearby.pcb
+nearby.pcb_group=nearby.pcb
 nearby.code_live=nearby.code
 nearby.search_live=nearby.search
 export function session(domain,{mode='progressive',distractors=false,allowed,limit=32}={}) {

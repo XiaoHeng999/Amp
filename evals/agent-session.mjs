@@ -1,3 +1,4 @@
+import {groupSuite} from './pcb-group-session.mjs'
 import {join} from 'node:path'
 import {existsSync} from 'node:fs'
 import {openCode,exportCode} from './code-session.mjs'
@@ -10,6 +11,7 @@ import {loadPackage} from './recovery-quality.mjs'
 import {splits} from './agent-prompts.mjs'
 
 export function benchmark(base,split) {
+  if (split==='groups') return groupSuite(base)
   if (!splits.includes(split)) throw Error('UNKNOWN_SPLIT')
   const root=join(base,split)
   const {groups}=loadPackage(root)
@@ -36,7 +38,7 @@ if (import.meta.main) {
   const env=suite.create(id,{mode})
   try {
     await serve(env)
-    if (out&&env.evaluate().status==='passed') {
+    if (out&&env.evaluate().status==='passed'&&env.evaluate().decision!=='refused') {
       if (domain==='code') exportCode(env,out)
       else exportNative(env,out)
     }

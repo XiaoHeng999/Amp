@@ -70,6 +70,12 @@ const lifecycle={
   verify_candidate:['重开检查该版本候选与任务目标，返回验收结果。',revision],
   publish_candidate:['交付已通过验收的当前版本并结束。',revision]
 }
+definitions.pcb_group={
+  inspect_group:["按任务顺序读取目标网络、匹配元件、锁定状态和备选位移。"],
+  plan_group_move:["按网络顺序提交位号和下一项 X 位移，单位毫米。",{references:array(text,2,16),dxMm:real}],
+  report_blocker:["根据检查或执行证据报告拒绝原因。",{reason:choice("missing","locked","exhausted")}],
+  ...lifecycle
+}
 definitions.pcb_live={
   inspect_board:definitions.pcb.inspect_board,
   inspect_network:definitions.pcb.inspect_network,
