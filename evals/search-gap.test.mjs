@@ -1,3 +1,4 @@
+import {auditGaps} from './gap-audit.mjs'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {searchCase} from './search-gap.mjs'
@@ -26,4 +27,12 @@ test('only generate faults supported by matching evidence',async()=>{
   const row=await searchCase(toolOnly,42,'tool')
   assert.equal(row.failedTurn,1)
   assert.deepEqual(row.patterns,['a'])
+})
+test('audit rejects altered evidence, repeated inputs and changed traces',async()=>{
+  const row=await searchCase(report,93000,'citation')
+  assert.equal((await auditGaps(report,null,[row])).trials,3)
+  await assert.rejects(auditGaps(report,null,[row,row]),/DUPLICATE_TASK/)
+  await assert.rejects(auditGaps({...report,tasks:100},null,[row]),/GAPS_CHANGED/)
+  row.trials[2].score.turns++
+  await assert.rejects(auditGaps(report,null,[row]),/CONTROL_CHANGED/)
 })

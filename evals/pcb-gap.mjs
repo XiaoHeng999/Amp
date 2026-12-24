@@ -24,15 +24,17 @@ export async function replan({initial,step},retry) {
   }},retry)
 }
 
-export async function generatePcb(report,base,out,seed=11,count=2) {
+export function pcbCase(report,suite,task) {
   const patterns=faults.map(([tool,code])=>requireGap(report,'pcb',tool,code))
+  const meta={...task,split:'dev',patterns,gaps:fingerprint(report)}
+  return gapControl(meta,()=>suite.create(task.id,{mode:'full'}),replan,
+    ['PCB_NEW_VIOLATIONS',...faults.map(f=>f[1])])
+}
+
+export async function generatePcb(report,base,out,seed=11,count=2) {
   const suite=syntheticSuite(seed,count)(base,'dev')
   const rows=[]
-  for (const task of suite.tasks().filter(t=>t.domain==='pcb')) {
-    const meta={...task,split:'dev',patterns,gaps:fingerprint(report)}
-    rows.push(await gapControl(meta,()=>suite.create(task.id,{mode:'full'}),replan,
-      ['PCB_NEW_VIOLATIONS',...faults.map(f=>f[1])]))
-  }
+  for (const task of suite.tasks().filter(t=>t.domain==='pcb')) rows.push(await pcbCase(report,suite,task))
   if (!rows.length) throw Error('NO_PCB')
   return writeBatch(out,'controls','amp.gap.control.v1',rows,{trials:rows.length*3})
 }
