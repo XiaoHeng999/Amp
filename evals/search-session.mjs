@@ -16,10 +16,14 @@ export function openSearch(root,group,split,{mode='progressive',distractors=true
     if (digest(bytes)!==hash) throw Error('SOURCE_CHANGED')
     return JSON.parse(bytes.toString())
   })
-  const key=({subject,field})=>JSON.stringify([subject,field])
   const reference=runs[0].oracle.expected
   const answer=reference.at(-1).observation
-  return environment('search_live',render(entry,split),()=>{
+  return searchEnvironment(render(entry,split),docs,reference.slice(0,-1).map(r=>r.args),answer,{mode,distractors,limit})
+}
+
+export function searchEnvironment(instruction,docs,required,answer,options) {
+  const key=({subject,field})=>JSON.stringify([subject,field])
+  return environment('search_live',instruction,()=>{
     const queries=new Set()
     return {
       metrics:()=>({uniqueQueries:queries.size}),
@@ -28,12 +32,12 @@ export function openSearch(root,group,split,{mode='progressive',distractors=true
           queries.add(key(args))
           return {ok:true,records:latest(docs,args.subject,args.field)}
         }
-        const complete=reference.slice(0,-1).every(r=>queries.has(key(r.args)))
+        const complete=required.every(args=>queries.has(key(args)))
         const outcome=!complete?'missing_evidence':!isDeepStrictEqual(args,answer)?'wrong_answer':'passed'
         return {ok:true,submitted:true,outcome}
       }
     }
-  },{mode,distractors,limit})
+  },options)
 }
 
 if (import.meta.main) {
