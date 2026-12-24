@@ -115,3 +115,24 @@ node evals/code-control-session.mjs "$R/1728f-split" "$R/1729j7" code-12000
 使用已有分区中的受限 Python 小工程，按源文件摘要拒绝重复工程。controls.jsonl 保存直接修复、过早发布、回滚后修复三种脚本轨迹。后两者共享前四轮，包含基线测试、读取源码、错误补丁与失败复测。过早发布会得到 RETEST_REQUIRED，脚本主动结束该分支，状态为 closed。两条成功路径均需通过额外输入检查并与参考工程逐文件相符。
 
 交互入口按题号重放并核验前四轮，使用 full 工具披露。首条消息含 history 及 remaining，原始上限 24 轮，接手时剩余 20 轮。此时修订号为 1。可先发送 `{"op":"call","name":"run_tests","args":{}}` 查看失败详情。只向被测策略提供标准输入输出，控制文件由评测端保管。最终评分写入标准错误。九个工程覆盖边界、偏移符号和倍率错误，每类三个。本地脚本验证不代表模型的自主修复率。
+
+## 17.29J.8–J.9 KiCad 与 Blender 失败现场
+
+使用已构建的 host、Node 22 和已配置的 AMP_KICAD_CLI、AMP_PCB_PYTHON、AMP_BLENDER_BIN。以下输入来自已有的分区和复合场景。输出目录必须不存在。
+
+```bash
+R=evals/reports
+node evals/pcb-controls.mjs "$R/1728f-split" "$R/1729j8"
+node evals/blender-controls.mjs "$R/1729g6" "$R/1729j9"
+node evals/native-control-session.mjs "$R/1728f-split" "$R/1729j8" pcb-12000
+node evals/native-control-session.mjs "$R/1729g6" "$R/1729j9" composite-42
+```
+
+最后两条命令分别启动单题 JSONL 服务。评测端持有 controls.jsonl、源工程和评分器。策略只接收公开消息，调用方负责文件隔离。工具以 full 模式披露。服务重放至首次失败，核对每轮响应。history 包含已用轮次，remaining 为剩余预算。示例均用掉 7 轮，还可执行 25 轮。标准错误输出最终评分。模拟审批只在基准环境内生效。
+
+每题包含直接交付、失败后提前发布、纠错交付三条脚本轨迹。提前发布分支独立重放失败前缀，确认没有发布产物后由脚本结束。stop 保存拒绝原因，评分状态为 closed。成功轨迹记录通过验证的文件名，临时工程在会话结束后清理。
+
+- PCB 九题各注入一次新增间距违规，执行返回 PCB_NEW_VIOLATIONS。此时没有可交付候选，发布返回 CANDIDATE_REQUIRED。恢复需重新规划、审批、执行并验证位移。
+- Blender 三题在桌面局部 X 轴额外偏移 0.025 米。重开候选后几何验收失败，发布返回 VERIFICATION_REQUIRED。恢复路径先纠正位置，再重新检查依赖与对象，经历一次错误颜色验收后修正材质。复合场景沿用 composite 分区。
+
+同一题的三条路径共享输入，统计时按题聚合。现有实验只验证脚本与工具反馈，未衡量模型自主恢复能力。
