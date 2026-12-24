@@ -65,15 +65,15 @@ export async function playNative({initial,step},recover=false) {
   }
 }
 
-export async function runInteractive(base,out,{mode='progressive',recover=false,policy}={}) {
+export async function runInteractive(base,out,{mode='progressive',recover=false,policy,factory=benchmark}={}) {
   mkdirSync(out)
   const rows=[]
   for (const split of splits) {
-    const suite=benchmark(base,split)
-    for (const {id,domain} of suite.tasks()) {
+    const suite=factory(base,split)
+    for (const {id,domain,provenance} of suite.tasks()) {
       const dir=join(out,id)
       mkdirSync(dir)
-      const row={split,id,domain,passed:false}
+      const row={split,id,domain,provenance,passed:false}
       rows.push(row)
       let env
       try {
