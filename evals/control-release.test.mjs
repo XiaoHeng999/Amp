@@ -37,3 +37,16 @@ test('pinned release detects version, file, quality and manifest changes',{skip:
   }
   assert.equal(publish(input,setup(t),'1.0.0'),pin)
 })
+
+test('runner requires a pin for release directories and records it',{skip:!input},async t=>{
+  const {runControls}=await import('./control-runner.mjs')
+  const root=setup(t),out=setup(t)
+  const pin=publish(input,root,'1.0.0')
+  const run=p=>runControls(root,{},out,'reference','search',p)
+  await assert.rejects(run(),/RELEASE_PIN_REQUIRED/)
+  await assert.rejects(run('invalid'),/PIN_MISMATCH/)
+  const summary=await run(pin)
+  assert.deepEqual(summary.release,{tag:'1.0.0',pin})
+  assert.equal(summary.passed,summary.total)
+  await assert.rejects(run(pin),/OUTPUT_EXISTS/)
+})

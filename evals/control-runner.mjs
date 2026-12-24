@@ -1,3 +1,6 @@
+import {existsSync} from 'node:fs'
+import {join} from 'node:path'
+import {verifyRelease} from './control-release.mjs'
 import assert from 'node:assert/strict'
 import {version} from './control-dataset.mjs'
 import {audit} from './control-quality.mjs'
@@ -56,7 +59,15 @@ export async function evaluate(task,roots,policy) {
   return row
 }
 
-export async function runControls(input,roots,out,policy,selector='all') {
+export async function runControls(input,roots,out,policy,selector='all',pin) {
+  if (existsSync(out)) throw Error('OUTPUT_EXISTS')
+  if (typeof policy!=='function'&&!['reference','negative','stdin'].includes(policy)) throw Error('INVALID_POLICY')
+  let release
+  if (pin||existsSync(join(input,'manifest.json'))) {
+    if (!pin) throw Error('RELEASE_PIN_REQUIRED')
+    const {tag}=verifyRelease(input,pin)
+    release={tag,pin}
+  }
   const tasks=readBatch(input,'tasks',version)
   const {dataset}=audit(tasks)
   const selected=tasks.filter(t=>[t.id,t.domain,t.split,'all'].includes(selector))
@@ -66,13 +77,13 @@ export async function runControls(input,roots,out,policy,selector='all') {
   const stats=items=>({total:items.length,passed:items.filter(r=>r.passed).length,errors:items.filter(r=>r.error).length})
   const domains=Object.fromEntries([...Map.groupBy(rows,r=>r.domain)].map(([d,g])=>[d,stats(g)]))
   return writeBatch(out,'episodes',schema,rows,{dataset,policy:typeof policy==='function'?'custom':policy,
-    selector,domains,...stats(rows)})
+    selector,release,domains,...stats(rows)})
 }
 
 if (import.meta.main) {
-  const [input,base,scenes,out,policy,selector]=process.argv.slice(2)
+  const [input,base,scenes,out,policy,selector,pin]=process.argv.slice(2)
   if (!['reference','negative','stdin'].includes(policy)) throw Error('INVALID_POLICY')
-  const summary=await runControls(input,{base,scenes},out,policy,selector)
+  const summary=await runControls(input,{base,scenes},out,policy,selector,pin)
   if (policy!=='stdin') console.log(summary)
   if (summary.errors||summary.passed!==(policy==='negative'?0:summary.total)) process.exitCode=1
 }
