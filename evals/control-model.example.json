@@ -1,0 +1,8 @@
+{
+  "input":"evals/reports/1729j13-1.0.0",
+  "base":"evals/reports/1728f-split",
+  "scenes":"evals/reports/1729g6",
+  "pin":"8119b022364496134940e6350125ecf8a23c11d9f5eade88ee07fdf8d2783219",
+  "selector":"all",
+  "client":{"name":"qwen-local","model":"Qwen3-0.6B","baseURL":"http://127.0.0.1:19581/v1","stopRejectedLoops":true}
+}

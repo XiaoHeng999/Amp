@@ -11,7 +11,7 @@ import {save} from './recovery-suite.mjs'
 import {splits} from './agent-prompts.mjs'
 
 const read=file=>JSON.parse(readFileSync(file,'utf8'))
-function configure({name,model,baseURL,keyEnv,timeoutMs,maxTokens,toolChoice='auto',disclosure='catalog',stopRejectedLoops=false}) {
+export function configure({name,model,baseURL,keyEnv,timeoutMs,maxTokens,toolChoice='auto',disclosure='catalog',stopRejectedLoops=false}) {
   if (typeof stopRejectedLoops!=='boolean') throw Error('INVALID_LOOP_CONFIG')
   if (!['preview','catalog'].includes(disclosure)) throw Error('INVALID_DISCLOSURE')
   if (typeof name!=='string'||!/^\w[\w-]*$/.test(name)) throw Error('INVALID_MODEL_NAME')
