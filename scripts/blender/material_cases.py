@@ -12,6 +12,25 @@ for case in cases:
     bpy.ops.wm.read_factory_settings(use_empty=False)
     scene = bpy.context.scene
     cube = bpy.context.object
+    layout = case.get("layout")
+    if layout:
+        bpy.data.objects.remove(cube, do_unlink=True)
+        primitives = {
+            "box": bpy.ops.mesh.primitive_cube_add,
+            "column": bpy.ops.mesh.primitive_cylinder_add,
+            "sphere": bpy.ops.mesh.primitive_uv_sphere_add,
+        }
+        primitives[layout["shape"]]()
+        cube = bpy.context.object
+        cube.location = layout["center"]
+        if layout["parent"]:
+            parent = bpy.data.objects.new("支架", None)
+            scene.collection.objects.link(parent)
+            cube.parent = parent
+        for i in range(layout["neighbors"]):
+            bpy.ops.mesh.primitive_cube_add(size=0.7, location=(-3, i * 2, 0))
+            bpy.context.object.name = f"邻件 {i}"
+        bpy.context.view_layer.objects.active = cube
     cube.name = case["object"]
     cube.data.materials.clear()
     clay = bpy.data.materials.new("Ceramic")
