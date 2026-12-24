@@ -166,3 +166,35 @@ node evals/control-quality.mjs "$R/merged" "$R/merged/quality.json"
 完整记录包含答案及参考轨迹，仅供评测端使用。审计按任务编号和领域内的输入摘要与指令组合检查重复。Search 按种子检查跨分区泄漏，其他领域按源摘要检查。相似模板、不同编码的等价工程和语义近重复仍需额外检查。
 
 本地构建得到 33 个种子或工程组、57 道题、171 条轨迹。dev、test、confirm、composite 各有 24、15、15、3 道题。Search 去重前的 12 个冗余对照留在 raw。报告包含各领域条件分布、首次注入错误的轮次、负例结果、工具调用频次、恢复额外轮数及剩余预算。脚本恢复相对直接完成分别多用 Search 1 轮、Code 3 轮、PCB 4 轮、Blender 8 轮。该指标描述脚本执行成本，模型难度需要通过独立评测确定。
+
+## 17.29J.12 统一恢复评测
+
+沿用 J.10 的 Node、Python、KiCad 和 Blender 环境。每次评测指定新输出目录。下面两组命令分别执行参考恢复和负例重放。
+
+```bash
+R=evals/reports
+D="$R/1729j11/dataset"
+B="$R/1728f-split"
+S="$R/1729g6"
+node evals/control-runner.mjs "$D" "$B" "$S" "$R/reference-run" reference all
+node evals/control-runner.mjs "$D" "$B" "$S" "$R/negative-run" negative all
+```
+
+最后的选择器支持 all、领域名、分区名或任务 ID。运行器先审核完整批次，再重建失败现场，检查公开初始消息和每轮反馈。两种重放模式都逐步比对后续观察和最终评分。negative 模式预期没有任务通过。任何重放不一致或环境初始化异常都会计入 errors 并令命令失败。
+
+episodes.jsonl 记录完整调用与响应，failedTurn 为已有历史长度，newTurns 为接手后实际执行轮数。summary.json 保留全体任务及各领域的分母、通过数、错误数和数据指纹。初始化失败的任务没有可用评分。首次全量验证中参考恢复通过 57/57，负例通过 0/57，两组各有 0 个运行错误。此处测试的是脚本和环境的一致性。
+
+对接 Agent 时使用 stdin 和单题 ID。标准输出首行给出 instruction、tools、limit、history 和 remaining，此后每行输入一条 JSON 请求，输出一条工具响应。最终评分写入标准错误。程序内可调用 runControls(input, {base, scenes}, out, policy, selector, pin)，策略回调只接收 initial 和 step，需逐轮等待 step 完成。评测端保管原始数据、版本包和参考轨迹，进程及文件访问隔离由调用方负责。
+
+## 17.29J.13 本地版本发布与校验
+
+```bash
+P="$R/control-1.0.0"
+PIN=$(node evals/control-release.mjs create "$D" "$P" 1.0.0)
+node evals/control-release.mjs verify "$P" "$PIN"
+node evals/control-runner.mjs "$P" "$B" "$S" "$R/code-session" stdin code-12000 "$PIN"
+```
+
+create 要求新目录和三段数字版本号。包内包括 tasks.jsonl、summary.json、quality.json 和 manifest.json。发布时重新计算质量报告，校验时检查文件集合、常规文件类型、各文件摘要和重新审计结果。创建命令输出清单的 SHA-256，请将其保存在包外的可信位置。运行器检测到 manifest.json 时必须提供该值，评测摘要记录版本和清单摘要。摘要用于固定内容，无法证明发布者身份。
+
+本地 1729j13-1.0.0 的清单摘要为 `8119b022364496134940e6350125ecf8a23c11d9f5eade88ee07fdf8d2783219`。发布包只包含评测数据，运行时仍需对应的原始工程包和复合场景。运行发布集成测试时设置 `AMP_CONTROL_DATASET=evals/reports/1729j11/dataset`。
