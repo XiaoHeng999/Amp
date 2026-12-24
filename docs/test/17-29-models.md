@@ -136,3 +136,33 @@ node evals/native-control-session.mjs "$R/1729g6" "$R/1729j9" composite-42
 - Blender 三题在桌面局部 X 轴额外偏移 0.025 米。重开候选后几何验收失败，发布返回 VERIFICATION_REQUIRED。恢复路径先纠正位置，再重新检查依赖与对象，经历一次错误颜色验收后修正材质。复合场景沿用 composite 分区。
 
 同一题的三条路径共享输入，统计时按题聚合。现有实验只验证脚本与工具反馈，未衡量模型自主恢复能力。
+
+## 17.29J.10–J.11 四领域构建和质量报告
+
+沿用 J.8 的原生工具环境，使用已有的三分区工程包和 Blender 复合场景。构建命令要求新的输出目录，末尾参数是 Search 种子数量，默认 12。每个领域的中间批次保留在独立子目录中。
+
+```bash
+R=evals/reports
+node evals/control-build.mjs "$R/1728f-split" "$R/1729g6" "$R/1729j11" 12
+```
+
+已有 J.6 至 J.9 数据时可单独合并和审计。合并会重新执行 Search 对照并检查其他领域的记录。若要重新执行 Python、KiCad 和 Blender 验证，请使用上面的完整构建命令。
+
+```bash
+node evals/control-dataset.mjs "$R/1729j6" "$R/1729j7" "$R/1729j8" "$R/1729j9" "$R/merged"
+node evals/control-quality.mjs "$R/merged" "$R/merged/quality.json"
+```
+
+完整构建的 dataset/tasks.jsonl 每行一个 amp.control.v1 任务。dataset/summary.json 记录原始 JSONL 的 SHA-256、任务数及轨迹数。quality.json 的 dataset 字段为按键排序后计算的记录数组指纹，两种摘要用途不同。构建中断可能留下中间目录，应以命令成功退出且质量报告写入为完成条件。
+
+| 字段 | 含义 |
+|---|---|
+| key、id、domain、split | 统一键、任务标识、领域、原始分区 |
+| source、origin | 输入摘要、原始格式和键、领域参数 |
+| initial | 初始指令、工具定义、轮数上限 |
+| failedTurn | 负例与恢复分支共享的错误发生轮次，从 1 开始。Search 的工具调用仍可能成功 |
+| trials | 顺序为直接完成、负例、纠错恢复，保留原始策略名称、历史及评分 |
+
+完整记录包含答案及参考轨迹，仅供评测端使用。审计按任务编号和领域内的输入摘要与指令组合检查重复。Search 按种子检查跨分区泄漏，其他领域按源摘要检查。相似模板、不同编码的等价工程和语义近重复仍需额外检查。
+
+本地构建得到 33 个种子或工程组、57 道题、171 条轨迹。dev、test、confirm、composite 各有 24、15、15、3 道题。Search 去重前的 12 个冗余对照留在 raw。报告包含各领域条件分布、首次注入错误的轮次、负例结果、工具调用频次、恢复额外轮数及剩余预算。脚本恢复相对直接完成分别多用 Search 1 轮、Code 3 轮、PCB 4 轮、Blender 8 轮。该指标描述脚本执行成本，模型难度需要通过独立评测确定。
