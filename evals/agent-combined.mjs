@@ -7,12 +7,12 @@ import {exportDataset} from './agent-dataset.mjs'
 import {render} from './episode-report.mjs'
 import {save} from './recovery-suite.mjs'
 
-export async function combined({base,groups,composite},out,{mode='progressive',recover=false,policy,policyName}={}) {
+export async function combined({base,groups,composite},out,{mode='progressive',recover=false,policy,policyName,factory=benchmark}={}) {
   if (!['full','progressive'].includes(mode)) throw Error('INVALID_MODE')
   const roots={groups,composite}
   const partitions=[...splits,'groups','composite']
   const report=await runInteractive(base,out,{mode,recover,policy,policyName,partitions,
-    factory:(root,split)=>benchmark(roots[split]??root,split)})
+    factory:(root,split)=>factory(roots[split]??root,split)})
   const manifest=exportDataset(out,join(out,'episodes.jsonl'))
   save(join(out,'manifest.json'),{...manifest,version:'amp.agent.episode.v1',partitions,mode,policy:report.policy})
   writeFileSync(join(out,'index.html'),render(out),{flag:'wx'})
