@@ -1,4 +1,7 @@
-import {assemble} from './control-dataset.mjs'
+import {audit} from './control-quality.mjs'
+import {readBatch} from './model-pairs.mjs'
+import {save} from './recovery-suite.mjs'
+import {assemble,version} from './control-dataset.mjs'
 import {mkdirSync} from 'node:fs'
 import {join} from 'node:path'
 import {generateChains} from './search-chain.mjs'
@@ -22,5 +25,8 @@ export async function generateSources(base,scenes,out,count=12) {
 if (import.meta.main) {
   const [base,scenes,out,count]=process.argv.slice(2)
   const sources=await generateSources(base,scenes,out,count)
-  console.log(assemble(...sources,join(out,'dataset')))
+  const dataset=join(out,'dataset')
+  const summary=assemble(...sources,dataset)
+  save(join(out,'quality.json'),audit(readBatch(dataset,'tasks',version)))
+  console.log(summary)
 }

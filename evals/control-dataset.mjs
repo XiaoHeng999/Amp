@@ -13,11 +13,13 @@ const failure={pcb:'PCB_NEW_VIOLATIONS',blender:'GEOMETRY_MISMATCH'}
 export function normalize(domain,row,split=row.split) {
   const {key,version:format,trials,initial,id,source,failedTurn,split:original,domain:kind,...params}=row
   const search=domain==='search'
+  assert.equal(format,search?'amp.chain.v1':domain==='code'?'amp.code.control.v1':'amp.native.control.v1','INVALID_FORMAT')
   assert.ok(domain==='blender'?split==='composite':splits.includes(split),'INVALID_SPLIT')
   if (search) {
     assert.deepEqual(row,challenge(row.seed,row.hop,row.trap),'SEARCH_CHANGED')
   } else {
     assert.ok(domain==='code'||kind===domain,'DOMAIN_CHANGED')
+    assert.ok(id&&typeof source==='string'&&source.length===64,'INVALID_METADATA')
     assert.equal(original,split)
     assert.equal(key,fingerprint(domain==='code'?[source,split,id]:{id,domain,split,source}),'INVALID_SOURCE')
   }
