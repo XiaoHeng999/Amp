@@ -1,0 +1,78 @@
+import assert from 'node:assert/strict'
+import {version} from './control-dataset.mjs'
+import {audit} from './control-quality.mjs'
+import {readBatch,writeBatch} from './model-pairs.mjs'
+import {openChain} from './search-chain-session.mjs'
+import {resumeCode} from './code-control-session.mjs'
+import {openControl} from './native-control-session.mjs'
+import {serve} from './agent-environment.mjs'
+
+export async function resumeTask(task,{base,scenes}) {
+  const {domain,failedTurn,origin,trials}=task
+  const raw={...task,...origin.params,key:origin.key}
+  let env
+  try {
+    if (domain==='search') {
+      env=openChain(raw,'full')
+      for (const {request} of trials[1].history.slice(0,failedTurn)) await env.step(request)
+    } else if (domain==='code') env=resumeCode(base,raw)
+    else env=await openControl(domain==='pcb'?base:scenes,raw)
+    const history=env.trace()
+    assert.deepEqual(history,trials[2].history.slice(0,failedTurn),'PREFIX_CHANGED')
+    const {instruction,tools,limit}=env.initial
+    assert.deepEqual({instruction,tools,limit},task.initial,'INITIAL_CHANGED')
+    assert.equal(env.score().status,'running')
+    return {...env,initial:{instruction,tools,limit,history,remaining:limit-history.length}}
+  } catch(error) {env?.close();throw error}
+}
+
+const schema='amp.control.run.v1'
+export async function evaluate(task,roots,policy) {
+  const {key,id,domain,split,failedTurn,trials}=task
+  const row={version:schema,key,id,domain,split,failedTurn,passed:false,history:[]}
+  let env,stage='setup'
+  try {
+    env=await resumeTask(task,roots)
+    stage='policy'
+    if (policy==='reference'||policy==='negative') {
+      const branch=trials[policy==='reference'?2:1]
+      for (const {request,response} of branch.history.slice(failedTurn))
+        assert.deepEqual(await env.step(request),response,'REPLAY_CHANGED')
+      env.close()
+      assert.deepEqual(env.score(),branch.score,'SCORE_CHANGED')
+    } else if (policy==='stdin') await serve(env)
+    else await policy({initial:structuredClone(env.initial),step:env.step})
+  } catch(error) {
+    row.error={stage,code:error.code??error.name}
+  } finally {
+    if (env) {
+      env.close()
+      row.history=env.trace()
+      row.score=env.score()
+      row.newTurns=row.history.length-failedTurn
+      row.passed=!row.error&&row.score.status==='passed'
+    }
+  }
+  return row
+}
+
+export async function runControls(input,roots,out,policy,selector='all') {
+  const tasks=readBatch(input,'tasks',version)
+  const {dataset}=audit(tasks)
+  const selected=tasks.filter(t=>[t.id,t.domain,t.split,'all'].includes(selector))
+  if (!selected.length||policy==='stdin'&&selected.length!==1) throw Error('INVALID_SELECTION')
+  const rows=[]
+  for (const task of selected) rows.push(await evaluate(task,roots,policy))
+  const stats=items=>({total:items.length,passed:items.filter(r=>r.passed).length,errors:items.filter(r=>r.error).length})
+  const domains=Object.fromEntries([...Map.groupBy(rows,r=>r.domain)].map(([d,g])=>[d,stats(g)]))
+  return writeBatch(out,'episodes',schema,rows,{dataset,policy:typeof policy==='function'?'custom':policy,
+    selector,domains,...stats(rows)})
+}
+
+if (import.meta.main) {
+  const [input,base,scenes,out,policy,selector]=process.argv.slice(2)
+  if (!['reference','negative','stdin'].includes(policy)) throw Error('INVALID_POLICY')
+  const summary=await runControls(input,{base,scenes},out,policy,selector)
+  if (policy!=='stdin') console.log(summary)
+  if (summary.errors||summary.passed!==(policy==='negative'?0:summary.total)) process.exitCode=1
+}
