@@ -1,0 +1,35 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';script-src 'unsafe-inline'">
+<title>Amp · Agent 恢复评测</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f6;color:#183343;font:15px/1.6 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main,header>div{max-width:1320px;padding:24px 4%;margin:auto}header{background:#102e3c;color:white}header b{letter-spacing:3px;color:#7fe5cb;font-size:12px}
+h1{font-size:clamp(23px,3vw,34px);margin:6px 0}h2{font-size:19px;margin:24px 0 12px}
+small,#count{display:block;font-size:13px;color:#586f7d;margin:6px 0}
+nav{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+select,input,button{background:white;color:#214054;border:1px solid #ccd8da;padding:9px;border-radius:7px;max-width:100%}
+button{cursor:pointer;margin:4px 6px 0 0;background:#fff5ef;color:#9b431f;border-color:#f2cdb5}
+.scroll,article,#list{background:white;border:1px solid #dce6e8;border-radius:12px;overflow:auto}
+table{width:100%;border-collapse:collapse;white-space:nowrap}td,th{padding:13px 12px;text-align:right;border-bottom:1px solid #edf0f2}
+td:first-child,th:first-child{text-align:left}th{font-size:13px;background:#e6eef0}
+.feedback{font-size:13px;overflow-wrap:anywhere;padding:3px 0}.strong,.ok{font-weight:bold;color:#037462}.bad{color:#b64c26}
+#bars{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:14px;margin-top:16px}
+article{padding:18px}.line{display:grid;grid-template-columns:70px 1fr 65px;align-items:center;gap:12px;margin:9px 0}
+.track,.track div{background:#e9eff1;height:10px;border-radius:6px}.track div{background:#07967e}
+summary{padding:13px 16px;cursor:pointer;overflow-wrap:anywhere;border-bottom:1px solid #edf0f2}
+summary:hover{background:#effaf8}summary span{margin-left:12px;font-size:13px}
+.step{margin-left:22px}pre{background:#142f3e;color:#d7f1ee;white-space:pre-wrap;overflow-wrap:anywhere;padding:14px;font-size:13px}
+</style>
+<header><div><b>AMP &nbsp; / &nbsp; AGENT BENCHMARK</b><h1>失败现场恢复评测</h1><span id="note"></span></div></header>
+<main><nav><select id="domain" aria-label="领域"><option value="">全部领域</option></select>
+<select id="split" aria-label="分区"><option value="">全部分区</option></select></nav>
+<div class="scroll"><table id="metrics"></table></div>
+<small>仅统计接手后的操作。工具按参考调用顺序匹配，参数仅比较同位置同工具。合法替代方案也可能降低一致率。悬停数值查看分子和分母。</small>
+<small>成功效率按参考轮数除以实际轮数计算，最高 100%。证据补齐适用于 Search，工程验收适用于 PCB 和 Blender。无适用样本时显示 —。</small>
+<div id="bars"></div>
+<h2>逐题轨迹</h2><nav>
+<select id="run" aria-label="评测组"><option value="">全部评测组</option></select>
+<select id="reason" aria-label="结果"><option value="">全部结果</option></select>
+<input id="query" type="search" aria-label="任务 ID" placeholder="查找任务 ID"><span id="count"></span></nav>
+<div id="list"></div></main><script>/*BOOT*/</script></html>
