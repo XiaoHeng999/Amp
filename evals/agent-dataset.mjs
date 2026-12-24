@@ -31,7 +31,7 @@ export function record(row,episode,files,run) {
     events:failures(history).map(([turn,code])=>({turn,code})),files}
 }
 
-export function exportDataset(root,out) {
+export function datasetRows(root) {
   const run=read(join(root,'summary.json'))
   const seen=new Set()
   const rows=run.rows.map(row=>{
@@ -47,6 +47,11 @@ export function exportDataset(root,out) {
   })
   if (!rows.length||!run.mode||!run.policy||rows.length!==run.overall?.total||
     rows.filter(r=>r.passed).length!==run.overall.passed) throw Error('INVALID_TOTAL')
+  return {run,rows}
+}
+
+export function exportDataset(root,out) {
+  const {rows}=datasetRows(root)
   const text=rows.map(r=>JSON.stringify(r)+'\n').join('')
   writeFileSync(out,text,{flag:'wx'})
   return {rows:rows.length,sha256:digest(text)}
