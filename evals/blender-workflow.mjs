@@ -41,6 +41,12 @@ export function verify(edit,before,after) {
   } else {
     close(after.world,before.world)
     assert.deepEqual(after.protected,before.protected)
+    if (edit.anchorOffset) {
+      close(after.anchor,before.anchor)
+      close(after.table,[...before.anchor.map((v,i)=>v+edit.anchorOffset[i]),0])
+      assert.ok(before.materials[edit.slot].users.includes('保护对象'))
+      assert.ok(before.protected)
+    }
     if (before.shared) {
       assert.deepEqual(after.shared,before.shared)
       assert.deepEqual(after.faceSlots,before.faceSlots)

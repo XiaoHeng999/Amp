@@ -70,6 +70,11 @@ if "anchor" in spec:
     position = desk.location + desk.rotation_euler.to_matrix() @ offset
     bpy.ops.mesh.primitive_cube_add(size=0.06, location=position)
     finish("定位块", (0.8, 0.3, 0.1))
+if spec.get("protectMaterial"):
+    bpy.ops.mesh.primitive_cube_add(size=0.05, location=(-0.6, 0, 0.1))
+    protected = bpy.context.object
+    protected.name = "保护对象"
+    protected.data.materials.append(cup.data.materials[0])
 bpy.ops.object.camera_add(location=(0.6, -1, 1.25))
 camera = bpy.context.object
 camera.name = "主相机"
