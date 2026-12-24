@@ -3,8 +3,7 @@ import {isDeepStrictEqual as equal} from 'node:util'
 import {readFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {attribute} from './agent-attribution.mjs'
-import {version} from './control-dataset.mjs'
-import {audit} from './control-quality.mjs'
+import {loadControls,gapVersion,searchSpec} from './gap-session.mjs'
 import {readBatch} from './model-pairs.mjs'
 import {save} from './recovery-suite.mjs'
 
@@ -33,7 +32,7 @@ export function measure(task,row) {
   }
   if (passed) metrics.efficiency=[Math.min(1,(trials[2].history.length-n)/suffix.length),1]
   if (domain==='search') {
-    const required=task.origin.params.task.required
+    const required=task.version===gapVersion?searchSpec(task).required:task.origin.params.task.required
     const missing=required.filter(q=>!history.slice(0,n).some(h=>h.response.ok&&equal(h.request.args,q)))
     metrics.evidence=[missing.filter(q=>actual.some(h=>h.request.name==='find_latest'&&h.response.ok&&equal(h.request.args,q))).length,missing.length]
   }
@@ -55,8 +54,7 @@ export function summarize(rows) {
 }
 
 export function analyzeRun(input,run,label) {
-  const tasks=readBatch(input,'tasks',version)
-  const {dataset}=audit(tasks)
+  const {tasks,dataset}=loadControls(input)
   const meta=JSON.parse(readFileSync(join(run,'summary.json')))
   assert.equal(meta.dataset,dataset,'DATASET_CHANGED')
   const episodes=readBatch(run,'episodes','amp.control.run.v1')

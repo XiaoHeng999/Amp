@@ -2,9 +2,8 @@ import {existsSync} from 'node:fs'
 import {join} from 'node:path'
 import {verifyRelease} from './control-release.mjs'
 import assert from 'node:assert/strict'
-import {version} from './control-dataset.mjs'
-import {audit} from './control-quality.mjs'
-import {readBatch,writeBatch} from './model-pairs.mjs'
+import {loadControls,gapVersion,resumeGap} from './gap-session.mjs'
+import {writeBatch} from './model-pairs.mjs'
 import {openChain} from './search-chain-session.mjs'
 import {resumeCode} from './code-control-session.mjs'
 import {openControl} from './native-control-session.mjs'
@@ -12,6 +11,7 @@ import {playModel} from './model-policy.mjs'
 import {serve} from './agent-environment.mjs'
 
 export async function resumeTask(task,{base,scenes}) {
+  if (task.version===gapVersion) return resumeGap(task,{base,scenes})
   const {domain,failedTurn,origin,trials}=task
   const raw={...task,...origin.params,key:origin.key}
   let env
@@ -81,8 +81,7 @@ export async function runControls(input,roots,out,policy,selector='all',pin) {
     const {tag}=verifyRelease(input,pin)
     release={tag,pin}
   }
-  const tasks=readBatch(input,'tasks',version)
-  const {dataset}=audit(tasks)
+  const {tasks,dataset}=loadControls(input)
   const selected=tasks.filter(t=>[t.id,t.domain,t.split,'all'].includes(selector))
   if (!selected.length||policy==='stdin'&&selected.length!==1) throw Error('INVALID_SELECTION')
   const rows=[]
