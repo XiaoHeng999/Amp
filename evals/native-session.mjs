@@ -8,11 +8,11 @@ import {render} from './agent-prompts.mjs'
 
 export const reject=code=>({ok:false,code})
 const names=/^(source\.blend|demo\.kicad_(pcb|pro|sch|dru))$/
-export function openNative(root,group,split,adapter,options={}) {
+export function openNative(root,group,split,adapter,options={},sourceDir) {
   const {entry}=group
   const files=Object.keys(entry.files)
   if (!files.length||files.some(f=>!names.test(f))) throw Error('INVALID_INPUT')
-  const original=join(root,'public',entry.id)
+  const original=sourceDir??join(root,'public',entry.id)
   let artifact=null
   const env=environment(entry.domain+'_live',render(entry,split),()=>{
     artifact=null

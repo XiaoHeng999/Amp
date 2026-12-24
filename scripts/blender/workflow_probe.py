@@ -20,6 +20,7 @@ missing = sorted(
     and not Path(bpy.path.abspath(image.filepath)).is_file()
 )
 facts = {"matches": matches, "missing": missing}
+facts["objects"] = sorted((o.name, o.type) for o in scene.objects)
 if len(matches) == 1:
     obj = scene.objects[matches[0]]
     facts["parent"] = obj.parent.name if obj.parent else None

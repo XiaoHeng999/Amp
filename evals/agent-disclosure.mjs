@@ -7,6 +7,7 @@ const nearby={
   code:[['read_revision','读取指定提交的文件清单。','revision'],['inspect_package','查看依赖包元数据。','name']],
   search:[['find_archived','查询主体的历史版本。','subject'],['find_similar','按前缀检索相近编号。','subject']]
 }
+nearby.blender_live=nearby.blender
 nearby.pcb_live=nearby.pcb
 nearby.code_live=nearby.code
 nearby.search_live=nearby.search

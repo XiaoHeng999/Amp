@@ -77,6 +77,17 @@ definitions.pcb_live={
   plan_footprint_move:definitions.pcb.plan_footprint_move,
   ...lifecycle
 }
+definitions.blender_live={
+  inspect_scene:['列出场景中的对象与类型。'],
+  inspect_object:definitions.blender.inspect_object,
+  inspect_dependencies:definitions.blender.inspect_dependencies,
+  plan_material_edit:definitions.blender.plan_material_edit,
+  plan_spatial_edit:['按米规划移动。reference 模式先在桌面居中，再按桌面轴平移，要求保持接触。',{
+    object:text,frame:choice('world','reference'),meters:array({type:'number',minimum:-1,maximum:1},3,3)
+  }],
+  report_blocker:['报告已检查到的名称歧义或缺失资源，结束当前任务。',{reason:choice('ambiguous','missing_asset')}],
+  ...lifecycle
+}
 const domains=new Map(Object.entries(definitions).map(([domain,specs])=>[domain,
   new Map(Object.entries(specs).map(([name,[description,fields={}]])=>{
     const inputSchema=record(fields)
