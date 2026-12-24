@@ -1,3 +1,5 @@
+import {replan} from './pcb-gap.mjs'
+import {gapControl} from './gap-controls.mjs'
 import {pcbControl} from './native-controls.mjs'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
@@ -87,4 +89,17 @@ test('clearance failure branches to blocked publication and verified replan',
     assert.equal(blocked.score.published,false)
     assert.equal(recovered.score.revision,2)
     assert.deepEqual(recovered.files,direct.files)
+  })
+
+test('after DRC rejection, missing candidate, approval and wrong target require fresh planning',
+  {skip:!(process.env.AMP_KICAD_CLI&&process.env.AMP_PCB_PYTHON)},async t=>{
+    const {create}=await setup(t)
+    const row=await gapControl({id:'pcb-42'},create,replan,
+      ['PCB_NEW_VIOLATIONS','CANDIDATE_REQUIRED','APPROVAL_REQUIRED','WRONG_TARGET'])
+    const [,blocked,recover]=row.trials
+    assert.equal(blocked.score.published,false)
+    assert.equal(recover.score.revision,3)
+    assert.equal(recover.score.published,true)
+    assert.deepEqual(recover.history.slice(row.failedTurn).map(h=>h.request.name),
+      ['plan_footprint_move','simulate_approval','execute_plan','verify_candidate','publish_candidate'])
   })
