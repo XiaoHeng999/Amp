@@ -1,3 +1,4 @@
+import {compositeSuite} from './blender-composite-session.mjs'
 import {groupSuite} from './pcb-group-session.mjs'
 import {join} from 'node:path'
 import {existsSync} from 'node:fs'
@@ -12,6 +13,7 @@ import {splits} from './agent-prompts.mjs'
 
 export function benchmark(base,split) {
   if (split==='groups') return groupSuite(base)
+  if (split==='composite') return compositeSuite(base)
   if (!splits.includes(split)) throw Error('UNKNOWN_SPLIT')
   const root=join(base,split)
   const {groups}=loadPackage(root)

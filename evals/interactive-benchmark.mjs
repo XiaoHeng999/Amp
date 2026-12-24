@@ -43,7 +43,19 @@ export async function playNative({initial,step},recover=false,disclosed) {
     const slot=Number(instruction.match(/(?:第 |材质槽 )(\d+)/)[1])
     await call('inspect_scene')
     await call('inspect_dependencies')
-    await call('inspect_object',{name:object,mode:'exact'})
+    const info=await call('inspect_object',{name:object,mode:'exact'})
+    const relative=instruction.match(/相对定位块偏移 (\[[^\]]+\])/)
+    if (relative) {
+      const offset=JSON.parse(relative[1])
+      const meters=[...info.anchor.map((v,i)=>v+offset[i]),0]
+      const {revision}=await call('plan_spatial_edit',{object,frame:'reference',meters})
+      await call('simulate_approval',{revision})
+      await call('execute_plan',{revision})
+      const stage=await call('verify_candidate',{revision})
+      if (stage.nextStage!=='material') throw Error('EXPECTED_MATERIAL_STAGE')
+      await call('inspect_dependencies')
+      await call('inspect_object',{name:object,mode:'exact'})
+    }
     action='plan_material_edit'
     args={object,slot,rgb,space:'srgb'}
     bad={...args,rgb:[0,0,0]}

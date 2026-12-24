@@ -13,11 +13,11 @@ const script=resolve(import.meta.dirname,'../scripts/blender/workflow_probe.py')
 function blender({dir,input,task,options}) {
   const binary=options.binary??process.env.AMP_BLENDER_BIN
   if (!binary||!isAbsolute(binary)) throw Error('BLENDER_UNAVAILABLE')
-  const source=join(input,'source.blend')
+  let source=join(input,'source.blend')
   const hash=path=>digest(readFileSync(path))
   if (hash(source)!==task.sourceDigest) throw Error('SOURCE_CHANGED')
   const target=task.edit.object
-  const spatial=Boolean(task.edit.steps)
+  let expected=task.edit,spatial=Boolean(expected.steps)
   let before,missing,ambiguous=false
   function probe(path,name,mode='exact') {
     const file=join(dir,'probe.json')
@@ -26,7 +26,7 @@ function blender({dir,input,task,options}) {
     return JSON.parse(readFileSync(file,'utf8'))
   }
   return {
-    planner:spatial?'plan_spatial_edit':'plan_material_edit',
+    get planner() {return spatial?'plan_spatial_edit':'plan_material_edit'},
     read(name,args) {
       if (name==='inspect_scene') return {ok:true,objects:probe(source,'').objects}
       if (name==='inspect_dependencies') {
@@ -76,10 +76,17 @@ function blender({dir,input,task,options}) {
     verify(candidate) {
       if (hash(candidate.path)!==candidate.digest) throw Error('ARTIFACT_CHANGED')
       const after=probe(candidate.path,target)
-      try {verify(task.edit,before,after)}
+      try {verify(expected,before,after)}
       catch(error) {
         if (error.code==='ERR_ASSERTION') return reject(spatial?'GEOMETRY_MISMATCH':'MATERIAL_MISMATCH')
         throw error
+      }
+      if (spatial&&task.materialGoal) {
+        source=candidate.path
+        expected=task.materialGoal
+        spatial=false
+        before=missing=undefined
+        return {ok:true,nextStage:'material',table:after.table,inspectionRequired:true}
       }
       return {ok:true,world:after.world,materials:after.materials,...(after.table?{table:after.table}:{})}
     },

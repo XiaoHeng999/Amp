@@ -27,7 +27,7 @@ export async function composite(dir,seed,recover) {
     const originalDigest=digest(readFileSync(original))
     const sourceDigest=digest(readFileSync(join(intermediate,'source.blend')))
     const edit={object:'杯子',slot:0,rgb,space:'srgb',anchorOffset:spec.goal.offset}
-    const task={id,sourceDigest,instruction,mode:'exact',edit}
+    const task={id,sourceDigest,instruction:instruction.slice(spec.instruction.length),mode:'exact',edit}
     save(join(dir,'task.json'),{instruction,sourceDigest:originalDigest,seed,layout:spec.layout})
     const entry={id,domain:'blender',task,files:{'source.blend':sourceDigest}}
     env=openBlender(intermediate,{entry},'dev',{},intermediate)

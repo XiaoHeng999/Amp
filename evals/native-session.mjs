@@ -67,6 +67,11 @@ export function openNative(root,group,split,adapter,options={},sourceDir) {
         if (!candidate) return reject('CANDIDATE_REQUIRED')
         if (name==='verify_candidate') {
           const result=await driver.verify(candidate)
+          if (result.ok&&result.nextStage) {
+            candidate=null
+            verified=false
+            return result
+          }
           verified=result.ok
           return result
         }
