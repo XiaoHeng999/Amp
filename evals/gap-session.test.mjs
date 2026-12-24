@@ -37,3 +37,19 @@ test('gap batches resume after rejection and score remaining evidence only',asyn
   writeBatch(bad,'controls',gapVersion,rows)
   assert.throws(()=>loadControls(bad),/PREFIX_CHANGED/)
 })
+
+test('reject altered score or premature termination even with a new batch checksum',async t=>{
+  const dir=mkdtempSync(join(tmpdir(),'amp-gap-invalid-'))
+  t.after(()=>rmSync(dir,{recursive:true,force:true}))
+  const row=await searchCase(report,95001,'tool')
+  const check=(id,error)=>{
+    const input=join(dir,id)
+    writeBatch(input,'controls',gapVersion,[row])
+    assert.throws(()=>loadControls(input),error)
+  }
+  row.trials[0].score.turns++
+  check('turns',/TURN_CHANGED/)
+  row.trials[0].score.turns--
+  row.trials[0].history[0].response.done=true
+  check('done',/INVALID_TRACE/)
+})
