@@ -91,3 +91,27 @@ node evals/search-chain-session.mjs "$R/1729j4" 0 progressive
 第三步独立合成上述失误类型。每个种子覆盖第 2 或第 3 跳、错误查询返回空集或诱饵记录。12 个种子从 90000 起，覆盖确定、冲突和缺失。48 组各运行直接、复用旧主体、补查纠错三条脚本路径，预期分别为 passed、missing_evidence、passed。纠错脚本预知注入位置，不能据此推断模型自主纠错能力。分析时按种子聚合，同一种子的四组应放在同一分区。
 
 最后一步按从零开始的行号启动单题，可选 full 或 progressive。标准输入每行一个 JSON 请求，标准输出先给初始消息，再逐轮返回观察。终局评分写入标准错误。示例首轮请求为 `{"op":"describe","name":"find_latest"}`。评测端保管 chains.jsonl，其中包含答案和对照轨迹。被测策略只应连接标准输入输出，需由调用方隔离文件访问。
+
+## 17.29J.6 Search 质量检查与分区
+
+```bash
+R=evals/reports
+node evals/chain-quality.mjs "$R/1729j4" "$R/1729j6"
+node evals/search-chain-session.mjs "$R/1729j6/test" 0 full
+```
+
+每个种子要求四种对照齐全，重新生成并比对任务、评分和全部调用。以指令和文档内容去重。无诱饵时两个错误注入点对应相同题目，发布时保留第二跳版本，原始批次仍保留两种轨迹。quality.json 记录去重映射和各分区摘要。每三个连续种子为一组，按组号轮换 dev、test、confirm，缺少任一分区时停止发布。建议从 90000 起生成 9 的倍数个种子以均衡分区。
+
+本地 12 个种子的 48 组对照得到 36 道题，三个分区分别为 18、9、9 道。plain、decoy_2、decoy_3 表示无诱饵、第二跳诱饵、第三跳诱饵。难度排序需要独立模型实验验证。分区之间共享生成模板。
+
+## 17.29J.7 Code 失败补丁与恢复评测
+
+```bash
+R=evals/reports
+node evals/code-controls.mjs "$R/1728f-split" "$R/1729j7"
+node evals/code-control-session.mjs "$R/1728f-split" "$R/1729j7" code-12000
+```
+
+使用已有分区中的受限 Python 小工程，按源文件摘要拒绝重复工程。controls.jsonl 保存直接修复、过早发布、回滚后修复三种脚本轨迹。后两者共享前四轮，包含基线测试、读取源码、错误补丁与失败复测。过早发布会得到 RETEST_REQUIRED，脚本主动结束该分支，状态为 closed。两条成功路径均需通过额外输入检查并与参考工程逐文件相符。
+
+交互入口按题号重放并核验前四轮，使用 full 工具披露。首条消息含 history 及 remaining，原始上限 24 轮，接手时剩余 20 轮。此时修订号为 1。可先发送 `{"op":"call","name":"run_tests","args":{}}` 查看失败详情。只向被测策略提供标准输入输出，控制文件由评测端保管。最终评分写入标准错误。九个工程覆盖边界、偏移符号和倍率错误，每类三个。本地脚本验证不代表模型的自主修复率。
