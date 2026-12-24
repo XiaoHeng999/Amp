@@ -1,3 +1,4 @@
+import {render} from './episode-report.mjs'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {mkdtempSync,rmSync} from 'node:fs'
@@ -20,6 +21,9 @@ test('scripted recovery and custom policy errors share the same denominator',asy
   }
   const control=await runInteractive(tmp,join(tmp,'retry'),{recover:true})
   assert.equal(control.overall.passed,6)
+  const html=render(join(tmp,'retry'))
+  assert.equal(html.match(/恢复后通过/g).length,3)
+  assert.equal(html.match(/PATCH_TEST_FAILED/g).length,3)
   const failed=await runInteractive(tmp,join(tmp,'failed'),{policy(api){
     assert.deepEqual(Object.keys(api),['initial','step'])
     throw Error('POLICY_FAILED')
